@@ -1,0 +1,176 @@
+.container {
+  padding: 2rem;
+  animation: fadeIn 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 1rem;
+  }
+}
+
+/* ── Stats Row ───────────────────────────── */
+.statsRow {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .statsRow {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .statsRow {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+/* ── Stat Card ───────────────────────────── */
+.statCard {
+  position: relative;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 1rem 1.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow: hidden;
+  transition: all 0.25s ease;
+  cursor: default;
+}
+
+.statCard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+}
+
+.statTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.statIcon {
+  font-size: 1.5rem;
+}
+
+.statCount {
+  font-size: 1.75rem;
+  font-weight: 900;
+  line-height: 1;
+  transition: color 0.2s ease;
+}
+
+.statBottom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.statCode {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  transition: color 0.2s ease;
+}
+
+.statActive {
+  font-size: 0.72rem;
+  color: var(--text-muted, #9ca3af);
+  font-weight: 500;
+}
+
+/* Bottom color bar on active cards */
+.statBar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 0 0 14px 14px;
+}
+
+/* ── Total Card ──────────────────────────── */
+.totalCard {
+  background: linear-gradient(135deg, var(--primary-600, #dc2626), var(--primary-700, #b91c1c));
+  border: none;
+  border-radius: 14px;
+  padding: 1rem 1.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  transition: all 0.25s ease;
+  cursor: default;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+}
+
+.totalCard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.35);
+}
+
+.totalIcon {
+  font-size: 1.5rem;
+}
+
+.totalInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.totalCount {
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: white;
+  line-height: 1;
+}
+
+.totalLabel {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.8);
+  letter-spacing: 0.3px;
+}
+
+.totalSub {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 500;
+}
+
+/* ── Content ─────────────────────────────── */
+.content {
+  flex: 1;
+}
+
+/* ── Skeleton Grid ───────────────────────── */
+.skeletonGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .skeletonGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .skeletonGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
