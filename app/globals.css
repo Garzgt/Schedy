@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* import design tokens */
+@import "../styles/colors.css";
+@import "../styles/animations.css";
+@import "../styles/spacing.css";
+@import "../styles/fonts.css";
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -7,7 +13,22 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
-  background-color: #fafafa;
-  color: #171717;
+  font-family: var(--font-sans);
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
 }
+
+/* smooth scrolling */
+html { scroll-behavior: smooth; }
+
+/* focus ring */
+:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
+}
+
+/* remove default button styles */
+button { cursor: pointer; }
+
+/* links */
+a { color: inherit; text-decoration: none; }

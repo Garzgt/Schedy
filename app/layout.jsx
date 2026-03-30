@@ -1,7 +1,7 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'SCHEDY',
+  title: 'SCHEDY - Scheduling System for PSU Sto. Tomas Campus',
   description: 'Web-Based Scheduling System for PSU Sto. Tomas Campus',
 };
 
