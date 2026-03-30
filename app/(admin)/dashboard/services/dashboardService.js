@@ -30,7 +30,7 @@ export async function getDashboardStats() {
       unassigned: unassignedCount ?? 0,
     };
   } catch (err) {
-    console.error('getDashboardStats error:', err);
+    console.error('[getDashboardStats] error:', err);
     return {
       programs: 0,
       sections: 0,
@@ -45,16 +45,20 @@ export async function getDashboardStats() {
 
 export async function getActiveTerm() {
   try {
+    console.log('[getActiveTerm] Fetching active term...');
+    
     const { data, error } = await supabase
       .from('academic_terms')
       .select('id, academic_year, semester, status')
       .eq('status', 'active')
       .maybeSingle();
 
+    console.log('[getActiveTerm] Query result - data:', data, 'error:', error);
+
     if (error) throw error;
     return data ?? null;
   } catch (err) {
-    console.error('getActiveTerm error:', err);
+    console.error('[getActiveTerm] error:', err);
     return null;
   }
 }
@@ -79,7 +83,7 @@ export async function getRecentIssues() {
     if (error) throw error;
     return data ?? [];
   } catch (err) {
-    console.error('getRecentIssues error:', err);
+    console.error('[getRecentIssues] error:', err);
     return [];
   }
 }

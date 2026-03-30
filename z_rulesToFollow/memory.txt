@@ -1,0 +1,438 @@
+================================================================================
+SCHEDY - COMPONENT EXPORT & IMPORT REFERENCE
+================================================================================
+
+This document is the source of truth for how all existing shared components,
+services, and utilities export their functions/components. Any AI building
+features for this project MUST follow these import patterns exactly.
+
+================================================================================
+SUPABASE CLIENTS
+================================================================================
+
+FILE: lib/supabaseClient.js
+TYPE: Named export
+EXPORT: supabase
+
+  import { supabase } from '@/lib/supabaseClient';
+
+  Usage: Browser-side client using anon key + RLS.
+  Use in: page.jsx for realtime subscriptions, service files for client queries.
+
+────────────────────────────────────────────────────────────────────────────────
+
+FILE: lib/supabaseAdmin.js
+TYPE: Named export
+EXPORT: supabaseAdmin
+
+  import { supabaseAdmin } from '@/lib/supabaseAdmin';
+
+  Usage: Server-side only, bypasses RLS.
+  Use in: API route files only (app/api/**/route.js).
+  NEVER use in client components.
+
+================================================================================
+UI COMPONENTS
+================================================================================
+
+FILE: components/ui/Skeleton.jsx
+TYPE: Default export + named exports
+EXPORTS:
+  - default: Skeleton
+  - named: SkeletonText, SkeletonCard, SkeletonTable, SkeletonList
+
+  import Skeleton from '@/components/ui/Skeleton';
+  import Skeleton, { SkeletonText, SkeletonCard, SkeletonTable, SkeletonList } from '@/components/ui/Skeleton';
+
+  Skeleton props:
+    - width (string, default '100%')
+    - height (string, default '1rem')
+    - rounded ('sm' | 'md' | 'lg' | 'full', default 'md')
+    - className (string)
+
+  SkeletonText props:
+    - lines (number, default 3)
+    - className (string)
+
+  SkeletonCard props:
+    - className (string)
+
+  SkeletonTable props:
+    - rows (number, default 6)
+    - cols (number, default 4)
+
+  SkeletonList props:
+    - items (number, default 6)
+
+────────────────────────────────────────────────────────────────────────────────
+
+FILE: components/ui/Toast.jsx
+TYPE: Named exports only (NO default export)
+EXPORTS:
+  - Toast
+  - ToastContainer
+
+  import { Toast, ToastContainer } from '@/components/ui/Toast';
+
+  Toast props:
+    - id (required)
+    - type ('success' | 'error' | 'warning' | 'info')
+    - message (string)
+    - onDismiss (function)
+    Auto-dismisses after 4 seconds.
+
+  ToastContainer props:
+    - toasts (array of { id, type, message })
+    - onDismiss (function)
+
+  Standard usage pattern in any page:
+    const [toasts, setToasts] = useState([]);
+
+    const addToast = useCallback((message, type = 'success') => {
+      const id = Date.now();
+      setToasts(prev => [...prev, { id, message, type }]);
+    }, []);
+
+    const removeToast = useCallback((id) => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, []);
+
+    // In JSX return:
+    <ToastContainer toasts={toasts} onDismiss={removeToast} />
+
+────────────────────────────────────────────────────────────────────────────────
+
+FILE: components/ui/Modal.jsx
+TYPE: Default export + named export
+EXPORTS:
+  - default: Modal
+  - named: ModalFooter
+
+  import Modal, { ModalFooter } from '@/components/ui/Modal';
+
+  Modal props:
+    - isOpen (boolean)
+    - onClose (function)
+    - title (string)
+    - size ('sm' | 'md' | 'lg' | 'xl', default 'md')
+    - children (ReactNode)
+
+  ModalFooter props:
+    - children (ReactNode)
+
+  Features:
+    - Closes on ESC key
+    - Closes on overlay click
+    - Locks body scroll when open
+    - Uses animate-scale-in animation
+
+================================================================================
+SHARED COMPONENTS
+================================================================================
+
+FILE: components/shared/PageHeader.jsx
+TYPE: Default export
+EXPORT: PageHeader
+
+  import PageHeader from '@/components/shared/PageHeader';
+
+  Props:
+    - title (string, page title)
+    - subtitle (string, optional description)
+    - actions (ReactNode, optional buttons)
+    - className (string, optional)
+
+  IMPORTANT: The prop is "actions" (plural), NOT "action" (singular).
+
+  Usage:
+    <PageHeader
+      title="Academic Terms"
+      subtitle="Manage school year and semester terms"
+      actions={
+        <button>Add Term</button>
+      }
+    />
+
+────────────────────────────────────────────────────────────────────────────────
+
+FILE: components/shared/ConfirmDialog.jsx
+TYPE: Default export
+EXPORT: ConfirmDialog
+
+  import ConfirmDialog from '@/components/shared/ConfirmDialog';
+
+  Props:
+    - isOpen (boolean)
+    - onConfirm (function)
+    - onCancel (function)
+    - title (string)
+    - message (string)
+    - confirmLabel (string, default 'Confirm')
+    - cancelLabel (string, default 'Cancel')
+    - variant ('danger' | 'warning' | 'info', default 'danger')
+    - loading (boolean, default false)
+
+  Features:
+    - Closes on ESC key (when not loading)
+    - Closes on overlay click (when not loading)
+    - Locks body scroll when open
+    - Shows icon based on variant
+    - Shows spinner when loading
+    - Uses animate-scale-in animation
+
+  Usage:
+    <ConfirmDialog
+      isOpen={!!itemToDelete}
+      title="Delete Item"
+      message="Are you sure? This action cannot be undone."
+      confirmLabel="Delete"
+      cancelLabel="Cancel"
+      onConfirm={handleDelete}
+      onCancel={() => setItemToDelete(null)}
+      loading={deleteLoading}
+      variant="danger"
+    />
+
+================================================================================
+NEXT.JS 15+ API ROUTE RULES
+================================================================================
+
+CRITICAL: params is a Promise in Next.js 15+.
+Always await params before using:
+
+  // CORRECT:
+  export async function PUT(request, { params }) {
+    const { id } = await params;
+    // ... rest of handler
+  }
+
+  // WRONG (will throw error):
+  export async function PUT(request, { params }) {
+    const { id } = params;  // ← ERROR: params is a Promise
+  }
+
+This applies to ALL dynamic API routes: PUT, DELETE, GET, PATCH.
+
+================================================================================
+API ROUTE PATTERNS
+================================================================================
+
+All API routes must:
+1. Use supabaseAdmin (NOT supabase client)
+2. Await params for dynamic routes
+3. Return NextResponse.json()
+4. Try-catch all operations
+5. Never expose raw DB errors to users
+6. Handle duplicate constraint errors (code 23505) gracefully
+7. Check for references before delete (return user-friendly error)
+
+Standard API route structure:
+
+  import { supabaseAdmin } from '@/lib/supabaseAdmin';
+  import { NextResponse } from 'next/server';
+
+  export async function GET() {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('table_name')
+        .select('columns')
+        .order('column', { ascending: false });
+
+      if (error) throw error;
+      return NextResponse.json({ data }, { status: 200 });
+    } catch (error) {
+      console.error('[GET /api/route]', error);
+      return NextResponse.json(
+        { error: 'User-friendly error message.' },
+        { status: 500 }
+      );
+    }
+  }
+
+================================================================================
+SERVICE LAYER PATTERNS
+================================================================================
+
+All service files use fetch() to call API routes.
+Services do NOT call Supabase directly.
+Services are located at: app/(admin)/feature/services/featureService.js
+
+Standard service function:
+
+  export async function getItems() {
+    try {
+      const res = await fetch('/api/items', {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to fetch items.');
+      return { data: json.data, error: null };
+    } catch (error) {
+      console.error('[featureService.getItems]', error);
+      return { data: null, error: error.message };
+    }
+  }
+
+================================================================================
+PAGE STATE PATTERN
+================================================================================
+
+Standard page.jsx pattern for any CRUD feature:
+
+  'use client';
+
+  import { useState, useEffect, useCallback } from 'react';
+  import { supabase } from '@/lib/supabaseClient';
+  import PageHeader from '@/components/shared/PageHeader';
+  import Modal from '@/components/ui/Modal';
+  import ConfirmDialog from '@/components/shared/ConfirmDialog';
+  import { ToastContainer } from '@/components/ui/Toast';
+
+  export default function FeaturePage() {
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [modalOpen, setModalOpen] = useState(false);
+    const [selectedItem, setSelectedItem] = useState(null);
+    const [itemToDelete, setItemToDelete] = useState(null);
+    const [formLoading, setFormLoading] = useState(false);
+    const [deleteLoading, setDeleteLoading] = useState(false);
+    const [toasts, setToasts] = useState([]);
+
+    const addToast = useCallback((message, type = 'success') => {
+      const id = Date.now();
+      setToasts(prev => [...prev, { id, message, type }]);
+    }, []);
+
+    const removeToast = useCallback((id) => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, []);
+
+    const fetchItems = useCallback(async () => {
+      try {
+        setLoading(true);
+        const { data, error } = await getItems();
+        if (error) throw new Error(error);
+        setItems(data || []);
+      } catch (err) {
+        addToast('Failed to load items.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }, [addToast]);
+
+    useEffect(() => { fetchItems(); }, [fetchItems]);
+
+    // Realtime
+    useEffect(() => {
+      const channel = supabase
+        .channel('feature_changes')
+        .on('postgres_changes',
+          { event: '*', schema: 'public', table: 'table_name' },
+          () => fetchItems()
+        )
+        .subscribe();
+      return () => supabase.removeChannel(channel);
+    }, [fetchItems]);
+
+    // ... handlers using useCallback with proper dependencies
+
+    return (
+      <div>
+        <PageHeader title="Feature" subtitle="..." actions={...} />
+        <List items={items} loading={loading} onEdit={...} onDelete={...} />
+        <Modal isOpen={modalOpen} onClose={...} title="...">
+          <Form ... />
+        </Modal>
+        <ConfirmDialog isOpen={!!itemToDelete} ... />
+        <ToastContainer toasts={toasts} onDismiss={removeToast} />
+      </div>
+    );
+  }
+
+================================================================================
+REALTIME SUBSCRIPTION PATTERN
+================================================================================
+
+Always use supabase client (NOT supabaseAdmin) for realtime.
+Always unsubscribe on unmount.
+Use useCallback for fetchItems and add to dependency array.
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('unique_channel_name')
+      .on('postgres_changes',
+        { event: '*', schema: 'public', table: 'table_name' },
+        (payload) => {
+          console.log('[Realtime] table_name changed:', payload);
+          fetchItems();
+        }
+      )
+      .subscribe((status) => {
+        console.log('[Realtime] subscription status:', status);
+      });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [fetchItems]);
+
+================================================================================
+AUTHENTICATION REQUIREMENT
+================================================================================
+
+CRITICAL: User MUST be logged in for RLS policies to work.
+All tables use RLS with policy: TO authenticated USING (true).
+If user is not authenticated, all Supabase queries return null/empty.
+
+The dashboard service file (dashboardService.js) uses supabase client
+directly (NOT through API routes) for stats queries. This requires
+the user to be authenticated.
+
+If queries return null unexpectedly, check:
+1. Is the user logged in?
+2. Is the auth token in localStorage?
+3. Is RLS enabled on the table?
+4. Does the RLS policy allow authenticated users?
+
+================================================================================
+COMPLETED FEATURES
+================================================================================
+
+1. Dashboard (/dashboard) - DONE
+   - ActiveTermBanner
+   - StatsCard (7 stats)
+   - QuickActions
+   - IssuesSummary
+   - Realtime subscriptions on 6 tables
+   - Skeleton loading
+
+2. Academic Terms (/academic-terms) - DONE
+   - CRUD operations (Add, Edit, Delete)
+   - TermList with skeleton loading
+   - TermForm with validation
+   - TermStatusBadge with pulse dot
+   - Active term auto-deactivates others
+   - Delete checks for references (sections, schedules, assignments)
+   - Realtime subscription
+   - ConfirmDialog for delete
+   - Toast notifications
+
+================================================================================
+KNOWN GOTCHAS
+================================================================================
+
+1. PageHeader prop is "actions" not "action"
+2. Toast uses named exports only, no default export
+3. Skeleton uses default export for base Skeleton component
+4. params must be awaited in API routes (Next.js 15+)
+5. supabaseAdmin for API routes, supabase for client/realtime
+6. User must be authenticated for RLS queries to work
+7. academic_terms has partial unique index: only one active term allowed
+8. When setting a term to active, deactivate all others first
+9. Channel names must be unique per subscription
+10. Always add fetchItems() call after successful mutations as backup
+
+================================================================================
+END OF COMPONENT EXPORT & IMPORT REFERENCE
+================================================================================

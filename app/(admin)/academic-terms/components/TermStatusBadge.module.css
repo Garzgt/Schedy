@@ -1,23 +1,51 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 10px;
+  gap: 6px;
+  padding: 3px 10px;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
   transition: background-color 0.2s ease;
+  user-select: none;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .active {
-  background-color: var(--color-success-light, #dcfce7);
-  color: var(--color-success, #16a34a);
-  border: 1px solid var(--color-success-border, #bbf7d0);
+  background-color: #dcfce7;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.active .dot {
+  background-color: #16a34a;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2);
+  animation: pulse 2s ease-in-out infinite;
 }
 
 .inactive {
-  background-color: var(--color-neutral-100, #f3f4f6);
-  color: var(--color-neutral-500, #6b7280);
-  border: 1px solid var(--color-neutral-200, #e5e7eb);
+  background-color: #f3f4f6;
+  color: #6b7280;
+  border: 1px solid #e5e7eb;
+}
+
+.inactive .dot {
+  background-color: #9ca3af;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
 }

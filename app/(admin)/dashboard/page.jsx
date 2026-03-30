@@ -121,16 +121,23 @@ export default function DashboardPage() {
 
   const fetchAll = async () => {
     try {
+      console.log('[Dashboard] Fetching all data...');
+      
       const [statsData, termData, issuesData] = await Promise.all([
         getDashboardStats(),
         getActiveTerm(),
         getRecentIssues(),
       ]);
+      
+      console.log('[Dashboard] Stats:', statsData);
+      console.log('[Dashboard] Active term:', termData);
+      console.log('[Dashboard] Issues:', issuesData);
+      
       setStats(statsData);
       setTerm(termData);
       setIssues(issuesData);
     } catch (err) {
-      console.error('Dashboard fetch error:', err);
+      console.error('[Dashboard] Fetch error:', err);
     } finally {
       setLoading(false);
     }
@@ -142,18 +149,38 @@ export default function DashboardPage() {
     // Realtime subscriptions
     const channel = supabase
       .channel('dashboard_realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'academic_terms' }, fetchAll)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'sections' }, fetchAll)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'teachers' }, fetchAll)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'venues' }, fetchAll)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'schedule_entries' }, fetchAll)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'schedule_conflicts' }, fetchAll)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'academic_terms' }, () => {
+        console.log('[Dashboard] Realtime: academic_terms changed');
+        fetchAll();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'sections' }, () => {
+        console.log('[Dashboard] Realtime: sections changed');
+        fetchAll();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'teachers' }, () => {
+        console.log('[Dashboard] Realtime: teachers changed');
+        fetchAll();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'venues' }, () => {
+        console.log('[Dashboard] Realtime: venues changed');
+        fetchAll();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'schedule_entries' }, () => {
+        console.log('[Dashboard] Realtime: schedule_entries changed');
+        fetchAll();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'schedule_conflicts' }, () => {
+        console.log('[Dashboard] Realtime: schedule_conflicts changed');
+        fetchAll();
+      })
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
   }, []);
+
+  console.log('[Dashboard] Render - term:', term, 'loading:', loading);
 
   return (
     <div className={styles.page}>

@@ -44,6 +44,13 @@ export default function TermForm({ initialData, onSubmit, onCancel, loading }) {
       newErrors.academic_year = 'Academic year is required.';
     } else if (!yearPattern.test(form.academic_year.trim())) {
       newErrors.academic_year = 'Format must be like 2025-2026.';
+    } else {
+      const parts = form.academic_year.trim().split('-');
+      const startYear = parseInt(parts[0], 10);
+      const endYear = parseInt(parts[1], 10);
+      if (endYear !== startYear + 1) {
+        newErrors.academic_year = 'End year must be exactly one year after start year.';
+      }
     }
 
     if (!form.semester) {
@@ -78,6 +85,7 @@ export default function TermForm({ initialData, onSubmit, onCancel, loading }) {
     <form
       onSubmit={handleSubmit}
       noValidate
+      className={styles.form}
       aria-label={initialData ? 'Edit Academic Term Form' : 'Add Academic Term Form'}
     >
       <div className={styles.fields}>
@@ -87,26 +95,44 @@ export default function TermForm({ initialData, onSubmit, onCancel, loading }) {
             Academic Year
             <span className={styles.required} aria-hidden="true"> *</span>
           </label>
-          <input
-            id="academic_year"
-            name="academic_year"
-            type="text"
-            className={`${styles.input} ${errors.academic_year ? styles.inputError : ''}`}
-            placeholder="e.g. 2025-2026"
-            value={form.academic_year}
-            onChange={handleChange}
-            disabled={loading}
-            aria-required="true"
-            aria-invalid={!!errors.academic_year}
-            aria-describedby={errors.academic_year ? 'academic_year_error' : undefined}
-          />
-          {errors.academic_year && (
-            <p
-              id="academic_year_error"
-              className={styles.errorMsg}
-              role="alert"
+          <div className={styles.inputWrapper}>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className={styles.inputIcon}
+              aria-hidden="true"
             >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"
+              />
+            </svg>
+            <input
+              id="academic_year"
+              name="academic_year"
+              type="text"
+              className={`${styles.input} ${styles.inputWithIcon} ${errors.academic_year ? styles.inputError : ''}`}
+              placeholder="e.g. 2025-2026"
+              value={form.academic_year}
+              onChange={handleChange}
+              disabled={loading}
+              aria-required="true"
+              aria-invalid={!!errors.academic_year}
+              aria-describedby={errors.academic_year ? 'academic_year_error' : 'academic_year_hint'}
+              autoComplete="off"
+            />
+          </div>
+          {errors.academic_year ? (
+            <p id="academic_year_error" className={styles.errorMsg} role="alert">
               {errors.academic_year}
+            </p>
+          ) : (
+            <p id="academic_year_hint" className={styles.hintMsg}>
+              Enter the school year range (e.g. 2025-2026)
             </p>
           )}
         </div>
@@ -136,11 +162,7 @@ export default function TermForm({ initialData, onSubmit, onCancel, loading }) {
             ))}
           </select>
           {errors.semester && (
-            <p
-              id="semester_error"
-              className={styles.errorMsg}
-              role="alert"
-            >
+            <p id="semester_error" className={styles.errorMsg} role="alert">
               {errors.semester}
             </p>
           )}
@@ -177,21 +199,12 @@ export default function TermForm({ initialData, onSubmit, onCancel, loading }) {
             ))}
           </select>
           {errors.status && (
-            <p
-              id="status_error"
-              className={styles.errorMsg}
-              role="alert"
-            >
+            <p id="status_error" className={styles.errorMsg} role="alert">
               {errors.status}
             </p>
           )}
           {showActiveWarning && !errors.status && (
-            <div
-              id="status_warning"
-              className={styles.warningMsg}
-              role="note"
-              aria-live="polite"
-            >
+            <div id="status_warning" className={styles.warningMsg} role="note" aria-live="polite">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"

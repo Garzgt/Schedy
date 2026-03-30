@@ -1,36 +1,38 @@
 .listWrapper {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 12px;
+  padding: 16px;
 }
 
-/* ── Term Row ── */
-.termRow {
+/* ── Term Card ── */
+.termCard {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border-light, #f3f4f6);
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--border-default, #e5e7eb);
+  border-radius: 10px;
   background-color: var(--bg-primary, #ffffff);
-  transition: background-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  overflow: hidden;
 }
 
-.termRow:last-child {
-  border-bottom: none;
+.termCard:hover {
+  border-color: var(--border-dark, #d1d5db);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
-.termRow:hover {
-  background-color: var(--bg-secondary, #f9fafb);
+/* ── Active term highlight ── */
+.activeCard {
+  background-color: #fefce8;
+  border-color: #fde68a;
 }
 
-/* Active term highlight */
-.activeRow {
-  background-color: #fef9f9;
-}
-
-.activeRow:hover {
-  background-color: #fef2f2;
+.activeCard:hover {
+  border-color: #fbbf24;
+  box-shadow: 0 2px 12px rgba(251, 191, 36, 0.12);
 }
 
 /* Active left bar */
@@ -44,38 +46,66 @@
   border-radius: 0 2px 2px 0;
 }
 
-/* ── Term Info ── */
-.termInfo {
+/* ── Term Header ── */
+.termHeader {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-left: 4px;
+  padding-left: 8px;
+}
+
+.termTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .termYear {
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
   color: var(--text-primary, #111827);
-}
-
-.termDot {
-  color: var(--text-muted, #9ca3af);
-  font-size: 0.875rem;
+  margin: 0;
+  letter-spacing: -0.01em;
 }
 
 .termSemester {
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--text-secondary, #374151);
+  color: var(--text-secondary, #4b5563);
+  margin: 0;
+}
+
+/* ── Term Footer ── */
+.termFooter {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-left: 8px;
+}
+
+/* ── Meta Info ── */
+.termMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.metaIcon {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted, #9ca3af);
+  flex-shrink: 0;
 }
 
 .termDate {
   font-size: 0.75rem;
   color: var(--text-muted, #9ca3af);
-  margin-top: 2px;
 }
 
 .updatedDate {
+  font-size: 0.75rem;
   color: var(--text-muted, #9ca3af);
 }
 
@@ -92,36 +122,47 @@
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-  min-height: 36px;
+  transition: all 0.15s ease;
+  min-height: 38px;
   min-width: 44px;
+  user-select: none;
 }
 
 .editBtn {
-  background-color: var(--bg-secondary, #f9fafb);
+  background-color: var(--bg-primary, #ffffff);
   color: var(--text-secondary, #374151);
   border-color: var(--border-default, #e5e7eb);
 }
 
 .editBtn:hover {
-  background-color: var(--bg-tertiary, #f3f4f6);
-  border-color: var(--border-dark, #d1d5db);
+  background-color: #f0f4ff;
+  border-color: #93b4fd;
+  color: #2563eb;
+}
+
+.editBtn:active {
+  background-color: #dbeafe;
 }
 
 .deleteBtn {
-  background-color: transparent;
-  color: var(--color-error, #dc2626);
-  border-color: transparent;
+  background-color: var(--bg-primary, #ffffff);
+  color: var(--text-muted, #9ca3af);
+  border-color: var(--border-default, #e5e7eb);
 }
 
 .deleteBtn:hover {
   background-color: #fef2f2;
-  border-color: #fecaca;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+.deleteBtn:active {
+  background-color: #fee2e2;
 }
 
 .btnIcon {
@@ -136,76 +177,72 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 64px 24px;
+  padding: 72px 24px;
   text-align: center;
 }
 
+.emptyIconWrapper {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: #f3f4f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
 .emptyIcon {
-  width: 48px;
-  height: 48px;
+  width: 32px;
+  height: 32px;
   color: var(--text-muted, #9ca3af);
-  margin-bottom: 16px;
 }
 
 .emptyTitle {
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 600;
   color: var(--text-primary, #111827);
-  margin-bottom: 4px;
+  margin: 0 0 6px 0;
 }
 
 .emptySubtitle {
   font-size: 0.875rem;
   color: var(--text-muted, #9ca3af);
+  margin: 0;
 }
 
 /* ── Skeleton ── */
-.skeletonRow {
+.skeletonCard {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 16px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border-light, #f3f4f6);
-}
-
-.skeletonRow:last-child {
-  border-bottom: none;
-}
-
-.skeletonTitle {
-  width: 220px;
-  height: 16px;
-  border-radius: 4px;
-}
-
-.skeletonSub {
-  width: 140px;
-  height: 12px;
-  border-radius: 4px;
-}
-
-.skeletonBadge {
-  width: 64px;
-  height: 22px;
-  border-radius: 999px;
-}
-
-.skeletonBtn {
-  width: 72px;
-  height: 36px;
-  border-radius: 6px;
+  padding: 18px 20px;
+  border: 1px solid var(--border-light, #f3f4f6);
+  border-radius: 10px;
 }
 
 /* ── Responsive ── */
 @media (min-width: 640px) {
-  .termRow {
+  .termFooter {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
   }
 
-  .termActions {
-    flex-shrink: 0;
+  .skeletonCard {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+@media (min-width: 768px) {
+  .listWrapper {
+    padding: 20px;
+    gap: 14px;
+  }
+
+  .termCard {
+    padding: 20px 24px;
   }
 }

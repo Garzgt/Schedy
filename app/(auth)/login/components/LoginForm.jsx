@@ -36,48 +36,111 @@ export default function LoginForm() {
     return errs;
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
+async function handleSubmit(e) {
+  e.preventDefault();
 
-    const errs = validate();
-    if (Object.keys(errs).length) {
-      setErrors(errs);
+  console.log('==================== LOGIN FORM SUBMIT ====================');
+  console.log('[LoginForm.handleSubmit] 📝 Form submitted');
+  console.log('[LoginForm.handleSubmit] 📧 Email:', form.email);
+  console.log('[LoginForm.handleSubmit] 🔐 Password length:', form.password?.length);
+  console.log('[LoginForm.handleSubmit] 💾 Remember me:', rememberMe);
+
+  const errs = validate();
+  if (Object.keys(errs).length) {
+    console.log('❌ [LoginForm.handleSubmit] Validation errors:', errs);
+    setErrors(errs);
+    return;
+  }
+
+  console.log('✅ [LoginForm.handleSubmit] Validation passed');
+  setLoading(true);
+
+  try {
+    // Check reCAPTCHA availability
+    console.log('[LoginForm.handleSubmit] 🤖 Checking reCAPTCHA...');
+    console.log('[LoginForm.handleSubmit] 🤖 executeRecaptcha exists:', !!executeRecaptcha);
+
+    if (!executeRecaptcha) {
+      console.error('❌ [LoginForm.handleSubmit] reCAPTCHA not loaded');
+      toast.error('reCAPTCHA not loaded. Please refresh the page.');
+      setLoading(false);
       return;
     }
 
-    setLoading(true);
+    // Execute reCAPTCHA
+    console.log('[LoginForm.handleSubmit] 🤖 Executing reCAPTCHA...');
+    const recaptchaStartTime = Date.now();
+    const recaptchaToken = await executeRecaptcha('login');
+    const recaptchaDuration = Date.now() - recaptchaStartTime;
 
-    try {
-      if (!executeRecaptcha) {
-        toast.error('reCAPTCHA not loaded. Please refresh the page.');
-        setLoading(false);
-        return;
-      }
+    console.log('[LoginForm.handleSubmit] ✅ reCAPTCHA token received');
+    console.log('[LoginForm.handleSubmit] 🤖 Token preview:', recaptchaToken?.substring(0, 30) + '...');
+    console.log('[LoginForm.handleSubmit] ⏱️ reCAPTCHA duration:', recaptchaDuration + 'ms');
 
-      const recaptchaToken = await executeRecaptcha('login');
+    // Verify reCAPTCHA
+    console.log('[LoginForm.handleSubmit] 🔄 Verifying reCAPTCHA...');
+    const verifyStartTime = Date.now();
 
-      const verifyRes = await fetch('/api/auth/verify-recaptcha', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: recaptchaToken }),
-      });
+    const verifyRes = await fetch('/api/auth/verify-recaptcha', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: recaptchaToken }),
+    });
 
-      const verifyData = await verifyRes.json();
+    const verifyDuration = Date.now() - verifyStartTime;
+    console.log('[LoginForm.handleSubmit] ⏱️ Verify request duration:', verifyDuration + 'ms');
+    console.log('[LoginForm.handleSubmit] 📡 Verify response status:', verifyRes.status);
+    console.log('[LoginForm.handleSubmit] 📡 Verify response ok:', verifyRes.ok);
 
-      if (!verifyData.success) {
-        toast.error('reCAPTCHA verification failed. Please try again.');
-        setLoading(false);
-        return;
-      }
+    const verifyData = await verifyRes.json();
+    console.log('[LoginForm.handleSubmit] 📦 reCAPTCHA verification result:', verifyData);
 
-      await loginAdmin(form.email, form.password, rememberMe);
-      router.push('/dashboard');
-
-    } catch (err) {
-      toast.error(typeof err === 'string' ? err : 'Login failed. Please try again.');
+    if (!verifyData.success) {
+      console.error('❌ [LoginForm.handleSubmit] reCAPTCHA verification failed');
+      console.error('[LoginForm.handleSubmit] Score:', verifyData.score);
+      console.error('[LoginForm.handleSubmit] Errors:', verifyData.errors);
+      toast.error('reCAPTCHA verification failed. Please try again.');
       setLoading(false);
+      return;
     }
+
+    console.log('✅ [LoginForm.handleSubmit] reCAPTCHA verified');
+    console.log('[LoginForm.handleSubmit] 🎯 Score:', verifyData.score);
+
+    // Login
+    console.log('[LoginForm.handleSubmit] 🔐 Calling loginAdmin...');
+    const loginStartTime = Date.now();
+
+    await loginAdmin(form.email, form.password, rememberMe);
+
+    const loginDuration = Date.now() - loginStartTime;
+    console.log('[LoginForm.handleSubmit] ⏱️ Login duration:', loginDuration + 'ms');
+    console.log('✅ [LoginForm.handleSubmit] Login successful');
+
+    // Store preference
+    console.log('[LoginForm.handleSubmit] 💾 Storing remember me preference...');
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('schedy_remember_me', rememberMe ? 'true' : 'false');
+      console.log('[LoginForm.handleSubmit] ✅ Preference stored');
+    }
+
+    // Redirect
+    console.log('[LoginForm.handleSubmit] 🚀 Redirecting to dashboard...');
+    console.log('==============================================================');
+    router.push('/dashboard');
+
+  } catch (err) {
+    console.error('==================== LOGIN FORM ERROR ====================');
+    console.error('❌ [LoginForm.handleSubmit] Error caught:', err);
+    console.error('[LoginForm.handleSubmit] Error type:', typeof err);
+    console.error('[LoginForm.handleSubmit] Error name:', err?.name);
+    console.error('[LoginForm.handleSubmit] Error message:', err?.message);
+    console.error('[LoginForm.handleSubmit] Error stack:', err?.stack);
+    console.error('==============================================================');
+    toast.error(typeof err === 'string' ? err : 'Login failed. Please try again.');
+    setLoading(false);
   }
+}
 
   return (
     <>
