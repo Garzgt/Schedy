@@ -1,62 +1,50 @@
 'use client';
 
-import { useState } from 'react';
-import { usePathname } from 'next/navigation';
-import SidebarNavItem from './SidebarNavItem';
+import { useState, useEffect } from 'react';
 import styles from './SidebarNavGroup.module.css';
+import SidebarNavItem from './SidebarNavItem';
 
-const ICONS = {
-  dashboard:      '⊞',
-  'academic-terms':'📅',
-  curriculum:     '📚',
-  sections:       '👥',
-  teachers:       '👥',
-  venues:         '🏫',
-  scheduling:     '⚡',
-  reports:        '📊',
-  profile:        '👤',
-};
-
-export default function SidebarNavGroup({ label, icon, children }) {
-  const pathname = usePathname();
-
-  // auto-expand if any child is active
-  const isAnyChildActive = children.some(
-    (c) => pathname === c.href || pathname.startsWith(c.href + '/')
+export default function SidebarNavGroup({ item, pathname, onNavigate }) {
+  const isAnyChildActive = item.children?.some(
+    (child) => pathname === child.href || pathname.startsWith(child.href)
   );
 
-  const [expanded, setExpanded] = useState(isAnyChildActive);
+  const [isOpen, setIsOpen] = useState(isAnyChildActive);
+
+  useEffect(() => {
+    if (isAnyChildActive) setIsOpen(true);
+  }, [isAnyChildActive]);
 
   return (
     <div className={styles.group}>
-      {/* group header button */}
       <button
-        className={`${styles.groupBtn} ${isAnyChildActive ? styles.groupActive : ''}`}
-        onClick={() => setExpanded((prev) => !prev)}
-        aria-expanded={expanded}
+        className={`${styles.trigger} ${isAnyChildActive ? styles.active : ''}`}
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
       >
-        <span className={styles.icon} aria-hidden="true">
-          {ICONS[icon] ?? '•'}
-        </span>
-        <span className={styles.label}>{label}</span>
-        <span
-          className={`${styles.chevron} ${expanded ? styles.chevronOpen : ''}`}
-          aria-hidden="true"
+        {item.icon && (
+          <span className={styles.icon}>{item.icon}</span>
+        )}
+        <span className={styles.label}>{item.label}</span>
+        <svg
+          className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ''}`}
+          width="14" height="14" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor"
+          strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
         >
-          ›
-        </span>
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
       </button>
 
-      {/* child items */}
-      {expanded && (
-        <div className={`${styles.children} animate-slide-down`}>
-          {children.map((child) => (
+      {isOpen && (
+        <div className={styles.children}>
+          {item.children.map((child) => (
             <SidebarNavItem
-              key={child.href}
-              label={child.label}
-              href={child.href}
-              icon={child.icon}
-              depth={1}
+              key={child.key}
+              item={child}
+              pathname={pathname}
+              isChild
+              onNavigate={onNavigate}
             />
           ))}
         </div>

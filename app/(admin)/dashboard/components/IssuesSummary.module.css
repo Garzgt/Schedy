@@ -1,0 +1,160 @@
+.wrapper {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #f3f4f6;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #f3f4f6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+}
+
+.badge {
+  background-color: #fef2f2;
+  color: #ef4444;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #fecaca;
+}
+
+.body {
+  flex: 1;
+  padding: 8px 0;
+}
+
+/* All clear state */
+.allClear {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+  gap: 8px;
+}
+
+.allClearIcon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: #f0fdf4;
+  color: #16a34a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.allClearText {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+}
+
+.allClearSub {
+  font-size: 12px;
+  color: #9ca3af;
+  margin: 0;
+}
+
+/* Issues list */
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #f9fafb;
+  transition: background-color 0.15s ease;
+}
+
+.item:last-child {
+  border-bottom: none;
+}
+
+.item:hover {
+  background-color: #f9fafb;
+}
+
+.itemDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.dot_red    { background-color: #ef4444; }
+.dot_orange { background-color: #f59e0b; }
+.dot_amber  { background-color: #d97706; }
+.dot_purple { background-color: #8b5cf6; }
+.dot_gray   { background-color: #6b7280; }
+.dot_blue   { background-color: #3b82f6; }
+
+.itemInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.itemType {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.type_red    { color: #ef4444; }
+.type_orange { color: #f59e0b; }
+.type_amber  { color: #d97706; }
+.type_purple { color: #8b5cf6; }
+.type_gray   { color: #6b7280; }
+.type_blue   { color: #3b82f6; }
+
+.itemDesc {
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.4;
+}
+
+/* Footer */
+.footer {
+  padding: 12px 20px;
+  border-top: 1px solid #f3f4f6;
+}
+
+.viewAll {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: #ef4444;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.15s ease;
+}
+
+.viewAll:hover {
+  color: #dc2626;
+}

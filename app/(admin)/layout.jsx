@@ -2,77 +2,56 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { getSession } from '@/app/(auth)/login/services/authService';
-import { supabase } from '@/lib/supabaseClient';
 import AdminSidebar from '@/components/layout/AdminSidebar';
 import AdminHeader from '@/components/layout/AdminHeader';
-import { ToastContainer } from '@/components/ui/Toast';
-import { useToast } from '@/hooks/useToast';
+import { getSession } from '@/app/(auth)/login/services/authService';
 import styles from './layout.module.css';
 
 export default function AdminLayout({ children }) {
   const router = useRouter();
-  const { toasts, toast, dismissToast } = useToast();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [authChecked, setAuthChecked] = useState(false);
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    async function checkAuth() {
-      const session = await getSession();
-      if (!session) {
-        router.replace('/login');
-      } else {
-        setAuthChecked(true);
-      }
+    const session = getSession();
+    if (!session) {
+      router.replace('/login');
+    } else {
+      setChecking(false);
     }
-    checkAuth();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (event === 'SIGNED_OUT' || !session) {
-          const currentSession = await getSession();
-          if (!currentSession) {
-            router.replace('/login');
-          }
-        }
-      }
-    );
-
-    return () => subscription.unsubscribe();
   }, [router]);
 
-  function closeSidebar() { setSidebarOpen(false); }
+  // Close sidebar on route change (mobile)
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, []);
 
-  if (!authChecked) {
-    return (
-      <div className={styles.authLoading}>
-        <div className={styles.authSpinner} aria-label="Checking session..." />
-      </div>
-    );
-  }
+  // Prevent body scroll when sidebar is open on mobile
+  useEffect(() => {
+    if (sidebarOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [sidebarOpen]);
+
+  if (checking) return null;
 
   return (
     <div className={styles.shell}>
-      {sidebarOpen && (
-        <div
-          className={styles.overlay}
-          onClick={closeSidebar}
-          aria-hidden="true"
-        />
-      )}
-
-      <div className={`${styles.sidebarWrapper} ${sidebarOpen ? styles.sidebarOpen : ''}`}>
-        <AdminSidebar onClose={closeSidebar} />
-      </div>
-
+      <AdminSidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
       <div className={styles.main}>
-        <AdminHeader onMenuClick={() => setSidebarOpen((p) => !p)} />
-        <div className={styles.content}>
+        <AdminHeader onMenuClick={() => setSidebarOpen(true)} />
+        <main className={styles.content}>
           {children}
-        </div>
+        </main>
       </div>
-
-      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

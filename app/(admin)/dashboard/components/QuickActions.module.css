@@ -1,0 +1,93 @@
+.wrapper {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #f3f4f6;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+.header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid #f9fafb;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s ease;
+  width: 100%;
+}
+
+.card:last-child {
+  border-bottom: none;
+}
+
+.card:hover {
+  background-color: #f9fafb;
+}
+
+.iconWrap {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.icon_red    { background-color: #fef2f2; color: #ef4444; }
+.icon_green  { background-color: #f0fdf4; color: #16a34a; }
+.icon_purple { background-color: #faf5ff; color: #8b5cf6; }
+.icon_orange { background-color: #fff7ed; color: #f59e0b; }
+.icon_blue   { background-color: #eff6ff; color: #3b82f6; }
+.icon_gray   { background-color: #f9fafb; color: #6b7280; }
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.desc {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.arrow {
+  color: #d1d5db;
+  flex-shrink: 0;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.card:hover .arrow {
+  color: #9ca3af;
+  transform: translateX(2px);
+}

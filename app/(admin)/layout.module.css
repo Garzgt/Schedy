@@ -1,98 +1,25 @@
-/* ── Shell: sidebar + main side by side ── */
 .shell {
   display: flex;
-  height: 100vh;
-  overflow: hidden;
-  position: relative;
+  min-height: 100vh;
+  background-color: #f3f4f6;
 }
 
-/* ── Sidebar wrapper ── */
-.sidebarWrapper {
-  height: 100vh;
-  flex-shrink: 0;
-  /* desktop: always visible */
-  width: var(--sidebar-width);
-  transition: transform 250ms ease;
-  z-index: 200;
-}
-
-/* ── Main content area ── */
 .main {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: hidden;
 }
 
 .content {
   flex: 1;
+  padding: 24px;
   overflow-y: auto;
-  padding: var(--space-6);
-  background: var(--bg-secondary);
 }
 
-/* ── Mobile overlay ── */
-.overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: var(--bg-overlay);
-  z-index: 199;
-  animation: fadeIn 200ms ease both;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-/* ── Auth loading screen ── */
-.authLoading {
-  height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--bg-secondary);
-}
-
-.authSpinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid var(--color-gray-200);
-  border-top-color: var(--color-primary-500);
-  border-radius: 50%;
-  animation: spin 650ms linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-/* ── Responsive: mobile sidebar as drawer ── */
 @media (max-width: 1023px) {
-  .sidebarWrapper {
-    position: fixed;
-    left: 0;
-    top: 0;
-    transform: translateX(-100%);
-  }
-
-  .sidebarOpen {
-    transform: translateX(0);
-  }
-
-  .overlay {
-    display: block;
-  }
-
   .content {
-    padding: var(--space-4);
-  }
-}
-
-@media (max-width: 639px) {
-  .content {
-    padding: var(--space-3);
+    padding: 16px;
   }
 }
