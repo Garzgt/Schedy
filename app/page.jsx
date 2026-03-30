@@ -39,8 +39,6 @@ export default function Home() {
             Pampanga State University · Sto. Tomas Campus
           </p>
         </div>
-
-        {/* Connection Status */}
         <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm flex flex-col gap-3">
           <h2 className="text-gray-800 font-bold text-lg text-center">
             Supabase Connection Test
@@ -55,7 +53,6 @@ export default function Home() {
             {status}
           </div>
         </div>
-
         <p className="text-red-300 text-xs">
           © 2025 PSU Sto. Tomas Campus
         </p>
