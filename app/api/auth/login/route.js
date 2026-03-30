@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabaseClient';
+import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { NextResponse } from 'next/server';
 
 export async function POST(request) {
@@ -12,14 +12,12 @@ export async function POST(request) {
       );
     }
 
-    // sign in via supabase auth
-    const { data, error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabaseAdmin.auth.signInWithPassword({
       email,
       password,
     });
 
     if (error) {
-      console.error('[auth/login] Supabase error:', error);
       return NextResponse.json(
         { error: 'Invalid email or password.' },
         { status: 401 }
