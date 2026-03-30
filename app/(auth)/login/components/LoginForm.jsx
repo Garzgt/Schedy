@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
 import { loginAdmin } from '../services/authService';
+import { useToast } from '@/hooks/useToast';
+import { ToastContainer } from '@/components/ui/Toast';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { validators } from '@/utils/validation';
@@ -12,6 +14,7 @@ import styles from './LoginForm.module.css';
 export default function LoginForm() {
   const router = useRouter();
   const { executeRecaptcha } = useGoogleReCaptcha();
+  const { toasts, toast, dismissToast } = useToast();
 
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -27,7 +30,7 @@ export default function LoginForm() {
 
   function validate() {
     const errs = {};
-    errs.email = validators.required(form.email, 'Email') || validators.email(form.email);
+    errs.email    = validators.required(form.email, 'Email') || validators.email(form.email);
     errs.password = validators.required(form.password, 'Password') || validators.minLength(form.password, 6, 'Password');
     Object.keys(errs).forEach((k) => { if (!errs[k]) delete errs[k]; });
     return errs;
@@ -46,7 +49,7 @@ export default function LoginForm() {
 
     try {
       if (!executeRecaptcha) {
-        alert('reCAPTCHA not loaded. Please refresh the page.');
+        toast.error('reCAPTCHA not loaded. Please refresh the page.');
         setLoading(false);
         return;
       }
@@ -62,89 +65,91 @@ export default function LoginForm() {
       const verifyData = await verifyRes.json();
 
       if (!verifyData.success) {
-        alert('reCAPTCHA verification failed. Please try again.');
+        toast.error('reCAPTCHA verification failed. Please try again.');
         setLoading(false);
         return;
       }
 
       await loginAdmin(form.email, form.password, rememberMe);
-      
-      // Redirect immediately without toast (toast will show on dashboard instead)
       router.push('/dashboard');
 
     } catch (err) {
-      alert(typeof err === 'string' ? err : 'Login failed. Please try again.');
+      toast.error(typeof err === 'string' ? err : 'Login failed. Please try again.');
       setLoading(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className={styles.form} noValidate>
-      <Input
-        label="Email Address"
-        name="email"
-        type="email"
-        value={form.email}
-        onChange={handleChange}
-        error={errors.email}
-        required
-        autoComplete="email"
-        placeholder="admin@schedy.psu.edu"
-      />
+    <>
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
-      <div className={styles.passwordWrapper}>
+      <form onSubmit={handleSubmit} className={styles.form} noValidate>
         <Input
-          label="Password"
-          name="password"
-          type={showPassword ? 'text' : 'password'}
-          value={form.password}
+          label="Email Address"
+          name="email"
+          type="email"
+          value={form.email}
           onChange={handleChange}
-          error={errors.password}
+          error={errors.email}
           required
-          autoComplete="current-password"
-          placeholder="••••••••"
+          autoComplete="email"
+          placeholder="admin@schedy.psu.edu"
         />
-        <button
-          type="button"
-          className={styles.togglePassword}
-          onClick={() => setShowPassword((prev) => !prev)}
-          aria-label={showPassword ? 'Hide password' : 'Show password'}
+
+        <div className={styles.passwordWrapper}>
+          <Input
+            label="Password"
+            name="password"
+            type={showPassword ? 'text' : 'password'}
+            value={form.password}
+            onChange={handleChange}
+            error={errors.password}
+            required
+            autoComplete="current-password"
+            placeholder="••••••••"
+          />
+          <button
+            type="button"
+            className={styles.togglePassword}
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
+          >
+            {showPassword ? '👁️' : '👁️‍🗨️'}
+          </button>
+        </div>
+
+        <label className={styles.checkboxLabel}>
+          <input
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+            className={styles.checkbox}
+          />
+          <span>Remember me for 30 days</span>
+        </label>
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          fullWidth
+          loading={loading}
+          disabled={loading}
         >
-          {showPassword ? '👁️' : '👁️‍🗨️'}
-        </button>
-      </div>
+          {loading ? 'Signing in...' : 'Sign In'}
+        </Button>
 
-      <label className={styles.checkboxLabel}>
-        <input
-          type="checkbox"
-          checked={rememberMe}
-          onChange={(e) => setRememberMe(e.target.checked)}
-          className={styles.checkbox}
-        />
-        <span>Remember me for 30 days</span>
-      </label>
-
-      <Button
-        type="submit"
-        variant="primary"
-        size="lg"
-        fullWidth
-        loading={loading}
-        disabled={loading}
-      >
-        {loading ? 'Signing in...' : 'Sign In'}
-      </Button>
-
-      <p className={styles.recaptchaNotice}>
-        Protected by reCAPTCHA ·{' '}
-        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
-          Privacy
-        </a>{' '}
-        ·{' '}
-        <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer">
-          Terms
-        </a>
-      </p>
-    </form>
+        <p className={styles.recaptchaNotice}>
+          Protected by reCAPTCHA ·{' '}
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+            Privacy
+          </a>{' '}
+          ·{' '}
+          <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer">
+            Terms
+          </a>
+        </p>
+      </form>
+    </>
   );
 }

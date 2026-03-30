@@ -13,7 +13,13 @@ export default function LoginPage() {
       <main className={styles.main}>
         <div className={styles.card}>
           <div className={styles.brand}>
-            <div className={styles.logoMark} aria-hidden="true">S</div>
+            <div className={styles.logoMark}>
+              <img
+                src="/images/psu-logo.png"
+                alt="PSU Sto. Tomas Logo"
+                className={styles.logoImg}
+              />
+            </div>
             <div>
               <h1 className={styles.appName}>{siteConfig.name}</h1>
               <p className={styles.campus}>{siteConfig.campus}</p>

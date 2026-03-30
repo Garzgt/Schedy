@@ -3,13 +3,28 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-secondary);
   padding: var(--space-4);
   position: relative;
+  overflow: hidden;
+
+  /* ── Background image ── */
+  background-image: url('/images/login-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Dark overlay on top of background image */
+.main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(41, 36, 36, 0.55); /* dark red overlay */
+  z-index: 0;
 }
 
 .card {
-  background: var(--bg-primary);
+  background: rgba(255, 255, 255, 0.97);
   border: 1px solid var(--border-default);
   border-radius: var(--border-radius-xl);
   box-shadow: var(--shadow-xl);
@@ -20,8 +35,10 @@
   flex-direction: column;
   gap: var(--space-6);
   animation: scaleIn 250ms ease both;
+
+  /* ── Sits above the overlay ── */
   position: relative;
-  z-index: 1; /* below toast */
+  z-index: 1;
 }
 
 @keyframes scaleIn {
@@ -37,18 +54,24 @@
 }
 
 .logoMark {
-  width: 48px;
-  height: 48px;
-  background: var(--color-primary-500);
-  color: #fff;
-  font-size: var(--text-2xl);
-  font-weight: var(--font-bold);
-  border-radius: var(--border-radius-md);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--color-primary-100);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  padding: 4px;
+}
+
+.logoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .appName {
@@ -65,7 +88,11 @@
 }
 
 /* ── Heading ── */
-.heading { display: flex; flex-direction: column; gap: var(--space-1); }
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
 
 .title {
   font-size: var(--text-2xl);

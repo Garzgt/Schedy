@@ -258,6 +258,8 @@ schedy/
 ┃ ┃ ┃ ┃ ┗ route.js
 ┃ ┃ ┃ ┗ logout/
 ┃ ┃ ┃ ┃ ┗ route.js
+┃ ┃ ┃ ┗ verify-recaptcha/
+┃ ┃ ┃ ┃ ┗ route.js
 ┃ ┃ ┣ curriculum-versions/
 ┃ ┃ ┃ ┣ [id]/
 ┃ ┃ ┃ ┃ ┗ route.js
