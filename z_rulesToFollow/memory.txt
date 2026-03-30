@@ -200,7 +200,6 @@ NEXT.JS 15+ API ROUTE RULES
 CRITICAL: params is a Promise in Next.js 15+.
 Always await params before using:
 
-  // CORRECT:
   export async function PUT(request, { params }) {
     const { id } = await params;
     // ... rest of handler
