@@ -1,0 +1,75 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 16px;
+  min-height: 100%;
+  animation: fadeIn 0.2s ease-out;
+}
+
+/* ── Card ── */
+.card {
+  background-color: var(--bg-primary, #ffffff);
+  border: 1px solid var(--border-default, #e5e7eb);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+}
+
+/* ── Add Button ── */
+.addBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  background-color: var(--color-primary-500, #ef4444);
+  color: #ffffff;
+  border: 1px solid var(--color-primary-600, #dc2626);
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  white-space: nowrap;
+  min-height: 44px;
+}
+
+.addBtn:hover {
+  background-color: var(--color-primary-600, #dc2626);
+}
+
+.addBtn:active {
+  background-color: var(--color-primary-700, #b91c1c);
+}
+
+.addBtnIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* ── Responsive ── */
+@media (min-width: 768px) {
+  .page {
+    padding: 32px 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .page {
+    padding: 32px 40px;
+  }
+}
+
+/* ── Animations ── */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -1,0 +1,198 @@
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px 24px 0 24px;
+}
+
+/* ── Field Group ── */
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary, #111827);
+}
+
+.required {
+  color: var(--color-primary-500, #ef4444);
+}
+
+/* ── Input / Select ── */
+.input,
+.select {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default, #e5e7eb);
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: var(--text-primary, #111827);
+  background-color: var(--bg-primary, #ffffff);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  padding-right: 36px;
+  cursor: pointer;
+}
+
+.input:focus,
+.select:focus {
+  border-color: var(--color-primary-500, #ef4444);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.input::placeholder {
+  color: var(--text-muted, #9ca3af);
+}
+
+.input:disabled,
+.select:disabled {
+  background-color: var(--bg-secondary, #f9fafb);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.inputError {
+  border-color: var(--color-error, #dc2626) !important;
+}
+
+.inputError:focus {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1) !important;
+}
+
+/* ── Error Message ── */
+.errorMsg {
+  font-size: 0.75rem;
+  color: var(--color-error, #dc2626);
+  margin-top: 2px;
+}
+
+/* ── Warning Message ── */
+.warningMsg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  color: #92400e;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.warningIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #f59e0b;
+}
+
+/* ── Form Footer ── */
+.formFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 20px 24px;
+  margin-top: 24px;
+  border-top: 1px solid var(--border-light, #f3f4f6);
+}
+
+/* ── Buttons ── */
+.cancelBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  background-color: var(--bg-secondary, #f9fafb);
+  color: var(--text-secondary, #374151);
+  border: 1px solid var(--border-default, #e5e7eb);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.cancelBtn:hover:not(:disabled) {
+  background-color: var(--bg-tertiary, #f3f4f6);
+  border-color: var(--border-dark, #d1d5db);
+}
+
+.cancelBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.submitBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  background-color: var(--color-primary-500, #ef4444);
+  color: #ffffff;
+  border: 1px solid var(--color-primary-600, #dc2626);
+  transition: background-color 0.15s ease;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.submitBtn:hover:not(:disabled) {
+  background-color: var(--color-primary-600, #dc2626);
+}
+
+.submitBtn:active:not(:disabled) {
+  background-color: var(--color-primary-700, #b91c1c);
+}
+
+.submitBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ── Loading Spinner ── */
+.btnLoading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,196 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.5);
+  padding: 16px;
+  animation: fadeIn 0.15s ease-out;
+}
+
+.dialog {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  background-color: var(--bg-primary, #ffffff);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+
+/* ── Icon ── */
+.iconWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.iconWrapper.danger {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.iconWrapper.warning {
+  background-color: #fef3c7;
+  color: #f59e0b;
+}
+
+.iconWrapper.info {
+  background-color: #dbeafe;
+  color: #3b82f6;
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* ── Title ── */
+.title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary, #111827);
+  margin: 0;
+}
+
+/* ── Message ── */
+.message {
+  font-size: 0.875rem;
+  color: var(--text-secondary, #6b7280);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ── Actions ── */
+.actions {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* ── Buttons ── */
+.cancelBtn,
+.confirmBtn {
+  flex: 1;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.cancelBtn {
+  background-color: var(--bg-secondary, #f9fafb);
+  color: var(--text-secondary, #374151);
+  border-color: var(--border-default, #e5e7eb);
+}
+
+.cancelBtn:hover:not(:disabled) {
+  background-color: var(--bg-tertiary, #f3f4f6);
+  border-color: var(--border-dark, #d1d5db);
+}
+
+.cancelBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.confirmBtn {
+  color: #ffffff;
+}
+
+.confirmBtn.danger {
+  background-color: #dc2626;
+  border-color: #b91c1c;
+}
+
+.confirmBtn.danger:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+.confirmBtn.danger:active:not(:disabled) {
+  background-color: #991b1b;
+}
+
+.confirmBtn.warning {
+  background-color: #f59e0b;
+  border-color: #d97706;
+}
+
+.confirmBtn.warning:hover:not(:disabled) {
+  background-color: #d97706;
+}
+
+.confirmBtn.warning:active:not(:disabled) {
+  background-color: #b45309;
+}
+
+.confirmBtn.info {
+  background-color: #3b82f6;
+  border-color: #2563eb;
+}
+
+.confirmBtn.info:hover:not(:disabled) {
+  background-color: #2563eb;
+}
+
+.confirmBtn.info:active:not(:disabled) {
+  background-color: #1d4ed8;
+}
+
+.confirmBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ── Loading Spinner ── */
+.btnLoading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
