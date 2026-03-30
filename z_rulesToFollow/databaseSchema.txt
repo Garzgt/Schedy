@@ -1,0 +1,578 @@
+-- ============================================================
+-- SCHEDY - Final Complete Supabase PostgreSQL Schema
+-- Pampanga State University - Sto. Tomas Campus
+-- Version: Final
+-- ============================================================
+
+-- ============================================================
+-- ENUMS
+-- ============================================================
+
+create type employment_type as enum ('full_time', 'part_time');
+
+create type semester_type as enum ('1st', '2nd');
+
+create type term_status as enum ('active', 'inactive');
+
+create type section_status as enum ('active', 'inactive');
+
+create type teacher_status as enum ('active', 'inactive');
+
+create type venue_status as enum ('active', 'inactive');
+
+create type venue_type as enum ('Lecture', 'Lab', 'Open Area', 'Off Campus');
+
+create type venue_subtype as enum (
+  'General',
+  'Computer Lab',
+  'Kitchen',
+  'Function Hall',
+  'PE',
+  'Shared Activity',
+  'External'
+);
+
+create type subject_type as enum (
+  'lecture_only',
+  'lecture_lab',
+  'pe',
+  'practicum',
+  'ojt',
+  'internship',
+  'field_study'
+);
+
+create type delivery_pattern as enum (
+  'split_lec_lab',
+  'combined_lec_lab',
+  'flexible',
+  'single_day'
+);
+
+create type day_of_week as enum (
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday'
+);
+
+create type generation_scope as enum (
+  'single_section',
+  'multiple_sections',
+  'year_level',
+  'program',
+  'whole_term'
+);
+
+create type regeneration_mode as enum (
+  'generate_unscheduled',
+  'replace_section',
+  'full_regeneration'
+);
+
+create type schedule_entry_status as enum (
+  'generated',
+  'manually_adjusted',
+  'conflict',
+  'pending'
+);
+
+create type conflict_type as enum (
+  'teacher_conflict',
+  'room_conflict',
+  'section_conflict',
+  'venue_mismatch',
+  'invalid_assignment',
+  'saturday_restriction'
+);
+
+create type program_code as enum ('BSIT', 'BSBA', 'BEED', 'BSHM');
+
+create type year_level as enum ('1', '2', '3', '4');
+
+create type session_part_type as enum (
+  'lecture',
+  'lab',
+  'combined',
+  'ojt',
+  'practicum',
+  'internship',
+  'field_study'
+);
+
+-- ============================================================
+-- UPDATED_AT TRIGGER FUNCTION
+-- ============================================================
+
+create or replace function set_updated_at()
+returns trigger as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$ language plpgsql;
+
+-- ============================================================
+-- ACADEMIC TERMS
+-- ============================================================
+
+create table academic_terms (
+  id uuid primary key default gen_random_uuid(),
+  academic_year varchar(20) not null,
+  semester semester_type not null,
+  status term_status not null default 'inactive',
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+
+  constraint unique_term unique (academic_year, semester)
+);
+
+create unique index unique_one_active_term
+  on academic_terms(status)
+  where status = 'active';
+
+create trigger trg_academic_terms_updated
+  before update on academic_terms
+  for each row execute function set_updated_at();
+
+-- ============================================================
+-- PROGRAMS
+-- ============================================================
+
+create table programs (
+  id uuid primary key default gen_random_uuid(),
+  code program_code not null unique,
+  name varchar(100) not null,
+  created_at timestamptz default now()
+);
+
+insert into programs (code, name) values
+  ('BSIT', 'Bachelor of Science in Information Technology'),
+  ('BSBA', 'Bachelor of Science in Business Administration'),
+  ('BEED', 'Bachelor in Elementary Education'),
+  ('BSHM', 'Bachelor of Science in Hospitality Management');
+
+-- ============================================================
+-- CURRICULUM VERSIONS
+-- ============================================================
+
+create table curriculum_versions (
+  id uuid primary key default gen_random_uuid(),
+  program_id uuid not null references programs(id) on delete restrict,
+  curriculum_name varchar(150) not null,
+  version_code varchar(100) not null unique,
+  effective_year int not null,
+  is_active boolean not null default true,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+create trigger trg_curriculum_versions_updated
+  before update on curriculum_versions
+  for each row execute function set_updated_at();
+
+-- ============================================================
+-- SUBJECTS
+-- ============================================================
+
+create table subjects (
+  id uuid primary key default gen_random_uuid(),
+  curriculum_version_id uuid not null references curriculum_versions(id) on delete restrict,
+  subject_code varchar(50) not null,
+  title varchar(200) not null,
+  lec_units numeric(4,1) not null default 0,
+  lab_units numeric(4,1) not null default 0,
+  credit_units numeric(4,1) not null,
+  year_level year_level not null,
+  semester semester_type not null,
+  subject_type subject_type not null,
+  delivery_pattern delivery_pattern not null,
+  required_venue_type venue_type,
+  required_venue_subtype venue_subtype,
+  duration_override_hours numeric(4,1),
+  color varchar(7) not null default '#90CAF9',
+  text_color varchar(7) not null default '#000000',
+  notes text,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+
+  constraint unique_subject_per_curriculum unique (curriculum_version_id, subject_code)
+);
+
+create trigger trg_subjects_updated
+  before update on subjects
+  for each row execute function set_updated_at();
+
+-- ============================================================
+-- SUBJECT PREREQUISITES
+-- ============================================================
+
+create table subject_prerequisites (
+  id uuid primary key default gen_random_uuid(),
+  subject_id uuid not null references subjects(id) on delete cascade,
+  prerequisite_subject_id uuid not null references subjects(id) on delete restrict,
+  created_at timestamptz default now(),
+
+  constraint no_self_prerequisite check (subject_id <> prerequisite_subject_id),
+  constraint unique_prerequisite unique (subject_id, prerequisite_subject_id)
+);
+
+-- ============================================================
+-- SECTIONS
+-- ============================================================
+
+create table sections (
+  id uuid primary key default gen_random_uuid(),
+  term_id uuid not null references academic_terms(id) on delete restrict,
+  program_id uuid not null references programs(id) on delete restrict,
+  curriculum_version_id uuid not null references curriculum_versions(id) on delete restrict,
+  year_level year_level not null,
+  section_name varchar(20) not null,
+  status section_status not null default 'active',
+  -- auto-set true for year_level = '1' via app logic (NSTP Saturday rule)
+  saturday_blocked boolean not null default false,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+
+  constraint unique_section_per_term unique (term_id, section_name)
+);
+
+create trigger trg_sections_updated
+  before update on sections
+  for each row execute function set_updated_at();
+
+-- ============================================================
+-- TEACHERS
+-- ============================================================
+
+create table teachers (
+  id uuid primary key default gen_random_uuid(),
+  name varchar(100) not null,
+  employment_type employment_type not null,
+  status teacher_status not null default 'active',
+  max_teaching_days int not null default 6
+    constraint valid_teaching_days check (max_teaching_days between 1 and 6),
+  max_load_units numeric(5,1) not null default 24,
+  -- stored in supabase storage bucket: teacher-avatars
+  avatar_url text,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+create trigger trg_teachers_updated
+  before update on teachers
+  for each row execute function set_updated_at();
+
+-- ============================================================
+-- TEACHER AVAILABILITY
+-- ============================================================
+
+create table teacher_availability (
+  id uuid primary key default gen_random_uuid(),
+  teacher_id uuid not null references teachers(id) on delete cascade,
+  day day_of_week not null,
+  start_time time not null,
+  end_time time not null,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+
+  constraint valid_availability_time check (end_time > start_time),
+  constraint unique_teacher_day unique (teacher_id, day)
+);
+
+create trigger trg_teacher_availability_updated
+  before update on teacher_availability
+  for each row execute function set_updated_at();
+
+-- ============================================================
+-- TEACHER SUBJECT ASSIGNMENTS (term-based)
+-- ============================================================
+
+create table teacher_subject_assignments (
+  id uuid primary key default gen_random_uuid(),
+  term_id uuid not null references academic_terms(id) on delete restrict,
+  teacher_id uuid not null references teachers(id) on delete restrict,
+  subject_id uuid not null references subjects(id) on delete restrict,
+  program_scope program_code not null,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+
+  constraint unique_assignment_per_term unique (term_id, teacher_id, subject_id, program_scope)
+);
+
+create trigger trg_teacher_assignments_updated
+  before update on teacher_subject_assignments
+  for each row execute function set_updated_at();
+
+-- ============================================================
+-- VENUES
+-- ============================================================
+
+create table venues (
+  id uuid primary key default gen_random_uuid(),
+  name varchar(50) not null unique,
+  venue_type venue_type not null,
+  venue_subtype venue_subtype not null,
+  status venue_status not null default 'active',
+  notes text,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+create trigger trg_venues_updated
+  before update on venues
+  for each row execute function set_updated_at();
+
+insert into venues (name, venue_type, venue_subtype) values
+  ('RM 1',            'Lecture',    'General'),
+  ('RM 2',            'Lecture',    'General'),
+  ('RM 3',            'Lecture',    'General'),
+  ('RM 4',            'Lecture',    'General'),
+  ('RM 5',            'Lecture',    'General'),
+  ('RM 6',            'Lecture',    'General'),
+  ('RM 7',            'Lecture',    'General'),
+  ('RM 8',            'Lecture',    'General'),
+  ('RM 103',          'Lecture',    'General'),
+  ('RM 104',          'Lecture',    'General'),
+  ('RM 105',          'Lecture',    'General'),
+  ('OLD CANTEEN',     'Lecture',    'General'),
+  ('SCI LAB',         'Lecture',    'General'),
+  ('LIBRARY',         'Lecture',    'General'),
+  ('CL 1',            'Lab',        'Computer Lab'),
+  ('CL 2',            'Lab',        'Computer Lab'),
+  ('KITCHEN',         'Lab',        'Kitchen'),
+  ('FUNCTION HALL',   'Lab',        'Function Hall'),
+  ('PE AREA',         'Open Area',  'PE'),
+  ('CONFERENCE HALL', 'Open Area',  'Shared Activity'),
+  ('OFF CAMPUS',      'Off Campus', 'External');
+
+-- ============================================================
+-- SCHEDULE ENTRIES (central schedule table)
+-- ============================================================
+
+create table schedule_entries (
+  id uuid primary key default gen_random_uuid(),
+  term_id uuid not null references academic_terms(id) on delete restrict,
+  section_id uuid not null references sections(id) on delete restrict,
+  subject_id uuid not null references subjects(id) on delete restrict,
+  teacher_id uuid not null references teachers(id) on delete restrict,
+  venue_id uuid not null references venues(id) on delete restrict,
+  day day_of_week not null,
+  start_time time not null,
+  end_time time not null,
+  session_part session_part_type not null default 'lecture',
+  status schedule_entry_status not null default 'generated',
+  notes text,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+
+  constraint valid_entry_time check (end_time > start_time)
+);
+
+create trigger trg_schedule_entries_updated
+  before update on schedule_entries
+  for each row execute function set_updated_at();
+
+-- ============================================================
+-- SCHEDULE CONFLICTS LOG
+-- ============================================================
+
+create table schedule_conflicts (
+  id uuid primary key default gen_random_uuid(),
+  term_id uuid not null references academic_terms(id) on delete cascade,
+  entry_a_id uuid references schedule_entries(id) on delete cascade,
+  entry_b_id uuid references schedule_entries(id) on delete cascade,
+  conflict_type conflict_type not null,
+  description text,
+  is_resolved boolean not null default false,
+  resolved_at timestamptz,
+  created_at timestamptz default now()
+);
+
+-- ============================================================
+-- SCHEDULE GENERATION LOGS
+-- ============================================================
+
+create table schedule_generation_logs (
+  id uuid primary key default gen_random_uuid(),
+  term_id uuid not null references academic_terms(id) on delete cascade,
+  scope generation_scope not null,
+  regeneration_mode regeneration_mode not null,
+  -- e.g. { "program": "BSIT" } or { "sections": ["uuid1","uuid2"] }
+  scope_target jsonb,
+  total_entries_generated int not null default 0,
+  total_conflicts_detected int not null default 0,
+  total_unassigned int not null default 0,
+  generation_notes text,
+  generated_at timestamptz default now()
+);
+
+-- ============================================================
+-- ADMIN PROFILE
+-- ============================================================
+
+create table admin_profile (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name varchar(100) not null default 'Scheduling Admin',
+  email varchar(150) not null,
+  -- stored in supabase storage bucket: admin-avatars
+  avatar_url text,
+  updated_at timestamptz default now()
+);
+
+create trigger trg_admin_profile_updated
+  before update on admin_profile
+  for each row execute function set_updated_at();
+
+-- ============================================================
+-- INDEXES
+-- ============================================================
+
+-- schedule entries (conflict checking core — most critical)
+create index idx_entries_term
+  on schedule_entries(term_id);
+create index idx_entries_teacher_day
+  on schedule_entries(teacher_id, day, start_time, end_time);
+create index idx_entries_venue_day
+  on schedule_entries(venue_id, day, start_time, end_time);
+create index idx_entries_section_day
+  on schedule_entries(section_id, day, start_time, end_time);
+create index idx_entries_term_section
+  on schedule_entries(term_id, section_id);
+create index idx_entries_term_teacher
+  on schedule_entries(term_id, teacher_id);
+create index idx_entries_term_venue
+  on schedule_entries(term_id, venue_id);
+
+-- teachers
+create index idx_availability_teacher
+  on teacher_availability(teacher_id);
+create index idx_assignments_term_teacher
+  on teacher_subject_assignments(term_id, teacher_id);
+create index idx_assignments_term_subject
+  on teacher_subject_assignments(term_id, subject_id);
+
+-- subjects
+create index idx_subjects_curriculum
+  on subjects(curriculum_version_id);
+create index idx_subjects_year_sem
+  on subjects(year_level, semester);
+
+-- sections
+create index idx_sections_term
+  on sections(term_id);
+create index idx_sections_program
+  on sections(program_id);
+
+-- conflicts
+create index idx_conflicts_term
+  on schedule_conflicts(term_id);
+create index idx_conflicts_unresolved
+  on schedule_conflicts(term_id, is_resolved);
+
+-- generation logs
+create index idx_gen_logs_term
+  on schedule_generation_logs(term_id);
+
+-- ============================================================
+-- ROW LEVEL SECURITY
+-- ============================================================
+
+alter table academic_terms enable row level security;
+alter table programs enable row level security;
+alter table curriculum_versions enable row level security;
+alter table subjects enable row level security;
+alter table subject_prerequisites enable row level security;
+alter table sections enable row level security;
+alter table teachers enable row level security;
+alter table teacher_availability enable row level security;
+alter table teacher_subject_assignments enable row level security;
+alter table venues enable row level security;
+alter table schedule_entries enable row level security;
+alter table schedule_conflicts enable row level security;
+alter table schedule_generation_logs enable row level security;
+alter table admin_profile enable row level security;
+
+create policy "admin_all_academic_terms"
+  on academic_terms for all
+  to authenticated using (true) with check (true);
+
+create policy "admin_all_programs"
+  on programs for all
+  to authenticated using (true) with check (true);
+
+create policy "admin_all_curriculum_versions"
+  on curriculum_versions for all
+  to authenticated using (true) with check (true);
+
+create policy "admin_all_subjects"
+  on subjects for all
+  to authenticated using (true) with check (true);
+
+create policy "admin_all_subject_prerequisites"
+  on subject_prerequisites for all
+  to authenticated using (true) with check (true);
+
+create policy "admin_all_sections"
+  on sections for all
+  to authenticated using (true) with check (true);
+
+create policy "admin_all_teachers"
+  on teachers for all
+  to authenticated using (true) with check (true);
+
+create policy "admin_all_teacher_availability"
+  on teacher_availability for all
+  to authenticated using (true) with check (true);
+
+create policy "admin_all_teacher_assignments"
+  on teacher_subject_assignments for all
+  to authenticated using (true) with check (true);
+
+create policy "admin_all_venues"
+  on venues for all
+  to authenticated using (true) with check (true);
+
+create policy "admin_all_schedule_entries"
+  on schedule_entries for all
+  to authenticated using (true) with check (true);
+
+create policy "admin_all_schedule_conflicts"
+  on schedule_conflicts for all
+  to authenticated using (true) with check (true);
+
+create policy "admin_all_generation_logs"
+  on schedule_generation_logs for all
+  to authenticated using (true) with check (true);
+
+create policy "admin_own_profile"
+  on admin_profile for all
+  to authenticated
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+-- ============================================================
+-- REALTIME
+-- ============================================================
+
+alter publication supabase_realtime add table schedule_entries;
+alter publication supabase_realtime add table schedule_conflicts;
+alter publication supabase_realtime add table schedule_generation_logs;
+alter publication supabase_realtime add table academic_terms;
+alter publication supabase_realtime add table sections;
+alter publication supabase_realtime add table teachers;
+alter publication supabase_realtime add table venues;
+
+-- ============================================================
+-- STORAGE BUCKETS
+-- (run these in supabase dashboard > storage or via API)
+-- ============================================================
+
+-- bucket: teacher-avatars
+-- bucket: admin-avatars
+-- settings for both:
+--   public: false
+--   allowed mime types: image/jpeg, image/png, image/webp
+--   max file size: 2MB

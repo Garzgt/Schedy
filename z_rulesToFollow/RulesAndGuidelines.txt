@@ -1,0 +1,363 @@
+================================================================================
+                    SCHEDY DEVELOPMENT RULES & GUIDELINES
+================================================================================
+
+CORE DEVELOPMENT PRINCIPLES
+
+1. REALTIME UPDATES (MANDATORY)
+   - All data-fetching hooks MUST include Supabase realtime subscriptions
+   - Use supabase channel subscriptions for live updates
+   - Critical tables requiring realtime:
+     * schedule_entries
+     * schedule_conflicts
+     * schedule_generation_logs
+     * academic_terms
+     * sections
+     * teachers
+     * venues
+   - Every hook must subscribe on mount and unsubscribe on unmount
+   - Handle INSERT, UPDATE, DELETE events appropriately
+
+2. SKELETON LOADING (MANDATORY)
+   - Every page and component MUST show skeleton loading states
+   - Never show blank screens or empty content while loading
+   - Use the Skeleton component from components/ui/Skeleton.jsx
+   - Match skeleton layout structure to actual content layout
+   - Show skeletons during:
+     * Initial data fetch
+     * Page navigation
+     * Form submission with data reload
+     * Filter or search operations
+   - Minimum items to show: match expected result count or use 6 as default
+
+3. RESPONSIVENESS (MANDATORY)
+   - All layouts MUST be fully responsive across mobile, tablet, desktop
+   - Use Tailwind utility classes inline for responsive behavior
+   - Breakpoints to follow:
+     * sm (640px)  - mobile landscape, small tablets
+     * md (768px)  - tablets
+     * lg (1024px) - desktop
+     * xl (1280px) - large desktop
+   - Test every page on all breakpoints
+   - Mobile-first approach: design for mobile, then scale up
+   - Ensure touch targets are at least 44x44px on mobile
+   - Stack layouts vertically on mobile, use grid/columns on larger screens
+
+4. STYLING ARCHITECTURE (MANDATORY)
+   - Tailwind for layout, spacing, positioning, and responsiveness
+   - CSS Modules for custom component-specific styles
+   - Global CSS variables for colors, spacing, shadows, typography
+   
+   Separation of concerns:
+   - Tailwind handles:
+     * Grid and flexbox layouts
+     * Padding, margin, gap
+     * Responsive breakpoints
+     * Display, positioning
+     * Width, height
+   
+   - CSS Modules handle:
+     * Custom button styles
+     * Hover effects
+     * Transitions and transforms
+     * Component-specific animations
+     * Complex states
+   
+   - Global CSS (styles folder) handles:
+     * Color variables
+     * Spacing scale
+     * Animation keyframes
+     * Typography scale
+     * Shadow definitions
+
+5. ANIMATIONS (MANDATORY)
+   - Use consistent animations across the entire application
+   - All animations defined in styles/animations.css
+   - Apply via utility classes or CSS modules
+   - Never create one-off animations inline
+   
+   Standard animations to use:
+   - animate-fade-in: page and content entry
+   - animate-slide-in-right: modals, sidebars from right
+   - animate-slide-in-left: sidebars from left
+   - animate-slide-down: dropdowns, notifications
+   - animate-scale-in: popovers, tooltips, dialogs
+   - animate-pulse: loading indicators, live status
+   - animate-shimmer: skeleton loading backgrounds
+   
+   Animation guidelines:
+   - Keep animations subtle and fast (200-300ms)
+   - Use ease-in-out or ease-out timing
+   - Avoid animations on performance-critical renders
+   - Reduce motion for accessibility when needed
+
+6. COLOR SCHEME (MANDATORY)
+   - Primary theme: RED
+   - All colors MUST use CSS variables from styles/colors.css
+   - Never hardcode hex colors in components or Tailwind classes
+   
+   Red Color Palette:
+   - Primary 500 (main red): #ef4444
+   - Primary 600 (hover): #dc2626
+   - Primary 700 (active): #b91c1c
+   - Primary 900 (dark sidebar): #7f1d1d
+   
+   Supporting colors:
+   - Neutrals: Gray scale for text, borders, backgrounds
+   - Success: Green (#16a34a)
+   - Warning: Yellow/Amber (#f59e0b)
+   - Info: Blue (#3b82f6)
+   - Error: Red (#dc2626)
+   
+   Usage rules:
+   - Buttons: use CSS variables in module.css files
+   - Backgrounds: use var(--bg-primary), var(--bg-secondary)
+   - Text: use var(--text-primary), var(--text-secondary), var(--text-muted)
+   - Borders: use var(--border-light), var(--border-default)
+   - Sidebar: use var(--bg-sidebar) which is dark red
+   
+   Tailwind integration:
+   - Use Tailwind red utilities: bg-red-600, text-red-700, border-red-500
+   - Extend tailwind.config.js with primary color scale matching CSS vars
+   - Keep Tailwind config and CSS variables in sync
+
+================================================================================
+FILE STRUCTURE CONVENTIONS
+================================================================================
+
+1. COMPONENT FILE NAMING
+   - Component file: PascalCase.jsx (e.g., TeacherList.jsx)
+   - CSS Module: PascalCase.module.css (e.g., TeacherList.module.css)
+   - Service file: camelCase.js (e.g., teacherService.js)
+   - Hook file: useCamelCase.js (e.g., useTeachers.js)
+   
+2. CO-LOCATION
+   - Each route feature has its own components and services folder
+   - Keep components close to where they are used
+   - Shared components go in components/ui, components/layout, components/shared
+   - Feature-specific components stay in app/(admin)/feature/components
+   
+3. SERVICE LAYER
+   - Every feature has a service file in services folder
+   - Services handle all Supabase queries
+   - No direct Supabase calls in components
+   - Services return consistent data shapes
+   - Services handle error logging
+   
+4. HOOKS LAYER
+   - Custom hooks in hooks folder at root
+   - Hooks manage state, subscriptions, side effects
+   - Hooks call service functions
+   - Hooks handle loading, error states
+   - Hooks include realtime subscriptions
+
+================================================================================
+CODE QUALITY STANDARDS
+================================================================================
+
+1. ERROR HANDLING
+   - Every async operation MUST have try-catch
+   - Display user-friendly error messages via Toast component
+   - Log errors to console for debugging
+   - Never expose raw database errors to users
+   - Provide fallback UI for error states
+
+2. LOADING STATES
+   - Every data fetch MUST show loading state
+   - Use skeleton components, not spinners in most cases
+   - Disable buttons during submission
+   - Show inline spinners for button actions
+   - Prevent double-submission with loading flags
+
+3. FORM VALIDATION
+   - Validate on client before submitting
+   - Use validation utility functions from utils/validation.js
+   - Show field-level errors clearly
+   - Disable submit until form is valid
+   - Validate again on server/API route
+
+4. ACCESSIBILITY
+   - Use semantic HTML elements
+   - Provide ARIA labels where needed
+   - Ensure keyboard navigation works
+   - Maintain focus management in modals
+   - Use proper heading hierarchy
+   - Ensure sufficient color contrast
+   - Provide alt text for images
+
+5. PERFORMANCE
+   - Minimize re-renders with proper memoization
+   - Use React.memo for expensive components
+   - Lazy load heavy components when appropriate
+   - Optimize images (use Next.js Image component if needed)
+   - Debounce search inputs
+   - Paginate large lists
+   - Index Supabase queries properly
+
+================================================================================
+SUPABASE INTEGRATION PATTERNS
+================================================================================
+
+1. CLIENT SETUP
+   - Use lib/supabaseClient.js for browser-side queries
+   - Use lib/supabaseAdmin.js for server-side/API routes
+   - Never expose service role key to client
+   - Store keys in .env.local file
+
+2. QUERY PATTERNS
+   - Use select() with specific columns, avoid select(*)
+   - Use single() when expecting one row
+   - Use maybeSingle() when row might not exist
+   - Chain filters efficiently
+   - Use RLS policies for security
+
+3. REALTIME PATTERNS
+   - One channel per table subscription
+   - Clean up subscriptions on unmount
+   - Handle all event types: INSERT, UPDATE, DELETE
+   - Update local state optimistically when possible
+   - Show toast notifications for relevant changes
+
+4. FILE UPLOAD PATTERNS
+   - Upload to storage buckets: teacher-avatars, admin-avatars
+   - Generate unique filenames (use UUID or timestamp)
+   - Store only URL/path in database
+   - Set proper bucket policies (private by default)
+   - Handle upload errors gracefully
+   - Show upload progress when possible
+
+================================================================================
+UI/UX CONSISTENCY RULES
+================================================================================
+
+1. BUTTONS
+   - Primary: red background, white text
+   - Secondary: light gray background, dark text, border
+   - Ghost: transparent, red text, hover background
+   - Danger: red background, used for delete actions
+   - Consistent sizing: sm, md, lg
+   - Always show loading state during action
+
+2. CARDS
+   - White background
+   - Light border
+   - Subtle shadow
+   - Rounded corners (8px)
+   - Consistent padding (16px or 24px)
+
+3. MODALS
+   - Centered on screen
+   - Dark overlay background
+   - Slide-in or scale-in animation
+   - Close button top-right
+   - Max width for readability
+   - Trap focus inside modal
+   - Close on overlay click or ESC key
+
+4. FORMS
+   - Clear labels above inputs
+   - Required field indicator
+   - Field-level error messages below input
+   - Consistent input height and padding
+   - Focus state with red border
+   - Disabled state with reduced opacity
+
+5. TABLES
+   - Striped rows or hover highlight
+   - Fixed header on scroll
+   - Sortable columns where appropriate
+   - Action buttons in last column
+   - Responsive: stack on mobile or horizontal scroll
+   - Empty state with helpful message
+
+6. TOASTS/NOTIFICATIONS
+   - Top-right corner placement
+   - Auto-dismiss after 3-5 seconds
+   - Color-coded by type: success (green), error (red), info (blue)
+   - Slide-in animation
+   - Show icon matching type
+   - Allow manual dismiss
+
+================================================================================
+SCHEDULE-SPECIFIC RULES
+================================================================================
+
+1. SCHEDULE GRID LAYOUT
+   - 30-minute time interval rows (7:00 AM to 5:30 PM)
+   - Monday to Saturday columns
+   - Each schedule block spans multiple rows based on duration
+   - Use subject color for block background
+   - Show subject code, teacher/section/room depending on view type
+   - Use CSS Grid for layout structure
+
+2. SCHEDULE BLOCK STYLING
+   - Border: 2px solid darker shade of subject color
+   - Border radius: 8px
+   - Padding: 8px
+   - Text: centered, truncate if needed
+   - Hover: slight scale or shadow effect
+   - Click: open edit modal or details
+
+3. SCHEDULE GENERATION
+   - Show progress indicator during generation
+   - Display summary after completion
+   - Show conflicts immediately
+   - Allow manual adjustment after generation
+   - Save logs for audit trail
+
+4. CONFLICT DETECTION
+   - Check teacher conflicts (same time, same day)
+   - Check room conflicts (same time, same day)
+   - Check section conflicts (same time, same day)
+   - Check venue type mismatch
+   - Check Saturday restriction for year 1 sections
+   - Display conflicts with clear descriptions
+
+================================================================================
+DEVELOPMENT WORKFLOW
+================================================================================
+
+1. BEFORE CODING
+   - Understand the feature requirement
+   - Check if similar component exists
+   - Plan responsive layout
+   - Identify data dependencies
+   - Check Supabase schema
+
+2. WHILE CODING
+   - Write component structure first
+   - Add Tailwind for layout/responsiveness
+   - Create CSS module for custom styles
+   - Implement loading state with skeleton
+   - Add realtime subscription if needed
+   - Test on mobile, tablet, desktop
+   - Add error handling
+   - Add accessibility attributes
+
+3. AFTER CODING
+   - Test all user interactions
+   - Test edge cases (empty data, errors, slow network)
+   - Verify animations are smooth
+   - Check color consistency
+   - Verify responsive behavior
+   - Test keyboard navigation
+   - Check console for errors or warnings
+
+================================================================================
+COMMON MISTAKES TO AVOID
+================================================================================
+
+1. Forgetting realtime subscriptions on data tables
+2. Not showing skeleton loading states
+3. Hardcoding colors instead of using CSS variables
+4. Not testing mobile responsiveness
+5. Mixing Tailwind and CSS module responsibilities
+6. Not cleaning up subscriptions on unmount
+7. Exposing raw error messages to users
+8. Not disabling buttons during submission
+9. Not handling empty states gracefully
+10. Inconsistent animation usage across pages
+
+================================================================================
+END OF DEVELOPMENT RULES
+================================================================================
