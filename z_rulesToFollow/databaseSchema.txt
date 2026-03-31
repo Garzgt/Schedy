@@ -1,7 +1,7 @@
 -- ============================================================
 -- SCHEDY - Final Complete Supabase PostgreSQL Schema
 -- Pampanga State University - Sto. Tomas Campus
--- Version: Final
+-- Version: Final (Updated with departments column)
 -- ============================================================
 
 -- ============================================================
@@ -39,10 +39,9 @@ create type subject_type as enum (
   'practicum',
   'ojt',
   'internship',
-  'field_study'
+  'field_study',
   'nstp'
 );
-
 
 create type delivery_pattern as enum (
   'split_lec_lab',
@@ -246,7 +245,7 @@ create trigger trg_sections_updated
   for each row execute function set_updated_at();
 
 -- ============================================================
--- TEACHERS
+-- TEACHERS (UPDATED: Added departments column)
 -- ============================================================
 
 create table teachers (
@@ -257,6 +256,9 @@ create table teachers (
   max_teaching_days int not null default 6
     constraint valid_teaching_days check (max_teaching_days between 1 and 6),
   max_load_units numeric(5,1) not null default 24,
+  -- Array of department codes where teacher can teach (BSIT, BSBA, BEED, BSHM)
+  -- Used for filtering teachers by department
+  departments text[] not null default '{}',
   -- stored in supabase storage bucket: teacher-avatars
   avatar_url text,
   created_at timestamptz default now(),
@@ -456,6 +458,10 @@ create index idx_assignments_term_teacher
 create index idx_assignments_term_subject
   on teacher_subject_assignments(term_id, subject_id);
 
+-- teachers departments (for filtering by department)
+create index idx_teachers_departments
+  on teachers using gin(departments);
+
 -- subjects
 create index idx_subjects_curriculum
   on subjects(curriculum_version_id);
@@ -575,6 +581,6 @@ alter publication supabase_realtime add table venues;
 -- bucket: teacher-avatars
 -- bucket: admin-avatars
 -- settings for both:
---   public: false
+--   public: true
 --   allowed mime types: image/jpeg, image/png, image/webp
 --   max file size: 2MB

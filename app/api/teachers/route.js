@@ -10,6 +10,8 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status');
     const employment_type = searchParams.get('employment_type');
+    const department = searchParams.get('department');
+    const search = searchParams.get('search');
 
     let query = supabaseAdmin
       .from('teachers')
@@ -22,6 +24,12 @@ export async function GET(request) {
     }
     if (employment_type) {
       query = query.eq('employment_type', employment_type);
+    }
+    if (department) {
+      query = query.contains('departments', [department]);
+    }
+    if (search) {
+      query = query.ilike('name', `%${search}%`);
     }
 
     const { data, error } = await query;
@@ -51,7 +59,8 @@ export async function POST(request) {
       status,
       max_teaching_days,
       max_load_units,
-      avatar_url
+      avatar_url,
+      departments
     } = body;
 
     // Validation
@@ -76,6 +85,18 @@ export async function POST(request) {
       );
     }
 
+    // Validate departments if provided
+    const validDepartments = ['BSIT', 'BSBA', 'BEED', 'BSHM'];
+    if (departments && Array.isArray(departments)) {
+      const invalidDepts = departments.filter(d => !validDepartments.includes(d));
+      if (invalidDepts.length > 0) {
+        return NextResponse.json(
+          { error: `Invalid departments: ${invalidDepts.join(', ')}` },
+          { status: 400 }
+        );
+      }
+    }
+
     // Insert teacher
     const { data, error } = await supabaseAdmin
       .from('teachers')
@@ -86,7 +107,8 @@ export async function POST(request) {
           status: status || 'active',
           max_teaching_days: max_teaching_days || 6,
           max_load_units: max_load_units || 24,
-          avatar_url: avatar_url || null
+          avatar_url: avatar_url || null,
+          departments: departments || []
         }
       ])
       .select()

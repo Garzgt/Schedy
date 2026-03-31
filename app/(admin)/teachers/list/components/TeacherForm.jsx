@@ -9,6 +9,13 @@ import AvatarUpload from '@/components/ui/AvatarUpload';
 import { FiSave, FiX } from 'react-icons/fi';
 import styles from './TeacherForm.module.css';
 
+const DEPARTMENTS = [
+  { value: 'BSIT', label: 'BSIT - Information Technology' },
+  { value: 'BSBA', label: 'BSBA - Business Administration' },
+  { value: 'BEED', label: 'BEED - Elementary Education' },
+  { value: 'BSHM', label: 'BSHM - Hospitality Management' }
+];
+
 export default function TeacherForm({
   isOpen,
   onClose,
@@ -22,7 +29,8 @@ export default function TeacherForm({
     status: 'active',
     max_teaching_days: 6,
     max_load_units: 24,
-    avatar_url: ''
+    avatar_url: '',
+    departments: []
   });
 
   const [errors, setErrors] = useState({});
@@ -36,7 +44,8 @@ export default function TeacherForm({
         status: teacher.status || 'active',
         max_teaching_days: teacher.max_teaching_days || 6,
         max_load_units: teacher.max_load_units || 24,
-        avatar_url: teacher.avatar_url || ''
+        avatar_url: teacher.avatar_url || '',
+        departments: teacher.departments || []
       });
     } else {
       setFormData({
@@ -45,7 +54,8 @@ export default function TeacherForm({
         status: 'active',
         max_teaching_days: 6,
         max_load_units: 24,
-        avatar_url: ''
+        avatar_url: '',
+        departments: []
       });
     }
     setErrors({});
@@ -87,6 +97,17 @@ export default function TeacherForm({
 
   const handleAvatarUpload = (url) => {
     setFormData((prev) => ({ ...prev, avatar_url: url }));
+  };
+
+  const handleDepartmentToggle = (deptCode) => {
+    setFormData((prev) => {
+      const departments = prev.departments || [];
+      if (departments.includes(deptCode)) {
+        return { ...prev, departments: departments.filter(d => d !== deptCode) };
+      } else {
+        return { ...prev, departments: [...departments, deptCode] };
+      }
+    });
   };
 
   const handleSubmit = (e) => {
@@ -165,6 +186,35 @@ export default function TeacherForm({
           </p>
         </div>
 
+        {/* Departments (Multi-select) */}
+        <div className={styles.field}>
+          <label className={styles.label}>
+            Teaching Departments
+          </label>
+          <div className={styles.departmentGrid}>
+            {DEPARTMENTS.map((dept) => {
+              const isSelected = (formData.departments || []).includes(dept.value);
+              return (
+                <button
+                  key={dept.value}
+                  type="button"
+                  className={`${styles.departmentChip} ${isSelected ? styles.departmentChipSelected : ''}`}
+                  onClick={() => handleDepartmentToggle(dept.value)}
+                  disabled={loading}
+                >
+                  <span className={styles.departmentCheckbox}>
+                    {isSelected && '✓'}
+                  </span>
+                  <span className={styles.departmentLabel}>{dept.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className={styles.hint}>
+            Select all departments where this teacher can teach (optional)
+          </p>
+        </div>
+
         {/* Max Teaching Days & Load Units */}
         <div className={styles.row}>
           <div className={styles.field}>
@@ -212,7 +262,7 @@ export default function TeacherForm({
             <li>
               <strong>Part-time:</strong> Flexible days/hours, lower load limits
             </li>
-            <li>Adjust based on availability and subject assignments</li>
+            <li>Departments help filter teachers when assigning subjects</li>
           </ul>
         </div>
 

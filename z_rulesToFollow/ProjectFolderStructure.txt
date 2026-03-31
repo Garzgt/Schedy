@@ -215,6 +215,8 @@ schedy/
 ┃ ┃ ┃ ┃ ┗ page.module.css
 ┃ ┃ ┃ ┣ list/
 ┃ ┃ ┃ ┃ ┣ components/
+┃ ┃ ┃ ┃ ┃ ┣ DeleteTeacherDialog.jsx
+┃ ┃ ┃ ┃ ┃ ┣ DeleteTeacherDialog.module.css
 ┃ ┃ ┃ ┃ ┃ ┣ TeacherCard.jsx
 ┃ ┃ ┃ ┃ ┃ ┣ TeacherCard.module.css
 ┃ ┃ ┃ ┃ ┃ ┣ TeacherForm.jsx

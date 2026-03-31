@@ -6,11 +6,17 @@ import PageHeader from '@/components/shared/PageHeader';
 import Button from '@/components/ui/Button';
 import TeacherList from './components/TeacherList';
 import TeacherForm from './components/TeacherForm';
-import ConfirmDialog from '@/components/shared/ConfirmDialog';
+import DeleteTeacherDialog from './components/DeleteTeacherDialog';
 import EmptyState from '@/components/ui/EmptyState';
 import { ToastContainer } from '@/components/ui/Toast';
-import { getTeachers, createTeacher, updateTeacher, deleteTeacher } from './services/teacherService';
-import { FiPlus, FiFilter, FiUserPlus } from 'react-icons/fi';
+import {
+  getTeachers,
+  createTeacher,
+  updateTeacher,
+  checkTeacherDelete,
+  forceDeleteTeacher
+} from './services/teacherService';
+import { FiFilter, FiUserPlus, FiSearch } from 'react-icons/fi';
 import styles from './page.module.css';
 
 export default function TeacherListPage() {
@@ -18,14 +24,21 @@ export default function TeacherListPage() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedTeacher, setSelectedTeacher] = useState(null);
-  const [teacherToDelete, setTeacherToDelete] = useState(null);
   const [formLoading, setFormLoading] = useState(false);
-  const [deleteLoading, setDeleteLoading] = useState(false);
   const [toasts, setToasts] = useState([]);
+
+  // Delete state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [teacherToDelete, setTeacherToDelete] = useState(null);
+  const [deleteReferences, setDeleteReferences] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   // Filters
   const [filterStatus, setFilterStatus] = useState('');
   const [filterEmploymentType, setFilterEmploymentType] = useState('');
+  const [filterDepartment, setFilterDepartment] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
   const addToast = useCallback((message, type = 'success') => {
     const id = Date.now();
@@ -36,11 +49,21 @@ export default function TeacherListPage() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  // Debounce search query
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   const fetchTeachers = useCallback(async () => {
     setLoading(true);
     const filters = {};
     if (filterStatus) filters.status = filterStatus;
     if (filterEmploymentType) filters.employment_type = filterEmploymentType;
+    if (filterDepartment) filters.department = filterDepartment;
+    if (debouncedSearch.trim()) filters.search = debouncedSearch.trim();
 
     const { data, error } = await getTeachers(filters);
     if (error) {
@@ -50,7 +73,7 @@ export default function TeacherListPage() {
       setTeachers(data || []);
     }
     setLoading(false);
-  }, [filterStatus, filterEmploymentType, addToast]);
+  }, [filterStatus, filterEmploymentType, filterDepartment, debouncedSearch, addToast]);
 
   useEffect(() => {
     fetchTeachers();
@@ -85,22 +108,60 @@ export default function TeacherListPage() {
     setModalOpen(true);
   };
 
-  const handleDelete = (teacher) => {
+  // Handle delete click - check references first
+  const handleDelete = async (teacher) => {
     setTeacherToDelete(teacher);
+    setDeleteLoading(true);
+    setDeleteDialogOpen(true);
+
+    const result = await checkTeacherDelete(teacher.id);
+
+    if (result.error) {
+      addToast(result.error, 'error');
+      setDeleteDialogOpen(false);
+      setTeacherToDelete(null);
+    } else if (result.canDelete) {
+      // Teacher was already deleted (no references)
+      addToast('Teacher deleted successfully.', 'success');
+      setDeleteDialogOpen(false);
+      setTeacherToDelete(null);
+      fetchTeachers();
+    } else {
+      // Has references - show dialog with details
+      setDeleteReferences(result.references);
+    }
+
+    setDeleteLoading(false);
   };
 
-  const confirmDelete = async () => {
+  // Handle confirm delete (force or normal)
+  const handleConfirmDelete = async (isForce) => {
     if (!teacherToDelete) return;
     setDeleteLoading(true);
-    const { error } = await deleteTeacher(teacherToDelete.id);
-    if (error) {
-      addToast(error, 'error');
-    } else {
-      addToast('Teacher deleted successfully.', 'success');
-      fetchTeachers();
+
+    if (isForce) {
+      const { error } = await forceDeleteTeacher(teacherToDelete.id);
+      if (error) {
+        addToast(error, 'error');
+      } else {
+        addToast(
+          `Teacher "${teacherToDelete.name}" and all related records deleted successfully.`,
+          'success'
+        );
+        fetchTeachers();
+      }
     }
+
     setDeleteLoading(false);
+    setDeleteDialogOpen(false);
     setTeacherToDelete(null);
+    setDeleteReferences(null);
+  };
+
+  const handleCloseDeleteDialog = () => {
+    setDeleteDialogOpen(false);
+    setTeacherToDelete(null);
+    setDeleteReferences(null);
   };
 
   const handleSubmit = async (formData) => {
@@ -130,9 +191,12 @@ export default function TeacherListPage() {
   const clearFilters = () => {
     setFilterStatus('');
     setFilterEmploymentType('');
+    setFilterDepartment('');
+    setSearchQuery('');
+    setDebouncedSearch('');
   };
 
-  const hasFilters = filterStatus || filterEmploymentType;
+  const hasFilters = filterStatus || filterEmploymentType || filterDepartment || searchQuery;
   const activeCount = teachers.filter((t) => t.status === 'active').length;
   const fullTimeCount = teachers.filter((t) => t.employment_type === 'full_time').length;
 
@@ -148,33 +212,60 @@ export default function TeacherListPage() {
         }
       />
 
-   {/* Stats Bar */}
-<div className={styles.statsBar}>
-  <div className={styles.stat}>
-    <span className={styles.statValue}>{teachers.length}</span>
-    <span className={styles.statLabel}>Total Teachers</span>
-  </div>
-  <div className={styles.stat}>
-    <span className={styles.statValue}>{activeCount}</span>
-    <span className={styles.statLabel}>Active</span>
-  </div>
-  <div className={styles.stat}>
-    <span className={styles.statValue}>{fullTimeCount}</span>
-    <span className={styles.statLabel}>Full-time</span>
-  </div>
-  <div className={styles.stat}>
-    <span className={styles.statValue}>{teachers.length - fullTimeCount}</span>
-    <span className={styles.statLabel}>Part-time</span>
-  </div>
-</div>
+      {/* Stats Bar */}
+      <div className={styles.statsBar}>
+        <div className={styles.stat}>
+          <div className={styles.statIcon}>👨‍🏫</div>
+          <span className={styles.statValue}>{teachers.length}</span>
+          <span className={styles.statLabel}>Total Teachers</span>
+        </div>
+        <div className={styles.stat}>
+          <div className={styles.statIcon}>✅</div>
+          <span className={styles.statValue}>{activeCount}</span>
+          <span className={styles.statLabel}>Active</span>
+        </div>
+        <div className={styles.stat}>
+          <div className={styles.statIcon}>💼</div>
+          <span className={styles.statValue}>{fullTimeCount}</span>
+          <span className={styles.statLabel}>Full-time</span>
+        </div>
+        <div className={styles.stat}>
+          <div className={styles.statIcon}>🕐</div>
+          <span className={styles.statValue}>{teachers.length - fullTimeCount}</span>
+          <span className={styles.statLabel}>Part-time</span>
+        </div>
+      </div>
 
-      {/* Filter Bar */}
+      {/* Filter Bar (with Search Inside) */}
       <div className={styles.filterBar}>
+        {/* Search Input */}
+        <div className={styles.searchInputWrapper}>
+          <FiSearch className={styles.searchIcon} size={16} />
+          <input
+            type="text"
+            placeholder="Search teachers..."
+            className={styles.searchInput}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {searchQuery && (
+            <button
+              className={styles.searchClear}
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
+        {/* Filter Icon */}
         <div className={styles.filterIcon}>
           <FiFilter size={16} />
           <span>Filter:</span>
         </div>
 
+        {/* Status Filter */}
         <select
           className={styles.filterSelect}
           value={filterStatus}
@@ -185,6 +276,7 @@ export default function TeacherListPage() {
           <option value="inactive">Inactive</option>
         </select>
 
+        {/* Employment Type Filter */}
         <select
           className={styles.filterSelect}
           value={filterEmploymentType}
@@ -195,12 +287,27 @@ export default function TeacherListPage() {
           <option value="part_time">Part-time</option>
         </select>
 
+        {/* Department Filter */}
+        <select
+          className={styles.filterSelect}
+          value={filterDepartment}
+          onChange={(e) => setFilterDepartment(e.target.value)}
+        >
+          <option value="">All Departments</option>
+          <option value="BSIT">BSIT</option>
+          <option value="BSBA">BSBA</option>
+          <option value="BEED">BEED</option>
+          <option value="BSHM">BSHM</option>
+        </select>
+
+        {/* Clear Button */}
         {hasFilters && (
           <button className={styles.clearBtn} onClick={clearFilters}>
-            Clear Filters
+            Clear All
           </button>
         )}
 
+        {/* Count Badge */}
         <div className={styles.countBadge}>
           {teachers.length} teacher{teachers.length !== 1 ? 's' : ''}
         </div>
@@ -213,7 +320,7 @@ export default function TeacherListPage() {
             title="No Teachers Found"
             description={
               hasFilters
-                ? 'No teachers match your filters. Try adjusting them.'
+                ? 'No teachers match your search or filters. Try adjusting them.'
                 : 'Add your first teacher to get started.'
             }
             icon="👨‍🏫"
@@ -244,14 +351,13 @@ export default function TeacherListPage() {
         loading={formLoading}
       />
 
-      {/* Delete Confirmation */}
-      <ConfirmDialog
-        isOpen={!!teacherToDelete}
-        onClose={() => setTeacherToDelete(null)}
-        onConfirm={confirmDelete}
-        title="Delete Teacher"
-        message={`Are you sure you want to delete "${teacherToDelete?.name}"? This action cannot be undone.`}
-        confirmText="Delete Teacher"
+      {/* Delete Teacher Dialog (Advanced) */}
+      <DeleteTeacherDialog
+        isOpen={deleteDialogOpen}
+        onClose={handleCloseDeleteDialog}
+        onConfirm={handleConfirmDelete}
+        teacher={teacherToDelete}
+        references={deleteReferences}
         loading={deleteLoading}
       />
 

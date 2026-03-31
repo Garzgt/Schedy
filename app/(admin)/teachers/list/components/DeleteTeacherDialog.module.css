@@ -1,0 +1,255 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ─── Teacher Info ────────────────────────────────────────── */
+.teacherInfo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+}
+
+.teacherIcon {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: #fee2e2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #dc2626;
+  flex-shrink: 0;
+}
+
+.teacherDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.teacherLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.teacherName {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+/* ─── Warning Box ─────────────────────────────────────────── */
+.warningBox {
+  padding: 16px;
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  border: 1px solid #fde68a;
+  border-left: 4px solid #f59e0b;
+  border-radius: 10px;
+  animation: slideDown 0.3s ease;
+}
+
+.warningTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #b45309;
+  margin: 0 0 8px 0;
+}
+
+.warningText {
+  font-size: 0.8125rem;
+  color: #92400e;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.warningText strong {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+/* ─── References List ─────────────────────────────────────── */
+.referencesList {
+  padding: 16px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.referencesTitle {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin: 0 0 12px 0;
+}
+
+.referenceItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  transition: background 0.15s ease;
+}
+
+.referenceItem:hover {
+  background: #f9fafb;
+}
+
+.referenceIcon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.referenceText {
+  font-size: 0.875rem;
+  color: #374151;
+}
+
+.referenceText strong {
+  font-weight: 700;
+  color: #111827;
+}
+
+.referenceDivider {
+  height: 1px;
+  background: #e5e7eb;
+  margin: 8px 0;
+}
+
+.referenceTotal {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+}
+
+.referenceTotal .referenceText {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.referenceTotal .referenceText strong {
+  color: #b91c1c;
+  font-size: 1.125rem;
+}
+
+/* ─── Confirmation Input ──────────────────────────────────── */
+.confirmSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: #fafafa;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.confirmLabel {
+  font-size: 0.8125rem;
+  color: #374151;
+  font-weight: 500;
+}
+
+.confirmLabel strong {
+  color: #dc2626;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.confirmInput {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  transition: all 0.2s ease;
+}
+
+.confirmInput::placeholder {
+  color: #d1d5db;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  text-transform: none;
+}
+
+.confirmInput:focus {
+  outline: none;
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.confirmInput:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ─── Simple Delete Message ───────────────────────────────── */
+.simpleMessage {
+  text-align: center;
+  padding: 12px 0;
+}
+
+.simpleMessage p {
+  font-size: 0.9375rem;
+  color: #374151;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.simpleMessage strong {
+  color: #111827;
+  font-weight: 700;
+}
+
+.simpleHint {
+  font-size: 0.8125rem;
+  color: #9ca3af;
+  margin-top: 6px;
+}
+
+/* ─── Responsive ──────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .teacherInfo {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .referenceItem {
+    padding: 8px 10px;
+  }
+
+  .confirmInput {
+    font-size: 0.875rem;
+  }
+}
+
+/* ─── Animations ──────────────────────────────────────────── */
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
