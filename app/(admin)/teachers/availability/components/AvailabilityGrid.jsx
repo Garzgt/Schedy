@@ -1,6 +1,6 @@
 'use client';
 
-import { FiEdit2, FiTrash2, FiUser, FiClock } from 'react-icons/fi';
+import { FiEdit2, FiTrash2, FiUser, FiClock, FiPlus, FiZap } from 'react-icons/fi';
 import { SkeletonTable } from '@/components/ui/Skeleton';
 import EmptyState from '@/components/ui/EmptyState';
 import styles from './AvailabilityGrid.module.css';
@@ -51,148 +51,173 @@ function computeDuration(start, end) {
 
 export default function AvailabilityGrid({
   availability,
+  teachers,
   loading,
   onEdit,
   onDelete,
-  selectedTeacherId
+  onAdd,
+  onBulkAdd
 }) {
   if (loading) {
     return <SkeletonTable rows={6} />;
   }
 
-  if (availability.length === 0) {
+  if (!teachers || teachers.length === 0) {
     return (
       <EmptyState
-        title="No Availability Set"
-        description={
-          selectedTeacherId
-            ? 'No availability records found for this teacher.'
-            : 'Select a teacher to view their availability, or add a new record.'
-        }
-        icon="📅"
+        title="No Teachers Found"
+        description="No teachers match your current filters. Try adjusting your search or department filter."
+        icon="👨‍🏫"
       />
     );
   }
 
-  // Group by teacher
-  const grouped = {};
+  // Group availability by teacher
+  const availabilityByTeacher = {};
   availability.forEach((record) => {
     const teacherId = record.teacher_id;
-    if (!grouped[teacherId]) {
-      grouped[teacherId] = {
-        teacher: record.teacher,
-        records: {}
-      };
+    if (!availabilityByTeacher[teacherId]) {
+      availabilityByTeacher[teacherId] = {};
     }
-    grouped[teacherId].records[record.day] = record;
+    availabilityByTeacher[teacherId][record.day] = record;
   });
 
   return (
     <div className={styles.container}>
-      {Object.entries(grouped).map(([teacherId, { teacher, records }]) => (
-        <div key={teacherId} className={styles.teacherBlock}>
+      {teachers.map((teacher) => {
+        const records = availabilityByTeacher[teacher.id] || {};
+        const dayCount = Object.keys(records).length;
+        const existingDays = Object.keys(records);
+        const remainingSlots = teacher.max_teaching_days - dayCount;
+        const hasEmptySlots = remainingSlots > 0;
 
-          {/* Teacher Header */}
-          <div className={styles.teacherHeader}>
-            <div className={styles.teacherAvatar}>
-              {teacher?.avatar_url ? (
-                <img
-                  src={teacher.avatar_url}
-                  alt={teacher.name}
-                  className={styles.avatarImg}
-                />
-              ) : (
-                <div className={styles.avatarPlaceholder}>
-                  <FiUser size={18} />
-                </div>
-              )}
-            </div>
-            <div className={styles.teacherInfo}>
-              <span className={styles.teacherName}>{teacher?.name}</span>
-              <span className={styles.teacherType}>
-                {teacher?.employment_type === 'full_time' ? 'Full-time' : 'Part-time'}
-              </span>
-            </div>
-            <div className={styles.teacherStats}>
-              <span className={styles.statChip}>
-                <FiClock size={12} />
-                {Object.keys(records).length} / 6 days set
-              </span>
-            </div>
-          </div>
+        return (
+          <div key={teacher.id} className={styles.teacherBlock}>
 
-          {/* Days Grid */}
-          <div className={styles.daysGrid}>
-            {DAYS.map((day) => {
-              const record = records[day];
-              const colors = DAY_COLORS[day];
-              const isSaturday = day === 'Saturday';
+            {/* Teacher Header */}
+            <div className={styles.teacherHeader}>
+              <div className={styles.teacherAvatar}>
+                {teacher?.avatar_url ? (
+                  <img
+                    src={teacher.avatar_url}
+                    alt={teacher.name}
+                    className={styles.avatarImg}
+                  />
+                ) : (
+                  <div className={styles.avatarPlaceholder}>
+                    <FiUser size={18} />
+                  </div>
+                )}
+              </div>
+              <div className={styles.teacherInfo}>
+                <span className={styles.teacherName}>{teacher?.name}</span>
+                <span className={styles.teacherType}>
+                  {teacher?.employment_type === 'full_time' ? 'Full-time' : 'Part-time'}
+                </span>
+              </div>
+              <div className={styles.teacherStats}>
+                <span className={styles.statChip}>
+                  <FiClock size={12} />
+                  {dayCount} / {teacher.max_teaching_days} days set
+                </span>
 
-              return (
-                <div
-                  key={day}
-                  className={`${styles.dayCard} ${!record ? styles.dayCardEmpty : ''}`}
-                  style={record ? {
-                    background: colors.bg,
-                    borderColor: colors.border
-                  } : {}}
-                >
-                  {/* Day Label */}
-                  <div
-                    className={styles.dayLabel}
-                    style={record ? { color: colors.text } : {}}
+                {/* ⚡ Bulk Fill Button */}
+                {hasEmptySlots && (
+                  <button
+                    className={styles.bulkFillBtn}
+                    onClick={() => onBulkAdd(teacher, existingDays)}
+                    title={`Fill ${remainingSlots} remaining day${remainingSlots !== 1 ? 's' : ''}`}
                   >
-                    <span className={styles.dayShort}>{DAY_SHORT[day]}</span>
-                    <span className={styles.dayFull}>{day}</span>
-                    {isSaturday && (
-                      <span className={styles.saturdayTag}>NSTP</span>
+                    <FiZap size={13} />
+                    Fill {remainingSlots} Day{remainingSlots !== 1 ? 's' : ''}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Days Grid */}
+            <div className={styles.daysGrid}>
+              {DAYS.map((day) => {
+                const record = records[day];
+                const colors = DAY_COLORS[day];
+                const canAdd = dayCount < teacher.max_teaching_days;
+
+                return (
+                  <div
+                    key={day}
+                    className={`${styles.dayCard} ${!record ? styles.dayCardEmpty : ''}`}
+                    style={record ? {
+                      background: colors.bg,
+                      borderColor: colors.border
+                    } : {}}
+                  >
+                    {/* Day Label */}
+                    <div
+                      className={styles.dayLabel}
+                      style={record ? { color: colors.text } : {}}
+                    >
+                      <span className={styles.dayShort}>{DAY_SHORT[day]}</span>
+                      <span className={styles.dayFull}>{day}</span>
+                    </div>
+
+                    {record ? (
+                      <>
+                        {/* Time Info */}
+                        <div className={styles.timeInfo}>
+                          <span className={styles.timeRange}>
+                            {formatTime(record.start_time)} — {formatTime(record.end_time)}
+                          </span>
+                          <span
+                            className={styles.duration}
+                            style={{ color: colors.text }}
+                          >
+                            {computeDuration(record.start_time, record.end_time)}
+                          </span>
+                        </div>
+
+                        {/* Actions */}
+                        <div className={styles.dayActions}>
+                          <button
+                            className={styles.editBtn}
+                            onClick={() => onEdit(record)}
+                            title="Edit availability"
+                          >
+                            <FiEdit2 size={13} />
+                          </button>
+                          <button
+                            className={styles.deleteBtn}
+                            onClick={() => onDelete(record)}
+                            title="Remove availability"
+                          >
+                            <FiTrash2 size={13} />
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className={styles.emptyDay}>
+                        {canAdd ? (
+                          <button
+                            className={styles.addBtn}
+                            onClick={() => onAdd(teacher.id, day)}
+                            title={`Add ${day} availability for ${teacher.name}`}
+                          >
+                            <FiPlus size={16} />
+                            <span>Add</span>
+                          </button>
+                        ) : (
+                          <span className={styles.limitReached}>
+                            Limit reached
+                          </span>
+                        )}
+                      </div>
                     )}
                   </div>
-
-                  {record ? (
-                    <>
-                      {/* Time Info */}
-                      <div className={styles.timeInfo}>
-                        <span className={styles.timeRange}>
-                          {formatTime(record.start_time)} — {formatTime(record.end_time)}
-                        </span>
-                        <span
-                          className={styles.duration}
-                          style={{ color: colors.text }}
-                        >
-                          {computeDuration(record.start_time, record.end_time)}
-                        </span>
-                      </div>
-
-                      {/* Actions */}
-                      <div className={styles.dayActions}>
-                        <button
-                          className={styles.editBtn}
-                          onClick={() => onEdit(record)}
-                          title="Edit availability"
-                        >
-                          <FiEdit2 size={13} />
-                        </button>
-                        <button
-                          className={styles.deleteBtn}
-                          onClick={() => onDelete(record)}
-                          title="Remove availability"
-                        >
-                          <FiTrash2 size={13} />
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <div className={styles.emptyDay}>
-                      <span>Not set</span>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

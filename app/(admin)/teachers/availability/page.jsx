@@ -3,19 +3,20 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import PageHeader from '@/components/shared/PageHeader';
-import Button from '@/components/ui/Button';
 import AvailabilityGrid from './components/AvailabilityGrid';
 import AvailabilityForm from './components/AvailabilityForm';
+import BulkAvailabilityForm from './components/BulkAvailabilityForm';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
 import { ToastContainer } from '@/components/ui/Toast';
 import {
   getAvailability,
   createAvailability,
   updateAvailability,
-  deleteAvailability
+  deleteAvailability,
+  bulkCreateAvailability
 } from './services/availabilityService';
 import { getTeachers } from '../list/services/teacherService';
-import { FiPlus, FiFilter } from 'react-icons/fi';
+import { FiFilter, FiSearch } from 'react-icons/fi';
 import styles from './page.module.css';
 
 export default function AvailabilityPage() {
@@ -23,12 +24,27 @@ export default function AvailabilityPage() {
   const [teachers, setTeachers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [selectedAvailability, setSelectedAvailability] = useState(null);
   const [availabilityToDelete, setAvailabilityToDelete] = useState(null);
   const [formLoading, setFormLoading] = useState(false);
+  const [bulkFormLoading, setBulkFormLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [toasts, setToasts] = useState([]);
+
+  // Bulk fill state
+  const [bulkTeacher, setBulkTeacher] = useState(null);
+  const [bulkExistingDays, setBulkExistingDays] = useState([]);
+
+  // Pre-selected teacher and day for add from grid
+  const [preSelectedTeacher, setPreSelectedTeacher] = useState(null);
+  const [preSelectedDay, setPreSelectedDay] = useState(null);
+
+  // Filter states
   const [filterTeacherId, setFilterTeacherId] = useState('');
+  const [filterDepartment, setFilterDepartment] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
   const addToast = useCallback((message, type = 'success') => {
     const id = Date.now();
@@ -39,6 +55,14 @@ export default function AvailabilityPage() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  // Debounce search input (500ms)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   const fetchTeachers = useCallback(async () => {
     const { data, error } = await getTeachers({ status: 'active' });
     if (!error) setTeachers(data || []);
@@ -48,6 +72,10 @@ export default function AvailabilityPage() {
     setLoading(true);
     const filters = {};
     if (filterTeacherId) filters.teacher_id = filterTeacherId;
+    if (debouncedSearch) filters.search = debouncedSearch;
+    if (filterDepartment && filterDepartment !== 'all') {
+      filters.department = filterDepartment;
+    }
 
     const { data, error } = await getAvailability(filters);
     if (error) {
@@ -57,7 +85,7 @@ export default function AvailabilityPage() {
       setAvailability(data || []);
     }
     setLoading(false);
-  }, [filterTeacherId, addToast]);
+  }, [filterTeacherId, debouncedSearch, filterDepartment, addToast]);
 
   useEffect(() => {
     fetchTeachers();
@@ -84,18 +112,43 @@ export default function AvailabilityPage() {
     return () => supabase.removeChannel(channel);
   }, [fetchAvailability]);
 
-  const handleAdd = () => {
+  // Handle add from grid (clicking empty day card)
+  const handleAddFromGrid = (teacherId, day) => {
+    setPreSelectedTeacher(teacherId);
+    setPreSelectedDay(day);
     setSelectedAvailability(null);
     setModalOpen(true);
   };
 
+  // Handle bulk fill from teacher header
+  const handleBulkAdd = (teacher, existingDays) => {
+    setBulkTeacher(teacher);
+    setBulkExistingDays(existingDays);
+    setBulkModalOpen(true);
+  };
+
   const handleEdit = (record) => {
+    setPreSelectedTeacher(null);
+    setPreSelectedDay(null);
     setSelectedAvailability(record);
     setModalOpen(true);
   };
 
   const handleDelete = (record) => {
     setAvailabilityToDelete(record);
+  };
+
+  const handleCloseModal = () => {
+    setModalOpen(false);
+    setPreSelectedTeacher(null);
+    setPreSelectedDay(null);
+    setSelectedAvailability(null);
+  };
+
+  const handleCloseBulkModal = () => {
+    setBulkModalOpen(false);
+    setBulkTeacher(null);
+    setBulkExistingDays([]);
   };
 
   const confirmDelete = async () => {
@@ -135,15 +188,56 @@ export default function AvailabilityPage() {
           : 'Availability added successfully.',
         'success'
       );
-      setModalOpen(false);
+      handleCloseModal();
       fetchAvailability();
     }
     setFormLoading(false);
   };
 
+  const handleBulkSubmit = async (bulkData) => {
+    setBulkFormLoading(true);
+    const result = await bulkCreateAvailability(bulkData);
+
+    if (result.error) {
+      addToast(result.error, 'error');
+    } else {
+      addToast(
+        result.message || `Availability added for ${result.count} days!`,
+        'success'
+      );
+      handleCloseBulkModal();
+      fetchAvailability();
+    }
+    setBulkFormLoading(false);
+  };
+
+  const clearFilters = () => {
+    setFilterTeacherId('');
+    setFilterDepartment('all');
+    setSearchQuery('');
+    setDebouncedSearch('');
+  };
+
+  const hasActiveFilters =
+    filterTeacherId || filterDepartment !== 'all' || debouncedSearch;
+
+  // Filter teachers based on search and department
+  const filteredTeachers = teachers.filter((teacher) => {
+    if (debouncedSearch) {
+      const searchLower = debouncedSearch.toLowerCase();
+      if (!teacher.name?.toLowerCase().includes(searchLower)) return false;
+    }
+    if (filterDepartment && filterDepartment !== 'all') {
+      if (!teacher.departments?.includes(filterDepartment)) return false;
+    }
+    return true;
+  });
+
   // Stats
   const totalRecords = availability.length;
-  const teachersWithAvailability = new Set(availability.map((a) => a.teacher_id)).size;
+  const teachersWithAvailability = new Set(
+    availability.map((a) => a.teacher_id)
+  ).size;
   const fullDayCount = availability.filter((a) => {
     const start = a.start_time?.slice(0, 5);
     const end = a.end_time?.slice(0, 5);
@@ -154,12 +248,7 @@ export default function AvailabilityPage() {
     <div className={styles.container}>
       <PageHeader
         title="Teacher Availability"
-        description="Set and manage available teaching days and hours per teacher"
-        actions={
-          <Button onClick={handleAdd}>
-            <FiPlus /> Add Availability
-          </Button>
-        }
+        description="Set and manage available teaching days and hours per teacher. Click on empty day slots to add availability."
       />
 
       {/* Stats Bar */}
@@ -190,6 +279,17 @@ export default function AvailabilityPage() {
 
       {/* Filter Bar */}
       <div className={styles.filterBar}>
+        <div className={styles.searchBox}>
+          <FiSearch className={styles.searchIcon} />
+          <input
+            type="text"
+            placeholder="Search teachers..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className={styles.searchInput}
+          />
+        </div>
+
         <div className={styles.filterIcon}>
           <FiFilter size={16} />
           <span>Filter:</span>
@@ -197,26 +297,24 @@ export default function AvailabilityPage() {
 
         <select
           className={styles.filterSelect}
-          value={filterTeacherId}
-          onChange={(e) => setFilterTeacherId(e.target.value)}
+          value={filterDepartment}
+          onChange={(e) => setFilterDepartment(e.target.value)}
         >
-          <option value="">All Teachers</option>
-          {teachers.map((t) => (
-            <option key={t.id} value={t.id}>{t.name}</option>
-          ))}
+          <option value="all">All Departments</option>
+          <option value="BSIT">BSIT</option>
+          <option value="BSBA">BSBA</option>
+          <option value="BEED">BEED</option>
+          <option value="BSHM">BSHM</option>
         </select>
 
-        {filterTeacherId && (
-          <button
-            className={styles.clearBtn}
-            onClick={() => setFilterTeacherId('')}
-          >
-            Clear Filter
+        {hasActiveFilters && (
+          <button className={styles.clearBtn} onClick={clearFilters}>
+            Clear Filters
           </button>
         )}
 
         <div className={styles.countBadge}>
-          {totalRecords} record{totalRecords !== 1 ? 's' : ''}
+          {filteredTeachers.length} teacher{filteredTeachers.length !== 1 ? 's' : ''}
         </div>
       </div>
 
@@ -224,22 +322,35 @@ export default function AvailabilityPage() {
       <div className={styles.content}>
         <AvailabilityGrid
           availability={availability}
+          teachers={filteredTeachers}
           loading={loading}
           onEdit={handleEdit}
           onDelete={handleDelete}
-          selectedTeacherId={filterTeacherId}
+          onAdd={handleAddFromGrid}
+          onBulkAdd={handleBulkAdd}
         />
       </div>
 
-      {/* Availability Form Modal */}
+      {/* Single Availability Form Modal */}
       <AvailabilityForm
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={handleCloseModal}
         onSubmit={handleSubmit}
         availability={selectedAvailability}
         teachers={teachers}
-        selectedTeacherId={filterTeacherId}
+        preSelectedTeacher={preSelectedTeacher}
+        preSelectedDay={preSelectedDay}
         loading={formLoading}
+      />
+
+      {/* Bulk Availability Form Modal */}
+      <BulkAvailabilityForm
+        isOpen={bulkModalOpen}
+        onClose={handleCloseBulkModal}
+        onSubmit={handleBulkSubmit}
+        teacher={bulkTeacher}
+        existingDays={bulkExistingDays}
+        loading={bulkFormLoading}
       />
 
       {/* Delete Confirmation */}

@@ -4,12 +4,15 @@
  */
 
 /**
- * Fetch all availability records with optional teacher filter
+ * Fetch all availability records with optional filters
+ * @param {Object} filters - { teacher_id, search, department }
  */
 export async function getAvailability(filters = {}) {
   try {
     const params = new URLSearchParams();
     if (filters.teacher_id) params.append('teacher_id', filters.teacher_id);
+    if (filters.search) params.append('search', filters.search);
+    if (filters.department) params.append('department', filters.department);
 
     const queryString = params.toString();
     const url = `/api/teachers/availability${queryString ? `?${queryString}` : ''}`;
@@ -45,6 +48,27 @@ export async function createAvailability(availabilityData) {
   } catch (error) {
     console.error('[availabilityService.createAvailability]', error);
     return { data: null, error: error.message };
+  }
+}
+
+/**
+ * Bulk create availability for multiple days at once
+ * @param {Object} bulkData - { teacher_id, days: [], start_time, end_time }
+ */
+export async function bulkCreateAvailability(bulkData) {
+  try {
+    const res = await fetch('/api/teachers/availability/bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bulkData)
+    });
+
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Failed to bulk create availability.');
+    return { data: json.data, message: json.message, count: json.count, error: null };
+  } catch (error) {
+    console.error('[availabilityService.bulkCreateAvailability]', error);
+    return { data: null, message: null, count: 0, error: error.message };
   }
 }
 

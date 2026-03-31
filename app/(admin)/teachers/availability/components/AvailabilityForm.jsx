@@ -40,7 +40,8 @@ export default function AvailabilityForm({
   onSubmit,
   availability,
   teachers,
-  selectedTeacherId,
+  preSelectedTeacher,
+  preSelectedDay,
   loading
 }) {
   const [formData, setFormData] = useState({
@@ -54,22 +55,32 @@ export default function AvailabilityForm({
 
   useEffect(() => {
     if (availability) {
+      // Editing existing availability
       setFormData({
         teacher_id: availability.teacher_id || '',
         day: availability.day || '',
         start_time: availability.start_time?.slice(0, 5) || '07:00',
         end_time: availability.end_time?.slice(0, 5) || '17:30'
       });
-    } else {
+    } else if (preSelectedTeacher && preSelectedDay) {
+      // Adding from grid (teacher and day pre-selected)
       setFormData({
-        teacher_id: selectedTeacherId || '',
+        teacher_id: preSelectedTeacher,
+        day: preSelectedDay,
+        start_time: '07:00',
+        end_time: '17:30'
+      });
+    } else {
+      // Adding manually (empty form)
+      setFormData({
+        teacher_id: '',
         day: '',
         start_time: '07:00',
         end_time: '17:30'
       });
     }
     setErrors({});
-  }, [availability, isOpen, selectedTeacherId]);
+  }, [availability, preSelectedTeacher, preSelectedDay, isOpen]);
 
   const validate = () => {
     const newErrors = {};
@@ -125,11 +136,24 @@ export default function AvailabilityForm({
     label: t.name
   }));
 
+  // Get teacher name for display
+  const selectedTeacherName = teachers?.find(t => t.id === formData.teacher_id)?.name || 'Teacher';
+
+  // Determine if fields should be disabled
+  const isTeacherLocked = !!availability || !!preSelectedTeacher;
+  const isDayLocked = !!preSelectedDay;
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={availability ? 'Edit Availability' : 'Add Availability'}
+      title={
+        availability 
+          ? 'Edit Availability' 
+          : preSelectedTeacher && preSelectedDay
+            ? `Add Availability - ${selectedTeacherName}`
+            : 'Add Availability'
+      }
       size="sm"
     >
       <form onSubmit={handleSubmit} className={styles.form}>
@@ -142,13 +166,16 @@ export default function AvailabilityForm({
             onChange={(e) => handleChange('teacher_id', e.target.value)}
             error={errors.teacher_id}
             required
-            disabled={loading || !!availability}
+            disabled={loading || isTeacherLocked}
             placeholder="Select teacher..."
             options={teacherOptions}
           />
-          {availability && (
+          {isTeacherLocked && (
             <p className={styles.hint}>
-              Teacher cannot be changed when editing
+              {availability 
+                ? 'Teacher cannot be changed when editing'
+                : 'Teacher is pre-selected from the grid'
+              }
             </p>
           )}
         </div>
@@ -161,10 +188,15 @@ export default function AvailabilityForm({
             onChange={(e) => handleChange('day', e.target.value)}
             error={errors.day}
             required
-            disabled={loading}
+            disabled={loading || isDayLocked}
             placeholder="Select day..."
             options={DAYS}
           />
+          {isDayLocked && (
+            <p className={styles.hint}>
+              Day is pre-selected from the grid
+            </p>
+          )}
         </div>
 
         {/* Time Range */}
@@ -202,6 +234,8 @@ export default function AvailabilityForm({
           <div className={styles.preview}>
             <p className={styles.previewTitle}>📅 Schedule Preview</p>
             <p className={styles.previewText}>
+              <strong>{selectedTeacherName}</strong>
+              {' · '}
               <strong>{formData.day}</strong>
               {' · '}
               {formatTimePreview(formData.start_time)}
