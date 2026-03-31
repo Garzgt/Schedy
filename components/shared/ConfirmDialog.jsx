@@ -7,10 +7,10 @@ import styles from './ConfirmDialog.module.css';
  * props:
  *   isOpen - boolean
  *   onConfirm - function
- *   onCancel - function
+ *   onCancel / onClose - function (both work)
  *   title - string
  *   message - string
- *   confirmLabel - string (default 'Confirm')
+ *   confirmLabel / confirmText - string (default 'Confirm')
  *   cancelLabel - string (default 'Cancel')
  *   variant - 'danger' | 'warning' | 'info' (default 'danger')
  *   loading - boolean (default false)
@@ -19,24 +19,32 @@ export default function ConfirmDialog({
   isOpen,
   onConfirm,
   onCancel,
+  onClose,
   title,
   message,
-  confirmLabel = 'Confirm',
+  confirmLabel,
+  confirmText,
   cancelLabel = 'Cancel',
   variant = 'danger',
   loading = false,
 }) {
   const overlayRef = useRef(null);
 
+  // ✅ Support both onCancel and onClose
+  const handleCancel = onCancel || onClose;
+
+  // ✅ Support both confirmLabel and confirmText
+  const buttonLabel = confirmLabel || confirmText || 'Confirm';
+
   // Close on ESC
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e) => {
-      if (e.key === 'Escape' && !loading) onCancel();
+      if (e.key === 'Escape' && !loading && handleCancel) handleCancel();
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
-  }, [isOpen, loading, onCancel]);
+  }, [isOpen, loading, handleCancel]);
 
   // Lock body scroll when open
   useEffect(() => {
@@ -53,7 +61,9 @@ export default function ConfirmDialog({
       ref={overlayRef}
       className={styles.overlay}
       onClick={(e) => {
-        if (e.target === overlayRef.current && !loading) onCancel();
+        if (e.target === overlayRef.current && !loading && handleCancel) {
+          handleCancel();
+        }
       }}
       role="dialog"
       aria-modal="true"
@@ -111,7 +121,7 @@ export default function ConfirmDialog({
           <button
             type="button"
             className={styles.cancelBtn}
-            onClick={onCancel}
+            onClick={handleCancel}
             disabled={loading}
           >
             {cancelLabel}
@@ -129,7 +139,7 @@ export default function ConfirmDialog({
                 Processing...
               </span>
             ) : (
-              confirmLabel
+              buttonLabel
             )}
           </button>
         </div>

@@ -1,9 +1,73 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { NextResponse } from 'next/server';
 
+/**
+ * GET /api/academic-terms/[id]
+ * Get term details with optional reference counts
+ */
+export async function GET(request, { params }) {
+  try {
+    const { id } = await params;
+    const { searchParams } = new URL(request.url);
+    const checkRefs = searchParams.get('check_refs') === 'true';
+
+    // Fetch term
+    const { data: term, error: termError } = await supabaseAdmin
+      .from('academic_terms')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (termError) {
+      if (termError.code === 'PGRST116') {
+        return NextResponse.json(
+          { error: 'Academic term not found.' },
+          { status: 404 }
+        );
+      }
+      throw termError;
+    }
+
+    // If checking references, count them
+    if (checkRefs) {
+      const [sectionsRes, entriesRes, assignmentsRes, conflictsRes, logsRes] = await Promise.all([
+        supabaseAdmin.from('sections').select('id', { count: 'exact', head: true }).eq('term_id', id),
+        supabaseAdmin.from('schedule_entries').select('id', { count: 'exact', head: true }).eq('term_id', id),
+        supabaseAdmin.from('teacher_subject_assignments').select('id', { count: 'exact', head: true }).eq('term_id', id),
+        supabaseAdmin.from('schedule_conflicts').select('id', { count: 'exact', head: true }).eq('term_id', id),
+        supabaseAdmin.from('schedule_generation_logs').select('id', { count: 'exact', head: true }).eq('term_id', id),
+      ]);
+
+      const references = {
+        sections: sectionsRes.count || 0,
+        schedules: entriesRes.count || 0,
+        assignments: assignmentsRes.count || 0,
+        conflicts: conflictsRes.count || 0,
+        logs: logsRes.count || 0,
+        total: (sectionsRes.count || 0) + (entriesRes.count || 0) + 
+               (assignmentsRes.count || 0) + (conflictsRes.count || 0) + 
+               (logsRes.count || 0)
+      };
+
+      return NextResponse.json({ data: term, references }, { status: 200 });
+    }
+
+    return NextResponse.json({ data: term }, { status: 200 });
+  } catch (error) {
+    console.error('[GET /api/academic-terms/[id]]', error);
+    return NextResponse.json(
+      { error: 'Failed to fetch academic term.' },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * PUT /api/academic-terms/[id]
+ * Update a term
+ */
 export async function PUT(request, { params }) {
   try {
-    // ✅ Await params first (Next.js 15+)
     const { id } = await params;
     const body = await request.json();
     const { academic_year, semester, status } = body;
@@ -84,19 +148,105 @@ export async function PUT(request, { params }) {
   }
 }
 
+/**
+ * DELETE /api/academic-terms/[id]
+ * Delete a term (normal or force with password)
+ */
 export async function DELETE(request, { params }) {
   try {
-    // ✅ Await params first (Next.js 15+)
     const { id } = await params;
+    const { searchParams } = new URL(request.url);
+    const force = searchParams.get('force') === 'true';
+    const password = searchParams.get('password');
 
-    // --- Check if term is referenced by sections ---
-    const { data: sections, error: sectionError } = await supabaseAdmin
+    // --- If force delete, verify admin password ---
+    if (force) {
+      if (!password) {
+        return NextResponse.json(
+          { error: 'Admin password is required for force delete.' },
+          { status: 400 }
+        );
+      }
+
+      // Get admin email from admin_profile
+      const { data: adminProfile } = await supabaseAdmin
+        .from('admin_profile')
+        .select('email')
+        .limit(1)
+        .single();
+
+      if (!adminProfile?.email) {
+        return NextResponse.json(
+          { error: 'Admin profile not found. Cannot verify password.' },
+          { status: 400 }
+        );
+      }
+
+      // Verify password using Supabase Auth
+      const { error: signInError } = await supabaseAdmin.auth.signInWithPassword({
+        email: adminProfile.email,
+        password: password
+      });
+
+      if (signInError) {
+        return NextResponse.json(
+          { error: 'Invalid admin password.' },
+          { status: 401 }
+        );
+      }
+
+      // --- Force delete: cascade delete all related records ---
+      
+      // Delete schedule conflicts first (may reference schedule_entries)
+      await supabaseAdmin
+        .from('schedule_conflicts')
+        .delete()
+        .eq('term_id', id);
+
+      // Delete schedule generation logs
+      await supabaseAdmin
+        .from('schedule_generation_logs')
+        .delete()
+        .eq('term_id', id);
+
+      // Delete schedule entries
+      await supabaseAdmin
+        .from('schedule_entries')
+        .delete()
+        .eq('term_id', id);
+
+      // Delete teacher subject assignments
+      await supabaseAdmin
+        .from('teacher_subject_assignments')
+        .delete()
+        .eq('term_id', id);
+
+      // Delete sections
+      await supabaseAdmin
+        .from('sections')
+        .delete()
+        .eq('term_id', id);
+
+      // Finally delete the term
+      const { error: deleteError } = await supabaseAdmin
+        .from('academic_terms')
+        .delete()
+        .eq('id', id);
+
+      if (deleteError) throw deleteError;
+
+      return NextResponse.json(
+        { message: 'Academic term and all related records deleted successfully.' },
+        { status: 200 }
+      );
+    }
+
+    // --- Normal delete: check references first ---
+    const { data: sections } = await supabaseAdmin
       .from('sections')
       .select('id')
       .eq('term_id', id)
       .limit(1);
-
-    if (sectionError) throw sectionError;
 
     if (sections && sections.length > 0) {
       return NextResponse.json(
@@ -105,14 +255,11 @@ export async function DELETE(request, { params }) {
       );
     }
 
-    // --- Check if term is referenced by schedule entries ---
-    const { data: entries, error: entryError } = await supabaseAdmin
+    const { data: entries } = await supabaseAdmin
       .from('schedule_entries')
       .select('id')
       .eq('term_id', id)
       .limit(1);
-
-    if (entryError) throw entryError;
 
     if (entries && entries.length > 0) {
       return NextResponse.json(
@@ -121,14 +268,11 @@ export async function DELETE(request, { params }) {
       );
     }
 
-    // --- Check if term is referenced by teacher subject assignments ---
-    const { data: assignments, error: assignmentError } = await supabaseAdmin
+    const { data: assignments } = await supabaseAdmin
       .from('teacher_subject_assignments')
       .select('id')
       .eq('term_id', id)
       .limit(1);
-
-    if (assignmentError) throw assignmentError;
 
     if (assignments && assignments.length > 0) {
       return NextResponse.json(

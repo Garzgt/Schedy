@@ -1,0 +1,319 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ─── Term Info ───────────────────────────────────────────── */
+.termInfo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: linear-gradient(135deg, #fef2f2, #fff5f5);
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+}
+
+.termIcon {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fecaca, #fca5a5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #dc2626;
+  flex-shrink: 0;
+}
+
+.termIcon.danger {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  color: white;
+}
+
+.termDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.termLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.termName {
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: #111827;
+}
+
+.activeBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  background: #dcfce7;
+  color: #15803d;
+  border-radius: 12px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  width: fit-content;
+  margin-top: 2px;
+}
+
+/* ─── Loading ─────────────────────────────────────────────── */
+.loadingBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: #f9fafb;
+  border: 1px dashed #e5e7eb;
+  border-radius: 10px;
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #e5e7eb;
+  border-top-color: #ef4444;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ─── Critical Warning ────────────────────────────────────── */
+.criticalWarning {
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #fef2f2, #fee2e2);
+  border: 2px solid #fca5a5;
+  border-radius: 10px;
+}
+
+.warningHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: #dc2626;
+  margin-bottom: 8px;
+}
+
+.warningText {
+  font-size: 0.8125rem;
+  color: #7f1d1d;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ─── References List ─────────────────────────────────────── */
+.referencesList {
+  padding: 14px 16px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+.referencesTitle {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #374151;
+  margin: 0 0 10px 0;
+}
+
+.referenceItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 0.8125rem;
+  color: #4b5563;
+}
+
+.referenceIcon {
+  font-size: 1rem;
+  width: 20px;
+  text-align: center;
+}
+
+.referenceText {
+  font-weight: 500;
+}
+
+.referenceText strong {
+  color: #111827;
+  font-weight: 700;
+}
+
+.referenceDivider {
+  height: 1px;
+  background: #e5e7eb;
+  margin: 8px 0;
+}
+
+.referenceTotal {
+  background: #fee2e2;
+  padding: 8px 10px;
+  border-radius: 8px;
+  margin: 4px -4px -4px;
+}
+
+.referenceTotal .referenceText {
+  color: #dc2626;
+}
+
+/* ─── Security Section ────────────────────────────────────── */
+.securitySection {
+  padding: 16px;
+  background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+}
+
+.securityHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.inputGroup {
+  margin-bottom: 14px;
+}
+
+.inputGroup:last-child {
+  margin-bottom: 0;
+}
+
+.inputLabel {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 6px;
+}
+
+.required {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
+.deleteWord {
+  color: #dc2626;
+  background: #fee2e2;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+}
+
+.passwordWrapper {
+  position: relative;
+}
+
+.passwordInput,
+.confirmInput {
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #111827;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+.passwordInput {
+  padding-right: 44px;
+}
+
+.passwordInput:focus,
+.confirmInput:focus {
+  outline: none;
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.confirmInput::placeholder {
+  color: #9ca3af;
+}
+
+.confirmInputValid {
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+
+.confirmInputValid:focus {
+  border-color: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.1);
+}
+
+.togglePassword {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 4px 8px;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.togglePassword:hover {
+  opacity: 1;
+}
+
+/* ─── Simple Message ──────────────────────────────────────── */
+.simpleMessage {
+  text-align: center;
+  padding: 16px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+.simpleMessage p {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: #374151;
+  font-weight: 500;
+}
+
+.simpleHint {
+  margin-top: 8px !important;
+  font-size: 0.8125rem !important;
+  color: #9ca3af !important;
+}
+
+/* ─── Responsive ──────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .termInfo {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .activeBadge {
+    align-self: center;
+  }
+}
