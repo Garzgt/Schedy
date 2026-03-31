@@ -1,0 +1,127 @@
+.content {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.warningIcon {
+  display: flex;
+  justify-content: center;
+  color: #ef4444;
+  margin-bottom: 0.5rem;
+}
+
+.subjectInfo {
+  text-align: center;
+}
+
+.subjectInfo h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 0.25rem 0;
+}
+
+.subjectCode {
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-family: 'Courier New', monospace;
+  margin: 0;
+}
+
+.warningBox {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.warningHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #dc2626;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.warningText {
+  margin: 0 0 0.75rem 0;
+  font-size: 0.9375rem;
+  color: #374151;
+}
+
+.teacherList {
+  margin: 0 0 0.75rem 0;
+  padding-left: 1.5rem;
+  list-style: disc;
+}
+
+.teacherList li {
+  font-size: 0.875rem;
+  color: #374151;
+  margin-bottom: 0.25rem;
+}
+
+.warningNote {
+  margin: 0.75rem 0 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid #fecaca;
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-style: italic;
+}
+
+.confirmText {
+  text-align: center;
+  color: #374151;
+  margin: 0;
+}
+
+.confirmInput {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.confirmInput label {
+  font-size: 0.875rem;
+  color: #374151;
+  font-weight: 500;
+}
+
+.confirmInput label strong {
+  color: #ef4444;
+  font-family: 'Courier New', monospace;
+}
+
+.confirmInput input {
+  padding: 0.75rem;
+  border: 2px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-family: 'Courier New', monospace;
+  font-weight: 600;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.confirmInput input:focus {
+  outline: none;
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.confirmInput input:disabled {
+  background: #f3f4f6;
+  cursor: not-allowed;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e5e7eb;
+}

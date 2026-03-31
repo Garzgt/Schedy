@@ -6,7 +6,7 @@ import PageHeader from '@/components/shared/PageHeader';
 import Button from '@/components/ui/Button';
 import SubjectList from './components/SubjectList';
 import SubjectForm from './components/SubjectForm';
-import ConfirmDialog from '@/components/shared/ConfirmDialog';
+import DeleteSubjectDialog from './components/DeleteSubjectDialog';
 import EmptyState from '@/components/ui/EmptyState';
 import { SkeletonTable } from '@/components/ui/Skeleton';
 import { ToastContainer } from '@/components/ui/Toast';
@@ -25,6 +25,7 @@ export default function SubjectsPage() {
   const [subjectToDelete, setSubjectToDelete] = useState(null);
   const [formLoading, setFormLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteAssignments, setDeleteAssignments] = useState(null);
   const [toasts, setToasts] = useState([]);
 
   // Filters
@@ -109,23 +110,56 @@ export default function SubjectsPage() {
     setSubjectToDelete(subject);
   };
 
-  const confirmDelete = async () => {
-    if (!subjectToDelete) return;
+const confirmDelete = async () => {
+  if (!subjectToDelete) return;
 
-    setDeleteLoading(true);
-    const { error } = await subjectService.delete(subjectToDelete.id);
+  setDeleteLoading(true);
+  
+  // First attempt: check for assignments
+  if (!deleteAssignments) {
+    const { error, assignments } = await subjectService.delete(subjectToDelete.id, false);
+
+    if (error && assignments) {
+      // Show warning with assignments
+      setDeleteAssignments(assignments);
+      setDeleteLoading(false);
+      return;
+    }
 
     if (error) {
       addToast({ type: 'error', message: error });
-    } else {
-      addToast({ type: 'success', message: 'Subject deleted successfully' });
-      fetchSubjects();
-      fetchAllSubjectsUnfiltered(); // ← ADDED
+      setDeleteLoading(false);
+      setSubjectToDelete(null);
+      return;
     }
 
+    // Success (no assignments)
+    addToast({ type: 'success', message: 'Subject deleted successfully' });
+    fetchSubjects();
+    fetchAllSubjectsUnfiltered();
     setDeleteLoading(false);
     setSubjectToDelete(null);
-  };
+    return;
+  }
+
+  // Force delete with assignments
+  const { error } = await subjectService.delete(subjectToDelete.id, true);
+
+  if (error) {
+    addToast({ type: 'error', message: error });
+  } else {
+    addToast({ 
+      type: 'success', 
+      message: `Subject deleted and ${deleteAssignments.count} assignment(s) removed` 
+    });
+    fetchSubjects();
+    fetchAllSubjectsUnfiltered();
+  }
+
+  setDeleteLoading(false);
+  setSubjectToDelete(null);
+  setDeleteAssignments(null);
+};
 
   const handleSubmit = async (formData) => {
     setFormLoading(true);
@@ -270,15 +304,17 @@ export default function SubjectsPage() {
         loading={formLoading}
       />
 
-      <ConfirmDialog
-        isOpen={!!subjectToDelete}
-        onClose={() => setSubjectToDelete(null)}
-        onConfirm={confirmDelete}
-        title="Delete Subject"
-        message={`Are you sure you want to delete "${subjectToDelete?.title}"? This cannot be undone.`}
-        confirmText="Delete"
-        loading={deleteLoading}
-      />
+  <DeleteSubjectDialog
+  isOpen={!!subjectToDelete}
+  onClose={() => {
+    setSubjectToDelete(null);
+    setDeleteAssignments(null);
+  }}
+  onConfirm={confirmDelete}
+  subject={subjectToDelete}
+  assignments={deleteAssignments}
+  loading={deleteLoading}
+/>
 
       <ToastContainer toasts={toasts} onDismiss={removeToast} />
     </div>

@@ -86,22 +86,38 @@ export const subjectService = {
     }
   },
 
-  async delete(id) {
-    try {
-      const response = await fetch(`/api/subjects/${id}`, {
-        method: 'DELETE'
-      });
+async delete(id, force = false) {
+  try {
+    const url = `/api/subjects/${id}${force ? '?force=true' : ''}`;
+    const response = await fetch(url, {
+      method: 'DELETE'
+    });
 
-      const result = await response.json();
+    const result = await response.json();
 
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to delete subject');
+    if (!response.ok) {
+      // If 409 with assignments data, don't log error (expected flow)
+      if (response.status === 409 && result.assignments) {
+        const error = new Error(result.error);
+        error.assignments = result.assignments;
+        throw error;
       }
-
-      return { data: result, error: null };
-    } catch (error) {
-      console.error('Subject service error:', error);
-      return { data: null, error: error.message };
+      // Only log unexpected errors
+      console.error('Subject service error:', result.error);
+      throw new Error(result.error || 'Failed to delete subject');
     }
+
+    return { data: result, error: null };
+  } catch (error) {
+    // Don't log if it's the expected assignment warning
+    if (!error.assignments) {
+      console.error('Subject service error:', error);
+    }
+    return { 
+      data: null, 
+      error: error.message,
+      assignments: error.assignments
+    };
   }
+}
 };

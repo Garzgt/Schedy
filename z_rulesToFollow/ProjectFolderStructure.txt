@@ -3,6 +3,8 @@ schedy/
 ┃ ┣ (admin)/
 ┃ ┃ ┣ academic-terms/
 ┃ ┃ ┃ ┣ components/
+┃ ┃ ┃ ┃ ┣ DeleteTermDialog.jsx
+┃ ┃ ┃ ┃ ┣ DeleteTermDialog.module.css
 ┃ ┃ ┃ ┃ ┣ TermForm.jsx
 ┃ ┃ ┃ ┃ ┣ TermForm.module.css
 ┃ ┃ ┃ ┃ ┣ TermList.jsx

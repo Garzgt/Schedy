@@ -194,6 +194,8 @@ export async function PUT(request, { params }) {
 export async function DELETE(request, { params }) {
   try {
     const { id } = await params;
+    const { searchParams } = new URL(request.url);
+    const force = searchParams.get('force') === 'true';
 
     // Check if subject is used in schedule entries
     const { data: scheduleEntries } = await supabaseAdmin
@@ -223,7 +225,43 @@ export async function DELETE(request, { params }) {
       );
     }
 
-    // Delete prerequisites of this subject first
+    // Check teacher assignments
+    const { data: assignments, error: assignError } = await supabaseAdmin
+      .from('teacher_subject_assignments')
+      .select(`
+        id,
+        teacher:teachers(id, name)
+      `)
+      .eq('subject_id', id);
+
+    if (assignError) throw assignError;
+
+    // If has assignments and NOT force delete, return warning with teacher list
+    if (assignments && assignments.length > 0 && !force) {
+      const teacherNames = assignments.map(a => a.teacher.name);
+      return NextResponse.json(
+        {
+          error: 'Subject has teacher assignments',
+          assignments: {
+            count: assignments.length,
+            teachers: teacherNames
+          }
+        },
+        { status: 409 }
+      );
+    }
+
+    // FORCE DELETE: Remove all assignments first
+    if (force && assignments && assignments.length > 0) {
+      const { error: deleteAssignError } = await supabaseAdmin
+        .from('teacher_subject_assignments')
+        .delete()
+        .eq('subject_id', id);
+
+      if (deleteAssignError) throw deleteAssignError;
+    }
+
+    // Delete prerequisites of this subject
     await supabaseAdmin
       .from('subject_prerequisites')
       .delete()
