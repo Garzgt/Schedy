@@ -10,6 +10,13 @@
   gap: 6px;
 }
 
+/* ─── Two Column Row ──────────────────────────────────────── */
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
 .hint {
   display: flex;
   align-items: center;
@@ -32,7 +39,7 @@
 /* ─── Teacher Preview ─────────────────────────────────────── */
 .teacherPreview {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   padding: 14px 16px;
   background: linear-gradient(135deg, #fef2f2, #fff5f5);
@@ -71,6 +78,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  flex: 1;
 }
 
 .teacherPreviewName {
@@ -85,72 +93,295 @@
   font-weight: 500;
 }
 
-/* ─── Subject Preview ─────────────────────────────────────── */
-.subjectPreview {
+.deptChips {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.deptChip {
+  padding: 2px 8px;
+  background: #fee2e2;
+  color: #dc2626;
+  border-radius: 6px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+/* ─── Selected Summary ────────────────────────────────────── */
+.selectedSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #f0fdf4;
+  border: 1px solid #86efac;
   border-radius: 10px;
   animation: slideDown 0.3s ease;
 }
 
-.subjectColorDot {
+.selectedSummaryHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.selectedSummaryTitle {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #15803d;
+}
+
+.clearAllBtn {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #dc2626;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.clearAllBtn:hover {
+  background: #fee2e2;
+}
+
+.selectedChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.selectedChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 10px;
+  border-radius: 20px;
+  border: 2px solid transparent;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: white;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.selectedChipCode {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.selectedChipRemove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 16px;
   height: 16px;
   border-radius: 50%;
+  background: rgba(0,0,0,0.2);
+  border: none;
+  cursor: pointer;
+  color: white;
+  transition: all 0.15s ease;
   flex-shrink: 0;
-  margin-top: 3px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
 }
 
-.subjectPreviewInfo {
+.selectedChipRemove:hover {
+  background: rgba(0,0,0,0.4);
+}
+
+/* ─── Section Label ───────────────────────────────────────── */
+.sectionLabel {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.required {
+  color: #ef4444;
+  margin-left: 3px;
+}
+
+/* ─── Subjects Section ────────────────────────────────────── */
+.subjectsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.subjectsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.selectAllBtn {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #ef4444;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.selectAllBtn:hover {
+  background: #fef2f2;
+}
+
+/* Loading / Empty */
+.subjectsLoading,
+.subjectsEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  background: #f9fafb;
+  border: 1px dashed #e5e7eb;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  color: #9ca3af;
+  text-align: center;
+}
+
+/* Subject List */
+.subjectsList {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  flex: 1;
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
-.subjectPreviewHeader {
+.subjectsList::-webkit-scrollbar {
+  width: 4px;
+}
+
+.subjectsList::-webkit-scrollbar-track {
+  background: #f3f4f6;
+  border-radius: 4px;
+}
+
+.subjectsList::-webkit-scrollbar-thumb {
+  background: #fecaca;
+  border-radius: 4px;
+}
+
+/* Subject Item */
+.subjectItem {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  background: white;
+  border: 2px solid #e5e7eb;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+  width: 100%;
 }
 
-.subjectCode {
+.subjectItem:hover {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.subjectItemSelected {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.subjectDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.subjectItemInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.subjectItemCode {
   font-size: 0.875rem;
   font-weight: 700;
   color: #111827;
 }
 
-.subjectTypeBadge {
-  padding: 3px 8px;
-  background: #e0f2fe;
-  color: #0369a1;
-  border-radius: 4px;
-  font-size: 0.6875rem;
-  font-weight: 600;
-}
-
-.subjectTitle {
-  font-size: 0.8125rem;
-  color: #374151;
-  font-weight: 500;
-}
-
-.subjectMeta {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.subjectMeta span {
+.subjectItemTitle {
   font-size: 0.75rem;
   color: #6b7280;
   font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subjectItemMeta {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.subjectItemBadge {
+  font-size: 0.625rem;
+  font-weight: 600;
+  background: #f3f4f6;
+  color: #6b7280;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.checkBox {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 2px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.checkBoxSelected {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.selectionCount {
+  font-size: 0.8125rem;
+  color: #6b7280;
+  font-weight: 500;
+  margin: 0;
+}
+
+.errorText {
+  font-size: 0.8125rem;
+  color: #dc2626;
+  font-weight: 500;
+  margin: 0;
+}
+
+/* ─── Responsive ──────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .twoCol {
+    grid-template-columns: 1fr;
+  }
+
+  .subjectsList {
+    max-height: 200px;
+  }
 }
 
 /* ─── Animations ──────────────────────────────────────────── */

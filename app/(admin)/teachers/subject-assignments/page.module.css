@@ -78,6 +78,52 @@
   flex-wrap: wrap;
 }
 
+/* ─── Search Box ──────────────────────────────────────────── */
+.searchBox {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
+  pointer-events: none;
+  font-size: 16px;
+}
+
+.searchInput {
+  width: 100%;
+  padding: 8px 12px 8px 36px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: #111827;
+  background: white;
+  transition: all 0.2s ease;
+  font-weight: 500;
+  box-sizing: border-box;
+}
+
+.searchInput::placeholder {
+  color: #9ca3af;
+  font-weight: 400;
+}
+
+.searchInput:hover {
+  border-color: #ef4444;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+/* ─── Filter Icon ─────────────────────────────────────────── */
 .filterIcon {
   display: flex;
   align-items: center;
@@ -85,8 +131,11 @@
   font-size: 0.875rem;
   font-weight: 600;
   color: #6b7280;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
+/* ─── Filter Select ───────────────────────────────────────── */
 .filterSelect {
   padding: 8px 12px;
   border: 1px solid #e5e7eb;
@@ -98,6 +147,7 @@
   transition: all 0.2s ease;
   min-width: 160px;
   font-weight: 500;
+  flex-shrink: 0;
 }
 
 .filterSelect:hover {
@@ -110,6 +160,7 @@
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
 }
 
+/* ─── Clear Button ────────────────────────────────────────── */
 .clearBtn {
   padding: 8px 16px;
   background: #f9fafb;
@@ -120,6 +171,8 @@
   color: #6b7280;
   cursor: pointer;
   transition: all 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .clearBtn:hover {
@@ -128,16 +181,18 @@
   border-color: #fecaca;
 }
 
+/* ─── Count Badge ─────────────────────────────────────────── */
 .countBadge {
   margin-left: auto;
   padding: 7px 16px;
-  background: #ef4444;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
   color: #ffffff;
   border-radius: 20px;
   font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+  flex-shrink: 0;
 }
 
 /* ─── Content ─────────────────────────────────────────────── */
@@ -167,8 +222,21 @@
     gap: 8px;
   }
 
-  .filterSelect {
+  /* Search goes full width on mobile */
+  .searchBox {
     min-width: 100%;
+    flex: 1 1 100%;
+    order: -1;
+  }
+
+  .filterSelect {
+    min-width: calc(50% - 4px);
+    flex: 1;
+  }
+
+  .clearBtn {
+    flex: 1;
+    text-align: center;
   }
 
   .countBadge {
@@ -181,6 +249,10 @@
 @media (max-width: 480px) {
   .filterIcon span {
     display: none;
+  }
+
+  .filterSelect {
+    min-width: 100%;
   }
 }
 

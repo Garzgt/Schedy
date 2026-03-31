@@ -41,8 +41,9 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const curriculumVersionId = searchParams.get('curriculum_version_id');
-    const yearLevel = searchParams.get('year_level');
-    const semester = searchParams.get('semester');
+    const yearLevel           = searchParams.get('year_level');
+    const semester            = searchParams.get('semester');
+    const programCode         = searchParams.get('program_code');
 
     let query = supabaseAdmin
       .from('subjects')
@@ -51,21 +52,36 @@ export async function GET(request) {
       .order('semester', { ascending: true })
       .order('subject_code', { ascending: true });
 
+    // Filter by specific curriculum version
     if (curriculumVersionId) {
       query = query.eq('curriculum_version_id', curriculumVersionId);
     }
+
+    // Filter by year level
     if (yearLevel) {
       query = query.eq('year_level', yearLevel);
     }
+
+    // Filter by semester
     if (semester) {
       query = query.eq('semester', semester);
     }
 
     const { data: subjects, error } = await query;
-
     if (error) throw error;
 
-    return NextResponse.json({ data: subjects });
+    let filtered = subjects || [];
+
+    // ✅ Filter by program_code via curriculum_version → program
+    // We do this client-side after fetch because Supabase doesn't
+    // support deep nested filtering on joined tables directly
+    if (programCode) {
+      filtered = filtered.filter(
+        (s) => s.curriculum_version?.program?.code === programCode
+      );
+    }
+
+    return NextResponse.json({ data: filtered });
   } catch (error) {
     console.error('Error fetching subjects:', error);
     return NextResponse.json(

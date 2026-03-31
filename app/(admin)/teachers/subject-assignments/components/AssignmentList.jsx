@@ -1,13 +1,13 @@
 'use client';
 
-import { FiTrash2, FiUser, FiBook, FiTag } from 'react-icons/fi';
+import { FiTrash2, FiUser, FiPlus, FiBook } from 'react-icons/fi';
 import { SkeletonTable } from '@/components/ui/Skeleton';
 import EmptyState from '@/components/ui/EmptyState';
 import styles from './AssignmentList.module.css';
 
 const SUBJECT_TYPE_LABELS = {
   lecture_only: 'Lecture',
-  lecture_lab:  'Lec + Lab',
+  lecture_lab:  'Lec+Lab',
   pe:           'PE',
   practicum:    'Practicum',
   ojt:          'OJT',
@@ -16,22 +16,11 @@ const SUBJECT_TYPE_LABELS = {
   nstp:         'NSTP',
 };
 
-const SUBJECT_TYPE_COLORS = {
-  lecture_only: { bg: '#dbeafe', color: '#1d4ed8' },
-  lecture_lab:  { bg: '#e0e7ff', color: '#4338ca' },
-  pe:           { bg: '#dcfce7', color: '#15803d' },
-  practicum:    { bg: '#fef3c7', color: '#b45309' },
-  ojt:          { bg: '#ffedd5', color: '#c2410c' },
-  internship:   { bg: '#fce7f3', color: '#be185d' },
-  field_study:  { bg: '#f0fdf4', color: '#166534' },
-  nstp:         { bg: '#f1f5f9', color: '#475569' },
-};
-
 const PROGRAM_COLORS = {
-  BSIT: { bg: '#dbeafe', color: '#1d4ed8' },
-  BSBA: { bg: '#dcfce7', color: '#15803d' },
-  BEED: { bg: '#fef3c7', color: '#b45309' },
-  BSHM: { bg: '#fce7f3', color: '#be185d' },
+  BSIT: { bg: '#dbeafe', color: '#1d4ed8', border: '#bfdbfe' },
+  BSBA: { bg: '#dcfce7', color: '#15803d', border: '#86efac' },
+  BEED: { bg: '#fef3c7', color: '#b45309', border: '#fde68a' },
+  BSHM: { bg: '#fce7f3', color: '#be185d', border: '#f9a8d4' },
 };
 
 const YEAR_LABELS = {
@@ -43,163 +32,212 @@ const YEAR_LABELS = {
 
 export default function AssignmentList({
   assignments,
+  teachers,
   loading,
-  onDelete
+  onDelete,
+  onAdd
 }) {
   if (loading) {
-    return <SkeletonTable rows={8} />;
+    return <SkeletonTable rows={6} />;
   }
 
-  if (assignments.length === 0) {
+  if (!teachers || teachers.length === 0) {
     return (
       <EmptyState
-        title="No Assignments Found"
-        description="No subject assignments match your filters. Try adjusting them or add a new assignment."
-        icon="📋"
+        title="No Teachers Found"
+        description="No teachers match your current filters. Try adjusting your search or department filter."
+        icon="👨‍🏫"
       />
     );
   }
 
+  // Group assignments by teacher_id
+  const assignmentsByTeacher = {};
+  assignments.forEach((a) => {
+    if (!assignmentsByTeacher[a.teacher_id]) {
+      assignmentsByTeacher[a.teacher_id] = [];
+    }
+    assignmentsByTeacher[a.teacher_id].push(a);
+  });
+
   return (
     <div className={styles.container}>
-      <div className={styles.tableWrapper}>
-        <table className={styles.table}>
-          <thead>
-            <tr className={styles.headerRow}>
-              <th className={styles.th}>Teacher</th>
-              <th className={styles.th}>Subject</th>
-              <th className={styles.th}>Type</th>
-              <th className={styles.th}>Program</th>
-              <th className={styles.th}>Year / Sem</th>
-              <th className={styles.th}>Term</th>
-              <th className={styles.th}>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {assignments.map((assignment, index) => {
-              const typeStyle = SUBJECT_TYPE_COLORS[assignment.subject?.subject_type] || { bg: '#f3f4f6', color: '#6b7280' };
-              const programStyle = PROGRAM_COLORS[assignment.program_scope] || { bg: '#f3f4f6', color: '#6b7280' };
-              const subjectColor = assignment.subject?.color || '#90CAF9';
+      {teachers.map((teacher) => {
+        const teacherAssignments = assignmentsByTeacher[teacher.id] || [];
+        const totalSubjects = teacherAssignments.length;
 
-              return (
-                <tr
-                  key={assignment.id}
-                  className={`${styles.row} ${index % 2 === 0 ? styles.rowEven : styles.rowOdd}`}
+        // Group by program_scope
+        const byProgram = {};
+        teacherAssignments.forEach((a) => {
+          if (!byProgram[a.program_scope]) byProgram[a.program_scope] = [];
+          byProgram[a.program_scope].push(a);
+        });
+
+        return (
+          <div key={teacher.id} className={styles.teacherBlock}>
+
+            {/* Teacher Header */}
+            <div className={styles.teacherHeader}>
+              <div className={styles.teacherAvatar}>
+                {teacher.avatar_url ? (
+                  <img
+                    src={teacher.avatar_url}
+                    alt={teacher.name}
+                    className={styles.avatarImg}
+                  />
+                ) : (
+                  <div className={styles.avatarPlaceholder}>
+                    <FiUser size={18} />
+                  </div>
+                )}
+              </div>
+
+              <div className={styles.teacherInfo}>
+                <span className={styles.teacherName}>{teacher.name}</span>
+                <span className={styles.teacherMeta}>
+                  {teacher.employment_type === 'full_time'
+                    ? 'Full-time'
+                    : 'Part-time'}
+                  {teacher.departments?.length > 0 && (
+                    <span className={styles.deptList}>
+                      {' · '}
+                      {teacher.departments.join(', ')}
+                    </span>
+                  )}
+                </span>
+              </div>
+
+              <div className={styles.teacherStats}>
+                <span className={styles.statChip}>
+                  <FiBook size={12} />
+                  {totalSubjects} subject{totalSubjects !== 1 ? 's' : ''} assigned
+                </span>
+
+                {/* Add Subject Button */}
+                <button
+                  className={styles.addSubjectBtn}
+                  onClick={() => onAdd(teacher)}
+                  title={`Assign subject to ${teacher.name}`}
                 >
-                  {/* Teacher */}
-                  <td className={styles.td}>
-                    <div className={styles.teacherCell}>
-                      {assignment.teacher?.avatar_url ? (
-                        <img
-                          src={assignment.teacher.avatar_url}
-                          alt={assignment.teacher.name}
-                          className={styles.teacherAvatar}
-                        />
-                      ) : (
-                        <div className={styles.teacherAvatarPlaceholder}>
-                          <FiUser size={14} />
-                        </div>
-                      )}
-                      <div className={styles.teacherInfo}>
-                        <span className={styles.teacherName}>
-                          {assignment.teacher?.name}
-                        </span>
-                        <span className={styles.teacherType}>
-                          {assignment.teacher?.employment_type === 'full_time'
-                            ? 'Full-time'
-                            : 'Part-time'}
-                        </span>
-                      </div>
-                    </div>
-                  </td>
+                  <FiPlus size={13} />
+                  Add Subject
+                </button>
+              </div>
+            </div>
 
-                  {/* Subject */}
-                  <td className={styles.td}>
-                    <div className={styles.subjectCell}>
+            {/* Subjects Body */}
+            <div className={styles.subjectsBody}>
+              {totalSubjects === 0 ? (
+                <div className={styles.noSubjects}>
+                  <span>No subjects assigned yet.</span>
+                  <button
+                    className={styles.addFirstBtn}
+                    onClick={() => onAdd(teacher)}
+                  >
+                    <FiPlus size={14} />
+                    Assign First Subject
+                  </button>
+                </div>
+              ) : (
+                Object.entries(byProgram).map(([program, programAssignments]) => {
+                  const pColor = PROGRAM_COLORS[program] || {
+                    bg: '#f3f4f6',
+                    color: '#6b7280',
+                    border: '#e5e7eb'
+                  };
+
+                  return (
+                    <div key={program} className={styles.programGroup}>
+
+                      {/* Program Label */}
                       <div
-                        className={styles.subjectColorBar}
-                        style={{ background: subjectColor }}
-                      />
-                      <div className={styles.subjectInfo}>
-                        <span className={styles.subjectCode}>
-                          {assignment.subject?.subject_code}
-                        </span>
-                        <span className={styles.subjectTitle}>
-                          {assignment.subject?.title}
+                        className={styles.programLabel}
+                        style={{
+                          background: pColor.bg,
+                          color: pColor.color,
+                          borderColor: pColor.border
+                        }}
+                      >
+                        {program}
+                        <span className={styles.programCount}>
+                          {programAssignments.length}
                         </span>
                       </div>
+
+                      {/* Subject Chips */}
+                      <div className={styles.subjectChips}>
+                        {programAssignments.map((assignment) => {
+                          const subjectColor =
+                            assignment.subject?.color || '#90CAF9';
+                          const textColor =
+                            assignment.subject?.text_color || '#000000';
+
+                          return (
+                            <div
+                              key={assignment.id}
+                              className={styles.subjectChip}
+                              style={{
+                                background: subjectColor,
+                                borderColor: subjectColor
+                              }}
+                            >
+                              {/* Subject Info */}
+                              <div className={styles.chipContent}>
+                                <span
+                                  className={styles.chipCode}
+                                  style={{ color: textColor }}
+                                >
+                                  {assignment.subject?.subject_code}
+                                </span>
+                                <span
+                                  className={styles.chipTitle}
+                                  style={{ color: textColor, opacity: 0.85 }}
+                                >
+                                  {assignment.subject?.title}
+                                </span>
+                                <div className={styles.chipMeta}>
+                                  <span
+                                    className={styles.chipBadge}
+                                    style={{ color: textColor, opacity: 0.75 }}
+                                  >
+                                    {YEAR_LABELS[assignment.subject?.year_level]}
+                                  </span>
+                                  <span
+                                    className={styles.chipBadge}
+                                    style={{ color: textColor, opacity: 0.75 }}
+                                  >
+                                    {assignment.subject?.semester} Sem
+                                  </span>
+                                  <span
+                                    className={styles.chipBadge}
+                                    style={{ color: textColor, opacity: 0.75 }}
+                                  >
+                                    {SUBJECT_TYPE_LABELS[assignment.subject?.subject_type]}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {/* Delete Button */}
+                              <button
+                                className={styles.chipDeleteBtn}
+                                onClick={() => onDelete(assignment)}
+                                title="Remove assignment"
+                                style={{ color: textColor }}
+                              >
+                                <FiTrash2 size={12} />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </td>
-
-                  {/* Type */}
-                  <td className={styles.td}>
-                    <span
-                      className={styles.typeBadge}
-                      style={{
-                        background: typeStyle.bg,
-                        color: typeStyle.color
-                      }}
-                    >
-                      {SUBJECT_TYPE_LABELS[assignment.subject?.subject_type] || '—'}
-                    </span>
-                  </td>
-
-                  {/* Program */}
-                  <td className={styles.td}>
-                    <span
-                      className={styles.programBadge}
-                      style={{
-                        background: programStyle.bg,
-                        color: programStyle.color
-                      }}
-                    >
-                      {assignment.program_scope}
-                    </span>
-                  </td>
-
-                  {/* Year / Sem */}
-                  <td className={styles.td}>
-                    <div className={styles.yearSemCell}>
-                      <span className={styles.yearLabel}>
-                        {YEAR_LABELS[assignment.subject?.year_level] || '—'}
-                      </span>
-                      <span className={styles.semLabel}>
-                        {assignment.subject?.semester} Sem
-                      </span>
-                    </div>
-                  </td>
-
-                  {/* Term */}
-                  <td className={styles.td}>
-                    <div className={styles.termCell}>
-                      <span className={styles.termYear}>
-                        {assignment.term?.academic_year}
-                      </span>
-                      <span className={styles.termSem}>
-                        {assignment.term?.semester} Sem
-                      </span>
-                      {assignment.term?.status === 'active' && (
-                        <span className={styles.activeTag}>Active</span>
-                      )}
-                    </div>
-                  </td>
-
-                  {/* Action */}
-                  <td className={styles.td}>
-                    <button
-                      className={styles.deleteBtn}
-                      onClick={() => onDelete(assignment)}
-                      title="Remove assignment"
-                    >
-                      <FiTrash2 size={15} />
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

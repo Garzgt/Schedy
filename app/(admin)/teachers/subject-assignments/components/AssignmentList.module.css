@@ -1,244 +1,335 @@
 .container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ─── Teacher Block ───────────────────────────────────────── */
+.teacherBlock {
   background: white;
-  border-radius: 16px;
   border: 1px solid #f3f4f6;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  border-radius: 16px;
   overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   animation: fadeIn 0.3s ease;
 }
 
-/* ─── Table Wrapper ───────────────────────────────────────── */
-.tableWrapper {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* ─── Table ───────────────────────────────────────────────── */
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 800px;
-}
-
-/* ─── Header ──────────────────────────────────────────────── */
-.headerRow {
-  background: linear-gradient(135deg, #fef2f2, #fff5f5);
-  border-bottom: 2px solid #fee2e2;
-}
-
-.th {
-  padding: 14px 16px;
-  text-align: left;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  color: #dc2626;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  white-space: nowrap;
-}
-
-/* ─── Rows ────────────────────────────────────────────────── */
-.row {
-  transition: background 0.15s ease;
-  border-bottom: 1px solid #f9fafb;
-}
-
-.row:last-child {
-  border-bottom: none;
-}
-
-.rowEven {
-  background: white;
-}
-
-.rowOdd {
-  background: #fafafa;
-}
-
-.row:hover {
-  background: #fef2f2;
-}
-
-.td {
-  padding: 14px 16px;
-  vertical-align: middle;
-}
-
-/* ─── Teacher Cell ────────────────────────────────────────── */
-.teacherCell {
+/* ─── Teacher Header ──────────────────────────────────────── */
+.teacherHeader {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 160px;
+  gap: 14px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #fef2f2, #fff5f5);
+  border-bottom: 1px solid #fee2e2;
 }
 
 .teacherAvatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid #fecaca;
   flex-shrink: 0;
 }
 
-.teacherAvatarPlaceholder {
-  width: 36px;
-  height: 36px;
+.avatarImg {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fecaca;
+}
+
+.avatarPlaceholder {
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: linear-gradient(135deg, #fee2e2, #fecaca);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #ef4444;
-  flex-shrink: 0;
+  border: 2px solid #fecaca;
 }
 
 .teacherInfo {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .teacherName {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #111827;
-  white-space: nowrap;
-}
-
-.teacherType {
-  font-size: 0.6875rem;
-  color: #9ca3af;
-  font-weight: 500;
-}
-
-/* ─── Subject Cell ────────────────────────────────────────── */
-.subjectCell {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 180px;
-}
-
-.subjectColorBar {
-  width: 4px;
-  height: 40px;
-  border-radius: 4px;
-  flex-shrink: 0;
-}
-
-.subjectInfo {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.subjectCode {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #111827;
 }
 
-.subjectTitle {
+.teacherMeta {
   font-size: 0.75rem;
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+.deptList {
   color: #6b7280;
-  font-weight: 400;
-  max-width: 200px;
+}
+
+.teacherStats {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.statChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: white;
+  border: 1px solid #fecaca;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #dc2626;
+}
+
+/* Add Subject Button */
+.addSubjectBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: white;
+  border: none;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.35);
+  white-space: nowrap;
+}
+
+.addSubjectBtn:hover {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.45);
+}
+
+.addSubjectBtn:active {
+  transform: translateY(0);
+}
+
+/* ─── Subjects Body ───────────────────────────────────────── */
+.subjectsBody {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* No Subjects */
+.noSubjects {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  background: #fafafa;
+  border: 2px dashed #e5e7eb;
+  border-radius: 12px;
+  color: #9ca3af;
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+.addFirstBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: white;
+  border: 2px dashed #fecaca;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #ef4444;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-style: normal;
+}
+
+.addFirstBtn:hover {
+  background: #fef2f2;
+  border-style: solid;
+  border-color: #ef4444;
+}
+
+/* ─── Program Group ───────────────────────────────────────── */
+.programGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.programLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  align-self: flex-start;
+}
+
+.programCount {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 10px;
+  padding: 1px 7px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+/* ─── Subject Chips ───────────────────────────────────────── */
+.subjectChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.subjectChip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  min-width: 180px;
+  max-width: 240px;
+  position: relative;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.subjectChip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.chipContent {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.chipCode {
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.chipTitle {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* ─── Badges ──────────────────────────────────────────────── */
-.typeBadge,
-.programBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  white-space: nowrap;
-  letter-spacing: 0.3px;
-}
-
-/* ─── Year/Sem Cell ───────────────────────────────────────── */
-.yearSemCell {
+.chipMeta {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
 }
 
-.yearLabel {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #111827;
-  white-space: nowrap;
-}
-
-.semLabel {
-  font-size: 0.75rem;
-  color: #9ca3af;
-  font-weight: 500;
-}
-
-/* ─── Term Cell ───────────────────────────────────────────── */
-.termCell {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.termYear {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #111827;
-  white-space: nowrap;
-}
-
-.termSem {
-  font-size: 0.75rem;
-  color: #9ca3af;
-  font-weight: 500;
-}
-
-.activeTag {
-  display: inline-block;
-  padding: 2px 6px;
-  background: #dcfce7;
-  color: #15803d;
-  border-radius: 4px;
+.chipBadge {
   font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  width: fit-content;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 4px;
+  padding: 1px 5px;
 }
 
-/* ─── Delete Button ───────────────────────────────────────── */
-.deleteBtn {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #ef4444;
+/* Delete Button */
+.chipDeleteBtn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: none;
+  background: rgba(0, 0, 0, 0.12);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.2s ease;
+  flex-shrink: 0;
+  opacity: 0;
 }
 
-.deleteBtn:hover {
-  background: #fee2e2;
-  color: #dc2626;
-  border-color: #ef4444;
-  transform: scale(1.05);
+.subjectChip:hover .chipDeleteBtn {
+  opacity: 1;
+}
+
+.chipDeleteBtn:hover {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* ─── Responsive ──────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .teacherHeader {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px;
+  }
+
+  .teacherStats {
+    margin-left: 0;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .statChip {
+    display: none;
+  }
+
+  .subjectsBody {
+    padding: 12px 16px;
+  }
+
+  .subjectChip {
+    min-width: 150px;
+  }
+
+  .noSubjects {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .subjectChips {
+    flex-direction: column;
+  }
+
+  .subjectChip {
+    max-width: 100%;
+  }
 }
 
 /* ─── Animations ──────────────────────────────────────────── */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0);    }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

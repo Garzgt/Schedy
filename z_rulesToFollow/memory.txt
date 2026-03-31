@@ -16,14 +16,14 @@ Pampanga State University - Sto. Tomas Campus.
 - Built for 4 fixed programs: BSIT, BSBA, BEED, BSHM
 
 Admin manages:
-  - Academic Terms
-  - Curriculum (Programs, Versions, Subjects)
-  - Sections
-  - Teachers (List, Availability, Subject Assignments)
-  - Rooms & Venues
-  - Scheduling (Setup, Generate, Manage, Conflicts)
-  - Reports (Section, Teacher, Venue, Print/Export)
-  - Profile
+  - Academic Terms ✅ DONE
+  - Curriculum (Programs, Versions, Subjects) ✅ DONE
+  - Sections ⏳ PENDING
+  - Teachers (List, Availability, Subject Assignments) ✅ DONE
+  - Rooms & Venues ⏳ NEXT TO BUILD
+  - Scheduling (Setup, Generate, Manage, Conflicts) ⏳ PENDING
+  - Reports (Section, Teacher, Venue, Print/Export) ⏳ PENDING
+  - Profile ⏳ PENDING
 
 ================================================================================
 [ TECH STACK ]
@@ -50,7 +50,7 @@ Database:
 Key Libraries:
   - @supabase/supabase-js
   - @supabase/ssr
-  - react-icons (FiPlus, FiFilter, FiX, FiSearch, etc.)
+  - react-icons (FiPlus, FiFilter, FiX, FiSearch, FiCheck, FiZap, etc.)
 
 Storage Buckets:
   - teacher-avatars (public: ON, 2MB limit, jpg/png/webp)
@@ -60,206 +60,76 @@ Storage Buckets:
 [ CURRENT STATE & LATEST CODE ]
 ================================================================================
 
-COMPLETED FEATURES:
+COMPLETED THIS SESSION:
 --------------------------------------------------------------------------------
-[x] Dashboard (/dashboard)
-    - ActiveTermBanner, StatsCard (7 stats)
-    - QuickActions, IssuesSummary
-    - Realtime subscriptions on 6 tables
-    - Skeleton loading
 
-[x] Academic Terms (/academic-terms)
-    - Full CRUD (Add, Edit, Delete)
-    - TermList, TermForm, TermStatusBadge (pulse dot)
-    - Active term auto-deactivates others
-    - Delete checks references before allowing
-    - Realtime, ConfirmDialog, Toast, Skeleton
+[1] TEACHER AVAILABILITY - COMPLETE REDESIGN ✅
+    - Removed "Add Availability" button from header
+    - Shows ALL teachers based on filters (search + department)
+    - Each teacher shown as a card with 6-column day grid
+    - Empty day slots show [+ Add] button
+    - Click empty day → opens modal with teacher + day pre-selected
+    - Added max_teaching_days validation (prevents exceeding limit)
+    - "Limit reached" shown when max days exceeded
+    - Added "Fill X Days" button for bulk availability
+    - Bulk modal allows selecting multiple days at once
+    - Quick presets: "Weekdays Only" / "Full Week"
+    - Removed NSTP tag from Saturday column (misleading)
+    - Search box + department filter in filter bar
+    - Stats bar shows records, teachers set, full days, not yet set
 
-[x] Curriculum - Programs (/curriculum/programs)
-    - Read-only list (BSIT, BSBA, BEED, BSHM)
+    Files Updated:
+      - app/api/teachers/availability/route.js (search, dept, max_teaching_days validation)
+      - app/api/teachers/availability/bulk/route.js (NEW - bulk create)
+      - services/availabilityService.js (added search, dept, bulkCreateAvailability)
+      - page.jsx (removed header button, added handleAddFromGrid, handleBulkAdd)
+      - page.module.css (added search box styles)
+      - AvailabilityGrid.jsx (shows all teachers, [+ Add] on empty days, [Fill X Days] button)
+      - AvailabilityGrid.module.css (added addBtn, limitReached, bulkFillBtn)
+      - AvailabilityForm.jsx (preSelectedTeacher + preSelectedDay support)
+      - BulkAvailabilityForm.jsx (NEW - multi-day selection)
+      - BulkAvailabilityForm.module.css (NEW)
 
-[x] Curriculum - Versions (/curriculum/versions)
-    - Full CRUD, Program selector, Active/inactive toggle
+[2] TEACHER SUBJECT ASSIGNMENTS - COMPLETE REDESIGN ✅
+    - Removed "Assign Subject" button from header
+    - Shows ALL teachers based on filters (search + department)
+    - Each teacher shown as a card with assigned subjects as color chips
+    - Subjects grouped by program (BSIT, BSBA, BEED, BSHM)
+    - Subject chips use subject.color from database
+    - Delete button on each subject chip (appears on hover)
+    - Click "Add Subject" on teacher card → opens modal
+    - Modal shows teacher preview with departments
+    - MULTI-SUBJECT SELECTION: checkbox list instead of dropdown
+    - Can select subjects from DIFFERENT programs/years/semesters
+    - "Selected (X)" summary shows all selected subjects as chips
+    - Can remove individual subject from summary
+    - "Clear All" button to reset selection
+    - "Select All" / "Deselect All" for current visible subjects
+    - Selection PERSISTS across filter changes (won't clear when changing program/year/sem)
+    - Program filter in modal shows ALL 4 programs (teachers can teach any program)
+    - Year Level + Semester filters to narrow subject list
+    - API handles bulk insert of multiple subject_ids
+    - Skips duplicates and shows warning toast
 
-[x] Curriculum - Subjects (/curriculum/subjects)
-    - Full CRUD with filters (version, year level, semester)
-    - NSTP subject type, Color picker, Prerequisite selector
-    - BUG FIXED: Uses allSubjectsUnfiltered for prerequisites
-    - Realtime, Skeleton
+    Files Updated:
+      - app/api/teachers/assignments/route.js (search, dept, bulk subject_ids array)
+      - app/api/subjects/route.js (FIXED: added program_code filter support)
+      - services/assignmentService.js (updated createAssignment for bulk)
+      - page.jsx (removed header button, search + dept filter, handleAddFromCard)
+      - page.module.css (added search box styles)
+      - AssignmentList.jsx (shows all teachers, subject chips by program)
+      - AssignmentList.module.css (complete redesign with chips)
+      - AssignmentForm.jsx (multi-select checkboxes, selection persists)
+      - AssignmentForm.module.css (checkbox list, selected summary styles)
 
-[x] Teachers - Teacher List (/teachers/list)
-    - Full CRUD with beautiful card UI
-    - FEATURES ADDED THIS SESSION:
-      * departments text[] column in database
-      * Department multi-select in TeacherForm (checkbox chips)
-      * Department-based card colors:
-        - BSIT = Blue
-        - BSBA = Green
-        - BEED = Orange/Yellow
-        - BSHM = Pink
-        - Multiple departments = Purple
-        - No department = Red (default)
-      * Department filter dropdown
-      * Search box (debounced 500ms) inside filter bar
-      * Force Delete dialog (DeleteTeacherDialog.jsx)
-        - Shows reference counts (availability, assignments, schedules)
-        - Type "DELETE" to confirm force deletion
-        - Cascade deletes all related records
-    - TeacherCard with department badges
-    - Avatar upload to teacher-avatars bucket
-    - Stats bar (Total, Active, Full-time, Part-time)
-    - Realtime subscription
-
-[x] Teachers - Availability (/teachers/availability)
-    - Full CRUD (Add, Edit, Delete)
-    - AvailabilityGrid (grouped by teacher, 6-column day grid)
-    - AvailabilityForm (teacher selector, day + time range)
-    - Filter by teacher
-    - Stats bar
-    - Realtime subscription
-
-[x] Teachers - Subject Assignments (/teachers/subject-assignments)
-    - Full CRUD (Add, Delete)
-    - AssignmentList (table with subject color bars, badges)
-    - AssignmentForm (term, teacher, program, subject selectors)
-    - Filter by term, teacher, program
-    - Auto-selects active term
-    - Stats bar
-    - Realtime subscription
-
-[x] AvatarUpload Component (components/ui/AvatarUpload.jsx)
-    - Upload to Supabase Storage
-    - File validation (type + size)
-    - Preview, success/error feedback
-    - Beautiful RED theme UI
-
-[x] NSTP Subject Type Support
-    - nstp enum in Supabase
-    - Lec 0, Lab 0, Credit 3 (manual)
-    - delivery_pattern = single_day (auto-set, locked)
-    - Saturday only, time flexible
-    - saturday_blocked = true for Year 1 sections
-
-SKIPPED FEATURES (INTENTIONAL):
---------------------------------------------------------------------------------
-- Teachers Hub Page (/teachers/page.jsx) - SKIPPED
-  → Keeps consistency with Academic Terms and Curriculum
-  → Teachers is dropdown-only in sidebar
+[3] SUBJECTS API FIX ✅
+    - Added program_code filter support
+    - Filters via curriculum_version → program → code
+    - Client-side filtering after fetch (Supabase limitation)
 
 NOTHING CURRENTLY BROKEN:
 --------------------------------------------------------------------------------
-All completed features working. No pending errors.
-
-================================================================================
-[ KNOWN ISSUES TO FIX (IMMEDIATE NEXT) ]
-================================================================================
-
-ISSUE 1: TEACHER AVAILABILITY - Add Availability Form
---------------------------------------------------------------------------------
-PROBLEM: When selecting a teacher in Add Availability form, there are
-too many teachers to scroll through. Hard to find the right teacher.
-
-FIX NEEDED:
-  Option A: Add department filter dropdown BEFORE teacher selector
-            so admin can filter by department first, then select teacher
-  Option B: Redesign to show teacher cards and add availability
-            directly from each teacher's card
-  Option C: Add a search/filter in the teacher dropdown itself
-
-ADDITIONAL ISSUE: Teacher can only add 1 availability day.
-  The unique constraint is (teacher_id, day) but the current
-  form or logic may be preventing adding more days for the
-  same teacher. This needs debugging and fixing.
-
-FIX: Add a search box inside the filter bar (like Teacher List page)
-     to search teachers by name in the availability page.
-
-ISSUE 2: SATURDAY NSTP TAG - Remove from Availability Grid
---------------------------------------------------------------------------------
-PROBLEM: The AvailabilityGrid shows an "NSTP" tag on Saturday column
-for ALL teachers. But not all teachers teach NSTP. This is misleading.
-
-WHERE: app/(admin)/teachers/availability/components/AvailabilityGrid.jsx
-
-CURRENT CODE (line ~145):
-  {isSaturday && (
-    <span className={styles.saturdayTag}>NSTP</span>
-  )}
-
-FIX: Remove or conditionally show the NSTP tag. Saturday availability
-is valid for any teacher, not just NSTP-related ones.
-
-ISSUE 3: SUBJECT ASSIGNMENTS - Subject Selection Too Hard
---------------------------------------------------------------------------------
-PROBLEM: In the Subject Assignments form, selecting a subject is
-difficult. The dropdown shows all subjects and it's hard to find
-the right one.
-
-WHERE: app/(admin)/teachers/subject-assignments/components/AssignmentForm.jsx
-
-FIX NEEDED:
-  - Add year level filter (1st-4th year) before subject selector
-  - Add semester filter (1st/2nd) before subject selector
-  - Group subjects by year level and semester in the dropdown
-  - Or use a searchable dropdown component
-  - Show subject code prominently in the list
-
-CURRENT FLOW (hard):
-  Select Program → All subjects shown in one long list
-
-BETTER FLOW (needed):
-  Select Program → Select Year Level → Select Semester → 
-  Show only matching subjects (much smaller list)
-
-================================================================================
-[ DATABASE SCHEMA (CURRENT) ]
-================================================================================
-
-CRITICAL: Teachers table was updated this session:
-
-  teachers:
-    id uuid primary key
-    name varchar(100) not null
-    employment_type employment_type (full_time|part_time)
-    status teacher_status (active|inactive)
-    max_teaching_days int (1-6, default 6)
-    max_load_units numeric(5,1) (default 24)
-    departments text[] not null default '{}'    ← ADDED THIS SESSION
-    avatar_url text
-    created_at, updated_at
-
-  GIN index added for departments array filtering:
-    CREATE INDEX idx_teachers_departments 
-    ON teachers USING gin(departments);
-
-OTHER KEY TABLES:
-  teacher_availability:
-    id, teacher_id, day (Monday-Saturday),
-    start_time, end_time
-    UNIQUE (teacher_id, day)
-
-  teacher_subject_assignments:
-    id, term_id, teacher_id, subject_id,
-    program_scope (BSIT|BSBA|BEED|BSHM)
-    UNIQUE (term_id, teacher_id, subject_id, program_scope)
-
-  subjects:
-    id, curriculum_version_id, subject_code, title,
-    lec_units, lab_units, credit_units,
-    year_level (1-4), semester (1st|2nd),
-    subject_type, delivery_pattern,
-    required_venue_type, required_venue_subtype,
-    color, text_color, notes
-
-  venues:
-    id, name (unique), venue_type, venue_subtype,
-    status (active|inactive), notes
-    Pre-populated with 21 venues
-
-  sections:
-    id, term_id, program_id, curriculum_version_id,
-    year_level, section_name, status,
-    saturday_blocked (auto true for year_level=1)
+All completed features working. Ready to proceed to next feature.
 
 ================================================================================
 [ ARCHITECTURE & DESIGN CONSTRAINTS ]
@@ -278,10 +148,8 @@ CRITICAL IMPORT RULES:
   Skeleton         : import Skeleton from '@/components/ui/Skeleton'
                      import { SkeletonText, SkeletonCard, SkeletonTable }
                      from '@/components/ui/Skeleton'
-
-  Select component : Uses options={[{value, label}]} array prop
+  Select           : Uses options={[{value, label}]} array prop
                      NOT <option> children
-                     import Select from '@/components/ui/Select'
 
 NEXT.JS 15+ CRITICAL RULE:
 --------------------------------------------------------------------------------
@@ -317,32 +185,32 @@ UI COMPONENT PATTERNS (ESTABLISHED):
    - Stats grid (2 columns)
    - Split action buttons at bottom
 
-2. Department Color Mapping:
-   BSIT = Blue (#3b82f6 → #1d4ed8)
-   BSBA = Green (#10b981 → #059669)
-   BEED = Orange (#f59e0b → #d97706)
-   BSHM = Pink (#ec4899 → #be185d)
-   Multi = Purple (#8b5cf6 → #6d28d9)
-   Default = Red (#ef4444 → #b91c1c)
+2. Availability/Assignment Grid Pattern (SAME):
+   - Teacher cards showing ALL teachers (filtered)
+   - Grid of day cards OR subject chips inside
+   - [+ Add] button on empty slots
+   - "Fill X Days" / "Add Subject" bulk button in header
+   - Stats chip in header ("X / Y days set" or "X subjects")
 
 3. Filter Bar Pattern (consistent):
-   - Search box on left (inside filter bar)
-   - Filter dropdowns in middle
+   - Search box on left (with FiSearch icon)
+   - Filter icon + dropdowns in middle
    - Clear button when filters active
    - Count badge on right (red gradient)
    - Debounced search (500ms)
 
-4. Stats Bar Pattern:
+4. Multi-Select Form Pattern:
+   - Checkbox list (not dropdown) for selecting multiple items
+   - Select All / Deselect All button
+   - "Selected (X)" summary section with removable chips
+   - Selection persists across filter changes
+   - Button shows "Assign X Items"
+
+5. Stats Bar Pattern:
    - 4-column grid (responsive: 4 → 2 → 1)
    - Emoji icon + Value + Label
    - Red top border accent (4px)
    - Hover lift effect
-
-5. Delete Dialog Pattern:
-   - Check references first (API returns counts)
-   - Show detailed warning with reference counts
-   - Type "DELETE" to confirm force deletion
-   - Cascade deletes all related records
 
 NSTP BUSINESS RULES:
 --------------------------------------------------------------------------------
@@ -353,6 +221,48 @@ NSTP BUSINESS RULES:
   - NSTP 1 = 1st Semester | NSTP 2 = 2nd Semester
   - saturday_blocked = true auto-set for Year 1 sections
   - Regular Year 1 subjects = Monday to Friday ONLY
+
+TEACHER ASSIGNMENT RULES:
+--------------------------------------------------------------------------------
+  - Teachers can teach ANY program (not locked to departments)
+  - departments field is for FILTERING/DISPLAY only
+  - Same teacher can be assigned to BSIT, BSBA, BEED, BSHM subjects
+  - Assignments are term-based (per academic term)
+
+================================================================================
+[ DATABASE SCHEMA (KEY TABLES) ]
+================================================================================
+
+teachers:
+  id, name, employment_type, status, max_teaching_days (1-6),
+  max_load_units, departments text[], avatar_url
+
+teacher_availability:
+  id, teacher_id, day (Mon-Sat), start_time, end_time
+  UNIQUE (teacher_id, day)
+
+teacher_subject_assignments:
+  id, term_id, teacher_id, subject_id, program_scope
+  UNIQUE (term_id, teacher_id, subject_id, program_scope)
+
+subjects:
+  id, curriculum_version_id, subject_code, title,
+  lec_units, lab_units, credit_units, year_level, semester,
+  subject_type, delivery_pattern, color, text_color
+
+curriculum_versions:
+  id, program_id, curriculum_name, version_code, effective_year, is_active
+
+programs:
+  id, code (BSIT|BSBA|BEED|BSHM), name
+
+venues:
+  id, name (unique), venue_type, venue_subtype, status, notes
+  21 pre-populated venues
+
+sections:
+  id, term_id, program_id, curriculum_version_id,
+  year_level, section_name, status, saturday_blocked
 
 ================================================================================
 [ FOLDER STRUCTURE (UPDATED) ]
@@ -369,46 +279,13 @@ schedy/
 ┃ ┃ ┣ dashboard/                   ← DONE ✅
 ┃ ┃ ┣ profile/                     ← PENDING
 ┃ ┃ ┣ reports/                     ← PENDING
-┃ ┃ ┣ rooms-venues/                ← NEXT AFTER FIXES 🎯
+┃ ┃ ┣ rooms-venues/                ← 🎯 NEXT TO BUILD
 ┃ ┃ ┣ scheduling/                  ← PENDING
-┃ ┃ ┣ sections/                    ← PENDING
+┃ ┃ ┣ sections/                    ← PENDING (after venues)
 ┃ ┃ ┣ teachers/
-┃ ┃ ┃ ┣ availability/              ← DONE ✅ (needs fixes)
-┃ ┃ ┃ ┃ ┣ components/
-┃ ┃ ┃ ┃ ┃ ┣ AvailabilityForm.jsx
-┃ ┃ ┃ ┃ ┃ ┣ AvailabilityForm.module.css
-┃ ┃ ┃ ┃ ┃ ┣ AvailabilityGrid.jsx
-┃ ┃ ┃ ┃ ┃ ┗ AvailabilityGrid.module.css
-┃ ┃ ┃ ┃ ┣ services/
-┃ ┃ ┃ ┃ ┃ ┗ availabilityService.js
-┃ ┃ ┃ ┃ ┣ page.jsx
-┃ ┃ ┃ ┃ ┗ page.module.css
-┃ ┃ ┃ ┣ list/                      ← DONE ✅ (fully updated)
-┃ ┃ ┃ ┃ ┣ components/
-┃ ┃ ┃ ┃ ┃ ┣ DeleteTeacherDialog.jsx       ← NEW ✨
-┃ ┃ ┃ ┃ ┃ ┣ DeleteTeacherDialog.module.css ← NEW ✨
-┃ ┃ ┃ ┃ ┃ ┣ TeacherCard.jsx
-┃ ┃ ┃ ┃ ┃ ┣ TeacherCard.module.css
-┃ ┃ ┃ ┃ ┃ ┣ TeacherForm.jsx
-┃ ┃ ┃ ┃ ┃ ┣ TeacherForm.module.css
-┃ ┃ ┃ ┃ ┃ ┣ TeacherList.jsx
-┃ ┃ ┃ ┃ ┃ ┗ TeacherList.module.css
-┃ ┃ ┃ ┃ ┣ services/
-┃ ┃ ┃ ┃ ┃ ┗ teacherService.js
-┃ ┃ ┃ ┃ ┣ page.jsx
-┃ ┃ ┃ ┃ ┗ page.module.css
-┃ ┃ ┃ ┣ subject-assignments/       ← DONE ✅ (needs fixes)
-┃ ┃ ┃ ┃ ┣ components/
-┃ ┃ ┃ ┃ ┃ ┣ AssignmentForm.jsx
-┃ ┃ ┃ ┃ ┃ ┣ AssignmentForm.module.css
-┃ ┃ ┃ ┃ ┃ ┣ AssignmentList.jsx
-┃ ┃ ┃ ┃ ┃ ┗ AssignmentList.module.css
-┃ ┃ ┃ ┃ ┣ services/
-┃ ┃ ┃ ┃ ┃ ┗ assignmentService.js
-┃ ┃ ┃ ┃ ┣ page.jsx
-┃ ┃ ┃ ┃ ┗ page.module.css
-┃ ┃ ┃ ┣ page.jsx
-┃ ┃ ┃ ┗ page.module.css
+┃ ┃ ┃ ┣ availability/              ← DONE ✅ (redesigned)
+┃ ┃ ┃ ┣ list/                      ← DONE ✅
+┃ ┃ ┃ ┗ subject-assignments/       ← DONE ✅ (redesigned)
 ┃ ┃ ┗ layout.jsx
 ┃ ┣ (auth)/login/                  ← DONE ✅
 ┃ ┗ api/
@@ -416,24 +293,24 @@ schedy/
 ┃   ┣ auth/                        ← DONE ✅
 ┃   ┣ curriculum-versions/         ← DONE ✅
 ┃   ┣ programs/                    ← DONE ✅
-┃   ┣ subjects/                    ← DONE ✅
+┃   ┣ subjects/                    ← DONE ✅ (with program_code filter)
 ┃   ┣ teachers/                    ← DONE ✅
-┃   ┃ ┣ route.js                   (GET with search+dept filter, POST)
-┃   ┃ ┣ [id]/route.js              (GET, PUT with dept, DELETE with force)
+┃   ┃ ┣ route.js
+┃   ┃ ┣ [id]/route.js
 ┃   ┃ ┣ availability/
 ┃   ┃ ┃ ┣ route.js
+┃   ┃ ┃ ┣ bulk/route.js            ← NEW ✨
 ┃   ┃ ┃ ┗ [id]/route.js
 ┃   ┃ ┗ assignments/
-┃   ┃   ┣ route.js
+┃   ┃   ┣ route.js                 ← UPDATED (bulk insert)
 ┃   ┃   ┗ [id]/route.js
 ┃   ┣ sections/                    ← PENDING
 ┃   ┗ venues/                      ← PENDING
 ┣ components/
 ┃ ┣ layout/ (AdminHeader, AdminSidebar, SidebarNavGroup, SidebarNavItem)
 ┃ ┣ shared/ (ConfirmDialog, FilterBar, PageHeader, StatusBadge)
-┃ ┗ ui/ (AvatarUpload, Button, Card, Input, Modal, Select, 
-┃        Skeleton, Toast, Textarea, etc.)
-┣ config/ (navigation.js, programs.js, scheduleRules.js, site.js)
+┃ ┗ ui/ (AvatarUpload, Button, Card, Input, Modal, Select,
+┃        Skeleton, Toast, Textarea, ColorPicker, etc.)
 ┣ lib/ (supabaseClient.js, supabaseAdmin.js, scheduling/)
 ┣ hooks/ (useTerms, useSections, useSubjects, useTeachers, etc.)
 ┣ utils/ (constants.js, validation.js, formatters.js, etc.)
@@ -443,58 +320,14 @@ schedy/
 [ UPCOMING ROADMAP ]
 ================================================================================
 
-PRIORITY 1 - FIX EXISTING ISSUES (Before building new features):
---------------------------------------------------------------------------------
-
-FIX A: TEACHER AVAILABILITY IMPROVEMENTS
-  Files to modify:
-    - app/(admin)/teachers/availability/components/AvailabilityForm.jsx
-    - app/(admin)/teachers/availability/components/AvailabilityGrid.jsx
-    - app/(admin)/teachers/availability/page.jsx
-    - app/(admin)/teachers/availability/page.module.css
-
-  Tasks:
-    1. Add department filter dropdown in the teacher selector area
-       so admin can filter teachers by department before selecting
-    2. Add search box inside the filter bar (like Teacher List page)
-       to search teachers by name
-    3. Remove "NSTP" tag from Saturday column in AvailabilityGrid
-       (not all teachers teach NSTP)
-    4. Fix bug: Teacher can only add 1 availability record
-       (should be able to add multiple days)
-       Debug the unique constraint (teacher_id, day) and ensure
-       the form allows adding different days for the same teacher
-    5. Consider redesigning to show teacher cards with inline
-       availability editing (similar to how TeacherCard looks)
-
-FIX B: SUBJECT ASSIGNMENTS - EASIER SUBJECT SELECTION
-  Files to modify:
-    - app/(admin)/teachers/subject-assignments/components/AssignmentForm.jsx
-    - app/(admin)/teachers/subject-assignments/components/AssignmentForm.module.css
-
-  Tasks:
-    1. Add Year Level filter (1st-4th year) dropdown
-    2. Add Semester filter (1st/2nd) dropdown
-    3. These filters should reduce the subject list significantly
-
-  CURRENT FLOW (too hard):
-    Select Program → Shows ALL subjects in one long dropdown
-
-  BETTER FLOW (needed):
-    Select Program → Select Year Level → Select Semester →
-    Shows only matching subjects (much smaller, easier list)
-
-    Example: Select BSIT → 2nd Year → 1st Sem →
-    Only shows ~6-8 subjects instead of 30+
-
-PRIORITY 2 - BUILD ROOMS & VENUES:
+PRIORITY 1 - BUILD ROOMS & VENUES (NEXT): 🎯
 --------------------------------------------------------------------------------
 Build order:
   1. app/api/venues/route.js (GET with filters, POST)
   2. app/api/venues/[id]/route.js (GET, PUT, DELETE with ref check)
   3. app/(admin)/rooms-venues/services/venueService.js
-  4. VenueCard.jsx + CSS (similar card style to TeacherCard)
-  5. VenueList.jsx + CSS (grid layout)
+  4. VenueCard.jsx + CSS (similar card style pattern)
+  5. VenueList.jsx + CSS (grid layout with all venues)
   6. VenueForm.jsx + CSS (name, type, subtype, status, notes)
   7. VenueTypeTag.jsx + CSS (color-coded type badges)
   8. page.jsx + CSS (stats, filters, search, CRUD)
@@ -506,19 +339,25 @@ Build order:
     Off Campus → Orange
 
   Special Rules:
-    - SCI LAB = Lecture type (NOT Lab)
+    - SCI LAB = Lecture type (NOT Lab type)
     - OLD CANTEEN = active lecture venue
     - 21 venues pre-populated in database
     - Delete only if not in schedule_entries
 
-PRIORITY 3 - BUILD SECTIONS:
+  Pre-populated venues in database:
+    RM 1-8, RM 103-105, OLD CANTEEN, SCI LAB, LIBRARY,
+    CL 1, CL 2, KITCHEN, FUNCTION HALL, PE AREA,
+    CONFERENCE HALL, OFF CAMPUS
+
+PRIORITY 2 - BUILD SECTIONS:
 --------------------------------------------------------------------------------
-  - Full CRUD
+  - Full CRUD with teacher-card-style UI
   - Filter by term, program, year level
   - saturday_blocked auto-set for Year 1
   - Curriculum version selector per program
+  - Realtime + skeleton loading
 
-PRIORITY 4 - SCHEDULING ENGINE:
+PRIORITY 3 - SCHEDULING ENGINE:
 --------------------------------------------------------------------------------
   - lib/scheduling/engine.js
   - lib/scheduling/restrictions.js
@@ -528,21 +367,21 @@ PRIORITY 4 - SCHEDULING ENGINE:
   - lib/scheduling/timeSlotUtils.js
   - lib/scheduling/patternResolver.js
 
-PRIORITY 5 - SCHEDULING UI:
+PRIORITY 4 - SCHEDULING UI:
 --------------------------------------------------------------------------------
   - Schedule Setup
   - Generate Schedule
   - Manage Schedules
   - Conflicts
 
-PRIORITY 6 - REPORTS:
+PRIORITY 5 - REPORTS:
 --------------------------------------------------------------------------------
   - Section Schedules
   - Teacher Schedules
   - Room & Venue Schedules
   - Print / Export
 
-PRIORITY 7 - PROFILE PAGE
+PRIORITY 6 - PROFILE PAGE
 
 ================================================================================
 [ KEY REMINDERS FOR NEXT AI ]
@@ -559,16 +398,28 @@ PRIORITY 7 - PROFILE PAGE
 8.  supabase client for browser/realtime only
 9.  PageHeader prop is "actions" not "action"
 10. Toast has named exports only (no default export)
-11. Teacher departments field is text[] (array)
-12. Teacher cards use department-based colors
-13. Teacher delete uses force delete dialog with type "DELETE" confirm
-14. Search uses debounced input (500ms) to prevent excessive API calls
-15. teacher_availability has unique constraint (teacher_id, day)
-    meaning one record per teacher per day is allowed
-16. Fix availability so teacher can add multiple DAYS (not just 1)
-17. Remove NSTP tag from Saturday in AvailabilityGrid
-18. Add department filter and search to Availability page
-19. Add year level + semester filters to Assignment subject selector
+11. Teacher departments field is text[] (array) - for filtering only
+12. Teachers can teach ANY program regardless of their departments
+13. Availability: shows ALL teachers, click empty day to add
+14. Assignments: shows ALL teachers, multi-select subjects
+15. Selection persists across filter changes in multi-select forms
+16. max_teaching_days validated before adding availability
+17. Subjects API now supports program_code filter
+18. Bulk availability: POST /api/teachers/availability/bulk
+19. Bulk assignments: POST /api/teachers/assignments with subject_ids array
+
+================================================================================
+[ IMMEDIATE NEXT STEPS ]
+================================================================================
+
+1. Start building Rooms & Venues page
+2. Create /api/venues/route.js with GET + POST
+3. Create /api/venues/[id]/route.js with GET + PUT + DELETE
+4. Create venueService.js
+5. Create VenueList.jsx showing all 21 venues as cards
+6. Add VenueForm.jsx for CRUD operations
+7. Add VenueTypeTag.jsx for color-coded badges
+8. Add search + type filter to page
 
 ================================================================================
                       END OF PROJECT HANDOFF STATE
