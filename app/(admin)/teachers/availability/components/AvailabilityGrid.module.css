@@ -1,0 +1,295 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ─── Teacher Block ───────────────────────────────────────── */
+.teacherBlock {
+  background: white;
+  border: 1px solid #f3f4f6;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  animation: fadeIn 0.3s ease;
+}
+
+/* ─── Teacher Header ──────────────────────────────────────── */
+.teacherHeader {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #fef2f2, #fff5f5);
+  border-bottom: 1px solid #fee2e2;
+}
+
+.teacherAvatar {
+  flex-shrink: 0;
+}
+
+.avatarImg {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fecaca;
+}
+
+.avatarPlaceholder {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fee2e2, #fecaca);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ef4444;
+  border: 2px solid #fecaca;
+}
+
+.teacherInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.teacherName {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.teacherType {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+.teacherStats {
+  margin-left: auto;
+}
+
+.statChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: white;
+  border: 1px solid #fecaca;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #dc2626;
+}
+
+/* ─── Days Grid ───────────────────────────────────────────── */
+.daysGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0;
+  border-top: 1px solid #f3f4f6;
+}
+
+/* ─── Day Card ────────────────────────────────────────────── */
+.dayCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 12px;
+  border-right: 1px solid #f3f4f6;
+  border-bottom: 1px solid #f3f4f6;
+  transition: all 0.2s ease;
+  min-height: 110px;
+  border: 1px solid transparent;
+  margin: 4px;
+  border-radius: 10px;
+}
+
+.dayCard:last-child {
+  border-right: none;
+}
+
+.dayCardEmpty {
+  background: #fafafa;
+  border-color: #f3f4f6 !important;
+}
+
+/* ─── Day Label ───────────────────────────────────────────── */
+.dayLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #9ca3af;
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.dayShort {
+  display: none;
+}
+
+.dayFull {
+  display: block;
+}
+
+.saturdayTag {
+  font-size: 0.5625rem;
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-left: auto;
+}
+
+/* ─── Time Info ───────────────────────────────────────────── */
+.timeInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.timeRange {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #111827;
+  line-height: 1.4;
+}
+
+.duration {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ─── Empty Day ───────────────────────────────────────────── */
+.emptyDay {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emptyDay span {
+  font-size: 0.75rem;
+  color: #d1d5db;
+  font-style: italic;
+}
+
+/* ─── Day Actions ─────────────────────────────────────────── */
+.dayActions {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.editBtn,
+.deleteBtn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.editBtn {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+
+.editBtn:hover {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.deleteBtn {
+  background: #fef2f2;
+  color: #ef4444;
+}
+
+.deleteBtn:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* ─── Responsive ──────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .daysGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .daysGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .dayFull {
+    display: none;
+  }
+
+  .dayShort {
+    display: block;
+  }
+
+  .teacherHeader {
+    padding: 12px 16px;
+  }
+
+  .statChip {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .daysGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .dayCard {
+    min-height: auto;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .dayLabel {
+    min-width: 80px;
+  }
+
+  .dayFull {
+    display: block;
+  }
+
+  .dayShort {
+    display: none;
+  }
+
+  .timeInfo {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+/* ─── Animations ──────────────────────────────────────────── */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
