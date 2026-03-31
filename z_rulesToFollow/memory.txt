@@ -1,7 +1,7 @@
 ================================================================================
-                    SCHEDY - PROJECT HANDOFF STATE
+                    SCHEDY PROJECT HANDOFF - FULL STATE
                     Pampanga State University - Sto. Tomas Campus
-                    Export Date: Current Session
+                    Handoff Date: Current Session
 ================================================================================
 
 [ PROJECT OVERVIEW ]
@@ -52,11 +52,15 @@ Key Libraries:
   - @supabase/ssr
   - react-icons (FiPlus, FiFilter, FiX, FiSearch, etc.)
 
+Storage Buckets:
+  - teacher-avatars (public: ON, 2MB limit, jpg/png/webp)
+  - admin-avatars (public: ON, 2MB limit, jpg/png/webp)
+
 ================================================================================
 [ CURRENT STATE & LATEST CODE ]
 ================================================================================
 
-COMPLETED FEATURES:
+✅ COMPLETED FEATURES:
 --------------------------------------------------------------------------------
 [x] Dashboard (/dashboard)
     - ActiveTermBanner, StatsCard (7 stats)
@@ -74,350 +78,145 @@ COMPLETED FEATURES:
     - Toast notifications
     - Skeleton loading
 
+[x] Curriculum - Programs (/curriculum/programs)
+    - Read-only list (pre-populated: BSIT, BSBA, BEED, BSHM)
+    - ProgramList component
+    - No add/edit/delete (fixed programs)
+
+[x] Curriculum - Versions (/curriculum/versions)
+    - Full CRUD
+    - VersionList, VersionForm
+    - Program selector
+    - Effective year tracking
+    - Active/inactive toggle
+    - Realtime subscription
+
 [x] Curriculum - Subjects (/curriculum/subjects)
-    - Full CRUD (Add, Edit, Delete)
+    - Full CRUD
     - SubjectList, SubjectForm, SubjectTypeTag
     - Filter by: curriculum version, year level, semester
     - NSTP subject type supported
     - Subject color picker
-    - Prerequisite selector (fixed)
+    - Prerequisite selector (FIXED - uses allSubjectsUnfiltered)
     - Realtime subscription
     - Skeleton loading
 
+[x] Teachers - Teacher List (/teachers/list)
+    - Full CRUD (Add, Edit, Delete)
+    - TeacherCard component (beautiful card UI with:
+      * Red gradient banner on top
+      * Avatar overlapping banner
+      * Employment type + status badges
+      * Stats grid (days/week + max units)
+      * Split action buttons (Edit | Delete)
+    )
+    - TeacherList (responsive grid)
+    - TeacherForm with:
+      * Avatar upload to teacher-avatars bucket
+      * Employment type (full_time | part_time)
+      * Status (active | inactive)
+      * Max teaching days (1-6)
+      * Max load units
+    - Filter by status and employment type
+    - Stats bar (Total, Active, Full-time, Part-time)
+    - Realtime subscription
+    - Delete checks references (availability, assignments, schedules)
+    - RED theme throughout
+
+[x] Teachers - Availability (/teachers/availability)
+    - Full CRUD (Add, Edit, Delete)
+    - AvailabilityGrid component (grouped by teacher with:
+      * Teacher header card with avatar
+      * 6-column day grid (Mon-Sat)
+      * Color-coded days
+      * Saturday tagged with "NSTP"
+      * Duration calculation
+      * Edit/Delete buttons per day
+    )
+    - AvailabilityForm with:
+      * Teacher selector
+      * Day selector (Monday-Saturday)
+      * Start time + End time (7:00 AM - 5:30 PM, 30-min intervals)
+      * Time range validation
+      * Live preview of schedule
+    - Filter by teacher
+    - Stats bar (Total records, Teachers set, Full day slots, Not yet set)
+    - Realtime subscription
+    - Unique constraint: one record per teacher per day
+    - RED theme throughout
+
+[x] Teachers - Subject Assignments (/teachers/subject-assignments)
+    - Full CRUD (Add, Delete) - no edit (just delete and recreate)
+    - AssignmentList component (table view with:
+      * Teacher column (avatar + name + employment type)
+      * Subject column (color bar + code + title)
+      * Type badge (lecture, lec+lab, PE, etc.)
+      * Program badge (BSIT, BSBA, BEED, BSHM)
+      * Year/Semester
+      * Term info (with active tag)
+      * Delete button
+    )
+    - AssignmentForm with:
+      * Term selector (auto-selects active term)
+      * Teacher selector with live preview card
+      * Program selector
+      * Subject selector (loads subjects dynamically by program)
+      * Live subject preview with color dot
+    - Filter by: Term, Teacher, Program
+    - Stats bar (Total assignments, Teachers assigned, Unique subjects, Active term count)
+    - Realtime subscription
+    - Unique constraint: (term_id, teacher_id, subject_id, program_scope)
+    - RED theme throughout
+
 [x] NSTP Subject Type Support
-    - nstp enum added to Supabase:
-      ALTER TYPE subject_type ADD VALUE IF NOT EXISTS 'nstp';
-    - NSTP: Lec 0, Lab 0, Credit 3 (manual input)
-    - delivery_pattern = single_day (auto-set, locked)
-    - Always Saturday, time flexible (NOT fixed)
-    - saturday_blocked = true auto-set for Year 1 sections
+    - nstp enum added to Supabase subject_type
+    - utils/constants.js: NSTP_CONFIG added (no fixed time)
+    - SubjectForm.jsx: NSTP type, auto delivery pattern,
+      manual credit units, info boxes
+    - SubjectTypeTag.jsx: NSTP tag styling (slate gray)
+    - SectionForm.jsx: saturday_blocked auto-set for Year 1
 
-LATEST BUG FIXED THIS SESSION:
+[x] Storage Buckets Created:
+    - teacher-avatars (working, images uploading correctly)
+    - admin-avatars (created, not yet used)
+
+[x] AvatarUpload Component (/components/ui/AvatarUpload.jsx)
+    - File selection (jpg/png/webp, max 2MB)
+    - Image preview before upload
+    - Upload to Supabase Storage
+    - Success/error feedback
+    - Remove avatar option
+    - Beautiful UI with RED theme
+
+❌ KNOWN ISSUES (ALL RESOLVED):
 --------------------------------------------------------------------------------
-PROBLEM:
-  PE subject (e.g., PE 112 from 1st Sem) was not showing
-  in the prerequisite selector when adding PE 122 (2nd Sem).
+- ✅ FIXED: Prerequisite selector showing empty (used filtered subjects)
+  → Solution: Created allSubjectsUnfiltered state, passed to SubjectForm
+  
+- ✅ FIXED: TeacherForm dropdowns empty (Select component uses options prop)
+  → Solution: Changed from <option> children to options={[...]} array
+  
+- ✅ FIXED: Avatar upload failing (bucket didn't exist)
+  → Solution: Created teacher-avatars bucket in Supabase Storage
+  
+- ✅ FIXED: Count badge plain white (CSS variables not resolving)
+  → Solution: Used hardcoded red (#ef4444) instead of var(--primary-500)
+  
+- ✅ FIXED: Upload button plain white (CSS variables not resolving)
+  → Solution: Used hardcoded red (#ef4444) in AvatarUpload.module.css
 
-ROOT CAUSE:
-  SubjectForm received allSubjects={subjects} where
-  'subjects' was the FILTERED list (by year level/semester).
-  When filter was set to 2nd Semester, PE 112 (1st Sem)
-  was excluded from the list, so it didn't appear
-  in the prerequisite dropdown.
-
-FIX APPLIED:
-  Added a separate allSubjectsUnfiltered state in page.jsx
-  that always fetches ALL subjects with no filters.
-  This unfiltered list is passed to SubjectForm for
-  prerequisite selection.
-
-EXACT CODE FIXED - app/(admin)/curriculum/subjects/page.jsx:
+🚫 SKIPPED FEATURES (INTENTIONAL):
 --------------------------------------------------------------------------------
-KEY CHANGES IN page.jsx:
+- Teachers Hub Page (/teachers/page.jsx)
+  → Skipped to maintain consistency with Academic Terms and Curriculum
+  → Teachers is dropdown-only in sidebar (no landing page)
+  → Direct navigation to sub-pages only
 
-1. Added new state:
-   const [allSubjectsUnfiltered, setAllSubjectsUnfiltered] = useState([]);
-
-2. Added new fetch function:
-   const fetchAllSubjectsUnfiltered = useCallback(async () => {
-     const { data, error } = await subjectService.getAll({});
-     if (!error) setAllSubjectsUnfiltered(data || []);
-   }, []);
-
-3. Called on mount:
-   useEffect(() => {
-     fetchSubjects();
-     fetchVersions();
-     fetchAllSubjectsUnfiltered();
-   }, [fetchSubjects, fetchVersions, fetchAllSubjectsUnfiltered]);
-
-4. Called in realtime subscription:
-   .on('postgres_changes', ..., () => {
-     fetchSubjects();
-     fetchAllSubjectsUnfiltered();
-   })
-
-5. Called after create/update/delete mutations:
-   fetchAllSubjectsUnfiltered();
-
-6. Changed SubjectForm prop:
-   BEFORE: allSubjects={subjects}
-   AFTER:  allSubjects={allSubjectsUnfiltered}
-
-FULL UPDATED page.jsx:
+📋 NOTHING CURRENTLY BROKEN:
 --------------------------------------------------------------------------------
-'use client';
-
-import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/lib/supabaseClient';
-import PageHeader from '@/components/shared/PageHeader';
-import Button from '@/components/ui/Button';
-import SubjectList from './components/SubjectList';
-import SubjectForm from './components/SubjectForm';
-import ConfirmDialog from '@/components/shared/ConfirmDialog';
-import EmptyState from '@/components/ui/EmptyState';
-import { SkeletonTable } from '@/components/ui/Skeleton';
-import { ToastContainer } from '@/components/ui/Toast';
-import { subjectService } from './services/subjectService';
-import { versionService } from '../versions/services/versionService';
-import { FiPlus, FiFilter } from 'react-icons/fi';
-import styles from './page.module.css';
-
-export default function SubjectsPage() {
-  const [subjects, setSubjects] = useState([]);
-  const [allSubjectsUnfiltered, setAllSubjectsUnfiltered] = useState([]);
-  const [versions, setVersions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [selectedSubject, setSelectedSubject] = useState(null);
-  const [subjectToDelete, setSubjectToDelete] = useState(null);
-  const [formLoading, setFormLoading] = useState(false);
-  const [deleteLoading, setDeleteLoading] = useState(false);
-  const [toasts, setToasts] = useState([]);
-
-  const [filterVersion, setFilterVersion] = useState('');
-  const [filterYearLevel, setFilterYearLevel] = useState('');
-  const [filterSemester, setFilterSemester] = useState('');
-
-  const addToast = useCallback((toast) => {
-    const id = Date.now();
-    setToasts((prev) => [...prev, { ...toast, id }]);
-  }, []);
-
-  const removeToast = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  const fetchAllSubjectsUnfiltered = useCallback(async () => {
-    const { data, error } = await subjectService.getAll({});
-    if (!error) setAllSubjectsUnfiltered(data || []);
-  }, []);
-
-  const fetchSubjects = useCallback(async () => {
-    setLoading(true);
-    const filters = {};
-    if (filterVersion) filters.curriculum_version_id = filterVersion;
-    if (filterYearLevel) filters.year_level = filterYearLevel;
-    if (filterSemester) filters.semester = filterSemester;
-
-    const { data, error } = await subjectService.getAll(filters);
-    if (error) {
-      addToast({ type: 'error', message: 'Failed to load subjects' });
-      setSubjects([]);
-    } else {
-      setSubjects(data || []);
-    }
-    setLoading(false);
-  }, [filterVersion, filterYearLevel, filterSemester, addToast]);
-
-  const fetchVersions = useCallback(async () => {
-    const { data, error } = await versionService.getAll();
-    if (!error) setVersions(data || []);
-  }, []);
-
-  useEffect(() => {
-    fetchSubjects();
-    fetchVersions();
-    fetchAllSubjectsUnfiltered();
-  }, [fetchSubjects, fetchVersions, fetchAllSubjectsUnfiltered]);
-
-  useEffect(() => {
-    const channel = supabase
-      .channel('subjects_changes')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'subjects' },
-        () => {
-          fetchSubjects();
-          fetchAllSubjectsUnfiltered();
-        }
-      )
-      .subscribe();
-    return () => supabase.removeChannel(channel);
-  }, [fetchSubjects, fetchAllSubjectsUnfiltered]);
-
-  const handleAdd = () => {
-    setSelectedSubject(null);
-    setModalOpen(true);
-  };
-
-  const handleEdit = (subject) => {
-    setSelectedSubject(subject);
-    setModalOpen(true);
-  };
-
-  const handleDelete = (subject) => {
-    setSubjectToDelete(subject);
-  };
-
-  const confirmDelete = async () => {
-    if (!subjectToDelete) return;
-    setDeleteLoading(true);
-    const { error } = await subjectService.delete(subjectToDelete.id);
-    if (error) {
-      addToast({ type: 'error', message: error });
-    } else {
-      addToast({ type: 'success', message: 'Subject deleted successfully' });
-      fetchSubjects();
-      fetchAllSubjectsUnfiltered();
-    }
-    setDeleteLoading(false);
-    setSubjectToDelete(null);
-  };
-
-  const handleSubmit = async (formData) => {
-    setFormLoading(true);
-    let result;
-    if (selectedSubject) {
-      result = await subjectService.update(selectedSubject.id, formData);
-    } else {
-      result = await subjectService.create(formData);
-    }
-    if (result.error) {
-      addToast({ type: 'error', message: result.error });
-    } else {
-      addToast({
-        type: 'success',
-        message: selectedSubject
-          ? 'Subject updated successfully'
-          : 'Subject created successfully'
-      });
-      setModalOpen(false);
-      fetchSubjects();
-      fetchAllSubjectsUnfiltered();
-    }
-    setFormLoading(false);
-  };
-
-  const versionOptions = versions.map((v) => ({
-    value: v.id,
-    label: `${v.program?.code} - ${v.curriculum_name}`
-  }));
-
-  return (
-    <div className={styles.container}>
-      <PageHeader
-        title="Subjects"
-        description="Manage subjects under curriculum versions"
-        actions={
-          <Button onClick={handleAdd}>
-            <FiPlus /> Add Subject
-          </Button>
-        }
-      />
-
-      <div className={styles.filterBar}>
-        <div className={styles.filterIcon}>
-          <FiFilter size={15} />
-          <span>Filter:</span>
-        </div>
-        <select
-          className={styles.filterSelect}
-          value={filterVersion}
-          onChange={(e) => setFilterVersion(e.target.value)}
-        >
-          <option value="">All Curriculum Versions</option>
-          {versionOptions.map((v) => (
-            <option key={v.value} value={v.value}>{v.label}</option>
-          ))}
-        </select>
-        <select
-          className={styles.filterSelect}
-          value={filterYearLevel}
-          onChange={(e) => setFilterYearLevel(e.target.value)}
-        >
-          <option value="">All Year Levels</option>
-          <option value="1">1st Year</option>
-          <option value="2">2nd Year</option>
-          <option value="3">3rd Year</option>
-          <option value="4">4th Year</option>
-        </select>
-        <select
-          className={styles.filterSelect}
-          value={filterSemester}
-          onChange={(e) => setFilterSemester(e.target.value)}
-        >
-          <option value="">All Semesters</option>
-          <option value="1st">1st Semester</option>
-          <option value="2nd">2nd Semester</option>
-        </select>
-        {(filterVersion || filterYearLevel || filterSemester) && (
-          <button
-            className={styles.clearBtn}
-            onClick={() => {
-              setFilterVersion('');
-              setFilterYearLevel('');
-              setFilterSemester('');
-            }}
-          >
-            Clear Filters
-          </button>
-        )}
-        <div className={styles.countBadge}>
-          {subjects.length} subject{subjects.length !== 1 ? 's' : ''}
-        </div>
-      </div>
-
-      <div className={styles.content}>
-        {loading ? (
-          <SkeletonTable rows={6} />
-        ) : subjects.length === 0 ? (
-          <EmptyState
-            title="No Subjects Found"
-            description={
-              filterVersion || filterYearLevel || filterSemester
-                ? 'No subjects match your filters. Try adjusting them.'
-                : 'Add your first subject to get started.'
-            }
-            icon="📚"
-            action={
-              !filterVersion && !filterYearLevel && !filterSemester ? (
-                <Button onClick={handleAdd}>
-                  <FiPlus /> Add Subject
-                </Button>
-              ) : null
-            }
-          />
-        ) : (
-          <SubjectList
-            subjects={subjects}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-          />
-        )}
-      </div>
-
-      <SubjectForm
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onSubmit={handleSubmit}
-        subject={selectedSubject}
-        versions={versions}
-        allSubjects={allSubjectsUnfiltered}
-        loading={formLoading}
-      />
-
-      <ConfirmDialog
-        isOpen={!!subjectToDelete}
-        onClose={() => setSubjectToDelete(null)}
-        onConfirm={confirmDelete}
-        title="Delete Subject"
-        message={`Are you sure you want to delete "${subjectToDelete?.title}"?
-                  This cannot be undone.`}
-        confirmText="Delete"
-        loading={deleteLoading}
-      />
-
-      <ToastContainer toasts={toasts} onDismiss={removeToast} />
-    </div>
-  );
-}
-
-NOTHING CURRENTLY BROKEN:
---------------------------------------------------------------------------------
-  - All completed features working correctly
-  - Prerequisite bug now fixed
-  - No known errors pending
+All completed features are working correctly.
+No pending bugs or errors.
+Ready to continue with next feature.
 
 ================================================================================
 [ ARCHITECTURE & DESIGN CONSTRAINTS ]
@@ -428,32 +227,38 @@ FOLDER STRUCTURE:
 schedy/
 ┣ app/
 ┃ ┣ (admin)/
-┃ ┃ ┣ academic-terms/        ← DONE
+┃ ┃ ┣ academic-terms/        ← DONE ✅
 ┃ ┃ ┣ curriculum/
-┃ ┃ ┃ ┣ programs/            ← DONE
-┃ ┃ ┃ ┣ subjects/            ← DONE (prerequisite bug fixed)
-┃ ┃ ┃ ┗ versions/            ← DONE
-┃ ┃ ┣ dashboard/             ← DONE
+┃ ┃ ┃ ┣ programs/            ← DONE ✅
+┃ ┃ ┃ ┣ subjects/            ← DONE ✅
+┃ ┃ ┃ ┗ versions/            ← DONE ✅
+┃ ┃ ┣ dashboard/             ← DONE ✅
 ┃ ┃ ┣ profile/               ← PENDING
 ┃ ┃ ┣ reports/               ← PENDING
-┃ ┃ ┣ rooms-venues/          ← PENDING
+┃ ┃ ┃ ┣ section-schedules/
+┃ ┃ ┃ ┣ teacher-schedules/
+┃ ┃ ┃ ┣ room-venue-schedules/
+┃ ┃ ┃ ┗ print-export/
+┃ ┃ ┣ rooms-venues/          ← NEXT TO BUILD 🎯
 ┃ ┃ ┣ scheduling/            ← PENDING
+┃ ┃ ┃ ┣ setup/
+┃ ┃ ┃ ┣ generate/
+┃ ┃ ┃ ┣ manage/
+┃ ┃ ┃ ┗ conflicts/
 ┃ ┃ ┣ sections/              ← PENDING
-┃ ┃ ┣ teachers/              ← IN PROGRESS (about to start)
-┃ ┃ ┃ ┣ availability/
-┃ ┃ ┃ ┣ list/
-┃ ┃ ┃ ┣ subject-assignments/
-┃ ┃ ┃ ┣ page.jsx
-┃ ┃ ┃ ┗ page.module.css
+┃ ┃ ┣ teachers/              ← DONE ✅
+┃ ┃ ┃ ┣ list/                ← DONE ✅
+┃ ┃ ┃ ┣ availability/        ← DONE ✅
+┃ ┃ ┃ ┗ subject-assignments/ ← DONE ✅
 ┃ ┃ ┗ layout.jsx
-┃ ┣ (auth)/login/            ← DONE
+┃ ┣ (auth)/login/            ← DONE ✅
 ┃ ┗ api/
-┃   ┣ academic-terms/        ← DONE
-┃   ┣ auth/                  ← DONE
-┃   ┣ curriculum-versions/   ← DONE
-┃   ┣ programs/              ← DONE
-┃   ┣ subjects/              ← DONE
-┃   ┣ teachers/              ← TO BUILD
+┃   ┣ academic-terms/        ← DONE ✅
+┃   ┣ auth/                  ← DONE ✅
+┃   ┣ curriculum-versions/   ← DONE ✅
+┃   ┣ programs/              ← DONE ✅
+┃   ┣ subjects/              ← DONE ✅
+┃   ┣ teachers/              ← DONE ✅
 ┃   ┃ ┣ route.js
 ┃   ┃ ┣ [id]/route.js
 ┃   ┃ ┣ availability/
@@ -462,7 +267,9 @@ schedy/
 ┃   ┃ ┗ assignments/
 ┃   ┃   ┣ route.js
 ┃   ┃   ┗ [id]/route.js
-┃   ┗ venues/                ← TO BUILD
+┃   ┗ venues/                ← NEXT TO BUILD 🎯
+┃     ┣ route.js
+┃     ┗ [id]/route.js
 ┣ components/
 ┃ ┣ layout/
 ┃ ┃ ┣ AdminHeader.jsx
@@ -475,7 +282,7 @@ schedy/
 ┃ ┃ ┣ PageHeader.jsx         ← prop is "actions" NOT "action"
 ┃ ┃ └ StatusBadge.jsx
 ┃ ┗ ui/
-┃   ┣ AvatarUpload.jsx
+┃   ┣ AvatarUpload.jsx       ← DONE ✅
 ┃   ┣ Button.jsx
 ┃   ┣ Card.jsx
 ┃   ┣ Input.jsx
@@ -518,7 +325,7 @@ NEXT.JS 15+ CRITICAL RULE:
       const { id } = await params;
     }
 
-MANDATORY RULES:
+MANDATORY DEVELOPMENT RULES:
 --------------------------------------------------------------------------------
   [1]  Realtime subscriptions on ALL data hooks
   [2]  Skeleton loading on ALL pages and components
@@ -530,11 +337,12 @@ MANDATORY RULES:
   [8]  supabaseAdmin in API routes ONLY
   [9]  supabase client for browser and realtime ONLY
   [10] Services use fetch() to API routes only
-  [11] RED theme - CSS variables only, no hardcoded hex
+  [11] RED theme - hardcoded hex colors (#ef4444, #dc2626, #b91c1c)
+       DO NOT use var(--primary-500) - it doesn't resolve properly
   [12] Tailwind for layout, CSS Modules for custom styles
   [13] All animations from styles/animations.css only
 
-STYLING RULES:
+STYLING RULES (CRITICAL):
 --------------------------------------------------------------------------------
   Primary RED theme:
     #ef4444 -> main red
@@ -542,11 +350,53 @@ STYLING RULES:
     #b91c1c -> active
     #7f1d1d -> sidebar (dark red)
 
-  CSS Variables:
-    var(--bg-primary), var(--bg-secondary)
-    var(--text-primary), var(--text-secondary), var(--text-muted)
-    var(--border-light), var(--border-default)
-    var(--bg-sidebar)
+  DO NOT USE CSS VARIABLES for red colors:
+    ❌ var(--primary-500)   → doesn't work
+    ❌ var(--primary-600)   → doesn't work
+    ✅ #ef4444              → works perfectly
+    ✅ #dc2626              → works perfectly
+
+  USE CSS VARIABLES only for neutral colors:
+    ✅ var(--bg-primary)
+    ✅ var(--text-primary)
+    ✅ var(--border-light)
+
+UI COMPONENT PATTERNS (ESTABLISHED):
+--------------------------------------------------------------------------------
+1. TeacherCard Style (Cards with top banner):
+   - Red gradient banner on top (height: 72px)
+   - Avatar overlapping banner (margin-top: -40px)
+   - Info section centered
+   - Stats grid (2 columns)
+   - Split action buttons at bottom
+
+2. AvailabilityGrid Style (Day-based grid):
+   - Teacher header with avatar
+   - 6-column day grid (Mon-Sat)
+   - Color-coded per day
+   - Saturday special styling (NSTP tag)
+   - Edit/Delete buttons per cell
+
+3. AssignmentList Style (Table with previews):
+   - Subject color bar (4px wide, vertical)
+   - Avatar + name combo cells
+   - Color-coded badges (type, program)
+   - Active term tags
+   - Hover effects on rows
+
+4. Stats Bar Style (consistent across all pages):
+   - 4-column grid (responsive: 4 → 2 → 1)
+   - Icon + Value + Label
+   - Red top border accent (4px)
+   - Hover lift effect
+   - White background with shadow
+
+5. Filter Bar Style:
+   - Horizontal flex layout
+   - Filter icon + label
+   - Select dropdowns (min-width: 160px)
+   - Clear button when filters active
+   - Count badge on right (red gradient)
 
 NSTP BUSINESS RULES:
 --------------------------------------------------------------------------------
@@ -559,7 +409,7 @@ NSTP BUSINESS RULES:
   - saturday_blocked = true auto-set for Year 1 sections
   - Regular Year 1 subjects = Monday to Friday ONLY
 
-DATABASE KEY TABLES:
+DATABASE KEY TABLES (RELEVANT TO CURRENT WORK):
 --------------------------------------------------------------------------------
   teachers:
     id, name, employment_type (full_time|part_time),
@@ -571,178 +421,186 @@ DATABASE KEY TABLES:
     id, teacher_id, day (Monday-Saturday),
     start_time, end_time,
     created_at, updated_at
+    UNIQUE (teacher_id, day)
 
   teacher_subject_assignments:
     id, term_id, teacher_id, subject_id,
     program_scope (BSIT|BSBA|BEED|BSHM),
     created_at, updated_at
+    UNIQUE (term_id, teacher_id, subject_id, program_scope)
 
-  subjects:
-    id, curriculum_version_id, subject_code, title,
-    lec_units, lab_units, credit_units,
-    year_level (1-4), semester (1st|2nd),
-    subject_type (lecture_only|lecture_lab|pe|practicum|
-                  ojt|internship|field_study|nstp),
-    delivery_pattern (split_lec_lab|combined_lec_lab|
-                      flexible|single_day),
-    required_venue_type, required_venue_subtype,
-    duration_override_hours, color, text_color, notes
+  venues:
+    id, name (varchar 50, UNIQUE),
+    venue_type (Lecture|Lab|Open Area|Off Campus),
+    venue_subtype (General|Computer Lab|Kitchen|Function Hall|
+                   PE|Shared Activity|External),
+    status (active|inactive),
+    notes, created_at, updated_at
 
-  sections:
-    id, term_id, program_id, curriculum_version_id,
-    year_level, section_name, status,
-    saturday_blocked (auto true for year_level=1)
+  venues PRE-POPULATED DATA:
+    Regular Classrooms (Lecture/General):
+      RM 1, RM 2, RM 3, RM 4, RM 5, RM 6, RM 7, RM 8
+      RM 103, RM 104, RM 105
+      OLD CANTEEN, SCI LAB, LIBRARY
+
+    Computer Labs (Lab/Computer Lab):
+      CL 1, CL 2
+
+    BSHM Specialized (Lab):
+      KITCHEN      -> Lab/Kitchen
+      FUNCTION HALL -> Lab/Function Hall
+
+    Open Area:
+      PE AREA       -> Open Area/PE
+      CONFERENCE HALL -> Open Area/Shared Activity
+
+    Off Campus:
+      OFF CAMPUS    -> Off Campus/External
 
 ================================================================================
 [ UPCOMING ROADMAP ]
 ================================================================================
 
-IMMEDIATE NEXT - TEACHERS SECTION:
+🎯 IMMEDIATE NEXT: ROOMS & VENUES
 --------------------------------------------------------------------------------
-Build order:
+The next feature to build is the Rooms & Venues management module.
 
-PHASE 1 - Teacher List:
-  1.  app/api/teachers/route.js
-      GET: all teachers | POST: create teacher
-  2.  app/api/teachers/[id]/route.js
-      GET: one | PUT: update | DELETE: check refs first
-  3.  teachers/list/services/teacherService.js
-      getTeachers(), createTeacher(),
-      updateTeacher(), deleteTeacher()
-  4.  teachers/list/components/TeacherCard.jsx
-      - Avatar display (from storage bucket)
-      - Employment type badge (full_time|part_time)
-      - Status badge (active|inactive)
-      - Edit / Delete actions
-  5.  teachers/list/components/TeacherCard.module.css
-  6.  teachers/list/components/TeacherList.jsx
-      - Grid of TeacherCards
-      - Skeleton loading (6 cards default)
-      - Empty state
-  7.  teachers/list/components/TeacherList.module.css
-  8.  teachers/list/components/TeacherForm.jsx
-      - Name input
-      - Employment type select (full_time | part_time)
-      - Status select (active | inactive)
-      - Max teaching days (1-6, default 6)
-      - Max load units (default 24)
-      - Avatar upload (AvatarUpload component)
-  9.  teachers/list/components/TeacherForm.module.css
-  10. teachers/list/page.jsx
-      - PageHeader with Add Teacher button
-      - TeacherList component
-      - TeacherForm in Modal
-      - ConfirmDialog for delete
-      - ToastContainer
-      - Realtime subscription on teachers table
-  11. teachers/list/page.module.css
+BUILD ORDER:
 
-PHASE 2 - Availability:
-  12. app/api/teachers/availability/route.js
-      GET: all availability | POST: create
-  13. app/api/teachers/availability/[id]/route.js
-      PUT: update | DELETE: remove
-  14. teachers/availability/services/availabilityService.js
-  15. teachers/availability/components/AvailabilityGrid.jsx
-      - Table showing Mon-Sat
-      - Each row = one day
-      - Shows time range per day
-      - Edit/Delete per day
-  16. teachers/availability/components/AvailabilityGrid.module.css
-  17. teachers/availability/components/AvailabilityForm.jsx
-      - Teacher selector (dropdown)
-      - Day selector (Monday-Saturday)
-      - Start time input
-      - End time input
-      - Validation: end_time > start_time
-  18. teachers/availability/components/AvailabilityForm.module.css
-  19. teachers/availability/page.jsx
-      - Filter by teacher
-      - AvailabilityGrid
-      - AvailabilityForm in Modal
-      - Realtime subscription
-  20. teachers/availability/page.module.css
+1. API Routes (2 files):
+   - app/api/venues/route.js
+     * GET: fetch all venues with optional filters (status, venue_type)
+     * POST: create new venue
+   
+   - app/api/venues/[id]/route.js
+     * GET: fetch single venue
+     * PUT: update venue
+     * DELETE: check references (schedule_entries), then delete
 
-PHASE 3 - Subject Assignments:
-  21. app/api/teachers/assignments/route.js
-      GET: all assignments | POST: create
-  22. app/api/teachers/assignments/[id]/route.js
-      PUT: update | DELETE: remove
-  23. teachers/subject-assignments/services/assignmentService.js
-  24. teachers/subject-assignments/components/AssignmentList.jsx
-      - List of teacher-subject assignments
-      - Shows: teacher, subject, program scope, term
-      - Filter by term, teacher, program
-  25. teachers/subject-assignments/components/AssignmentList.module.css
-  26. teachers/subject-assignments/components/AssignmentForm.jsx
-      - Term selector (active term auto-selected)
-      - Teacher selector
-      - Subject selector (filtered by program)
-      - Program scope selector (BSIT|BSBA|BEED|BSHM)
-  27. teachers/subject-assignments/components/AssignmentForm.module.css
-  28. teachers/subject-assignments/page.jsx
-      - Realtime subscription
-      - Filter by term, teacher, program
-  29. teachers/subject-assignments/page.module.css
+2. Service Layer (1 file):
+   - app/(admin)/rooms-venues/services/venueService.js
+     * getVenues(filters)
+     * getVenue(id)
+     * createVenue(data)
+     * updateVenue(id, data)
+     * deleteVenue(id)
 
-PHASE 4 - Teachers Hub Page:
-  30. teachers/page.jsx
-      - Overview landing for Teachers section
-      - Quick stats: total teachers, active, part-time
-      - Quick links to List, Availability, Assignments
-  31. teachers/page.module.css
+3. Components (6 files):
+   - VenueCard.jsx + VenueCard.module.css
+     * Card-based UI (similar to TeacherCard style)
+     * Venue type icon (different icon per type)
+     * Venue subtype badge
+     * Status badge (active/inactive)
+     * Capacity info (if applicable)
+     * Edit/Delete buttons
 
-AFTER TEACHERS - REMAINING FEATURES:
+   - VenueList.jsx + VenueList.module.css
+     * Responsive grid of VenueCards
+     * Skeleton loading (6 cards)
+     * Empty state
+
+   - VenueForm.jsx + VenueForm.module.css
+     * Name input (required, max 50 chars)
+     * Venue type select (Lecture|Lab|Open Area|Off Campus)
+     * Venue subtype select (changes based on type)
+     * Status select (active|inactive)
+     * Notes textarea
+     * Validation: name required, type required
+
+   - VenueTypeTag.jsx + VenueTypeTag.module.css
+     * Color-coded badge for venue types:
+       * Lecture → Blue
+       * Lab → Purple
+       * Open Area → Green
+       * Off Campus → Orange
+
+4. Page (2 files):
+   - app/(admin)/rooms-venues/page.jsx
+     * PageHeader with "Add Venue" button
+     * Stats bar:
+       - Total Venues
+       - Active Venues
+       - By Type counts (Lecture, Lab, Open Area, Off Campus)
+     * Filter bar:
+       - Filter by status
+       - Filter by venue type
+       - Clear filters button
+       - Count badge
+     * VenueList component
+     * VenueForm in Modal
+     * ConfirmDialog for delete
+     * ToastContainer
+     * Realtime subscription on venues table
+   
+   - app/(admin)/rooms-venues/page.module.css
+     * Stats bar styling (4-column grid)
+     * Filter bar styling
+     * RED theme throughout
+
+KEY FEATURES FOR ROOMS & VENUES:
 --------------------------------------------------------------------------------
-  [ ] Rooms & Venues (rooms-venues/)
-      - Full CRUD
-      - Venue type + subtype management
-      - Status toggle (active|inactive)
+- Pre-populated data (21 venues already in database)
+- Edit existing venues
+- Add new custom venues
+- Delete only if not referenced in schedules
+- Filter by status and type
+- Realtime updates when venues change
+- Beautiful card-based UI
+- Type and subtype validation
+- Status toggle (active/inactive)
 
-  [ ] Sections (sections/)
-      - Full CRUD
-      - Filter by term, program, year level
-      - saturday_blocked auto-set for Year 1
-
-  [ ] Scheduling Engine (lib/scheduling/)
-      - engine.js (main generation logic)
-      - restrictions.js (Saturday/NSTP rules)
-      - conflictChecker.js
-      - venueMapper.js
-      - loadBalancer.js
-      - timeSlotUtils.js
-      - patternResolver.js
-
-  [ ] Scheduling UI
-      - Schedule Setup (setup/)
-      - Generate Schedule (generate/)
-      - Manage Schedules (manage/)
-      - Conflicts (conflicts/)
-
-  [ ] Reports
-      - Section Schedules
-      - Teacher Schedules
-      - Room & Venue Schedules
-      - Print / Export (PDF)
-
-  [ ] Profile Page
-
-KEY REMINDERS FOR NEXT AI:
+VENUE TYPE → SUBTYPE MAPPING:
 --------------------------------------------------------------------------------
-  1. Always ask user to paste existing file before editing
-  2. Never write code without seeing the current file first
-  3. Follow import patterns exactly as documented
-  4. Always use allSubjectsUnfiltered (not filtered subjects)
-     when passing to SubjectForm for prerequisites
-  5. NSTP: Lec=0, Lab=0, Credit=3 manual, Saturday only,
-     time flexible, delivery=single_day locked
-  6. saturday_blocked = true auto-set for year_level = '1'
-  7. params must be awaited in Next.js 15+ API routes
-  8. supabaseAdmin for API routes only
-  9. supabase client for browser/realtime only
-  10. PageHeader prop is "actions" not "action"
-  11. Toast has named exports only (no default export)
-  12. Check if file exists before building from scratch
+Lecture:
+  - General (default)
+
+Lab:
+  - Computer Lab (for CL 1, CL 2)
+  - Kitchen (for BSHM practicals)
+  - Function Hall (for BSHM practicals)
+
+Open Area:
+  - PE (for physical education)
+  - Shared Activity (multi-purpose)
+
+Off Campus:
+  - External (for OJT, practicum, field study)
+
+SPECIAL NOTES:
+--------------------------------------------------------------------------------
+- SCI LAB = Lecture type (NOT Lab type) - this is important!
+- OLD CANTEEN = active lecture venue
+- Venue names are UNIQUE (constraint in database)
+- When venue is deleted, check schedule_entries first
+- Venue subtype affects scheduling algorithm matching
+
+AFTER ROOMS & VENUES:
+--------------------------------------------------------------------------------
+Next features in order:
+1. Sections (sections/)
+2. Scheduling Engine (lib/scheduling/)
+3. Scheduling UI (scheduling/setup, generate, manage, conflicts)
+4. Reports (section, teacher, venue schedules, print/export)
+5. Profile Page
+
+CRITICAL REMINDERS FOR NEXT AI:
+--------------------------------------------------------------------------------
+1. Always ask user to paste existing file before editing
+2. Never write code without seeing the current file first
+3. Follow import patterns exactly as documented
+4. Use HARDCODED red colors (#ef4444, #dc2626, #b91c1c)
+   DO NOT use var(--primary-500) - it doesn't work
+5. params must be awaited in Next.js 15+ API routes
+6. supabaseAdmin for API routes only
+7. supabase client for browser/realtime only
+8. PageHeader prop is "actions" not "action"
+9. Toast has named exports only (no default export)
+10. Check if file exists before building from scratch
+11. Follow established UI patterns (TeacherCard, AvailabilityGrid, etc.)
+12. Always include realtime subscriptions
+13. Always include skeleton loading states
+14. Always use ConfirmDialog for delete actions
+15. Venue type and subtype must match database enums exactly
 
 ================================================================================
                       END OF PROJECT HANDOFF STATE

@@ -1,0 +1,244 @@
+.container {
+  background: white;
+  border-radius: 16px;
+  border: 1px solid #f3f4f6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  animation: fadeIn 0.3s ease;
+}
+
+/* ─── Table Wrapper ───────────────────────────────────────── */
+.tableWrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ─── Table ───────────────────────────────────────────────── */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 800px;
+}
+
+/* ─── Header ──────────────────────────────────────────────── */
+.headerRow {
+  background: linear-gradient(135deg, #fef2f2, #fff5f5);
+  border-bottom: 2px solid #fee2e2;
+}
+
+.th {
+  padding: 14px 16px;
+  text-align: left;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #dc2626;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+}
+
+/* ─── Rows ────────────────────────────────────────────────── */
+.row {
+  transition: background 0.15s ease;
+  border-bottom: 1px solid #f9fafb;
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.rowEven {
+  background: white;
+}
+
+.rowOdd {
+  background: #fafafa;
+}
+
+.row:hover {
+  background: #fef2f2;
+}
+
+.td {
+  padding: 14px 16px;
+  vertical-align: middle;
+}
+
+/* ─── Teacher Cell ────────────────────────────────────────── */
+.teacherCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 160px;
+}
+
+.teacherAvatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fecaca;
+  flex-shrink: 0;
+}
+
+.teacherAvatarPlaceholder {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fee2e2, #fecaca);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ef4444;
+  flex-shrink: 0;
+}
+
+.teacherInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.teacherName {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.teacherType {
+  font-size: 0.6875rem;
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+/* ─── Subject Cell ────────────────────────────────────────── */
+.subjectCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+}
+
+.subjectColorBar {
+  width: 4px;
+  height: 40px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.subjectInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.subjectCode {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.subjectTitle {
+  font-size: 0.75rem;
+  color: #6b7280;
+  font-weight: 400;
+  max-width: 200px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ─── Badges ──────────────────────────────────────────────── */
+.typeBadge,
+.programBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+}
+
+/* ─── Year/Sem Cell ───────────────────────────────────────── */
+.yearSemCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.yearLabel {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.semLabel {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+/* ─── Term Cell ───────────────────────────────────────────── */
+.termCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.termYear {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.termSem {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+.activeTag {
+  display: inline-block;
+  padding: 2px 6px;
+  background: #dcfce7;
+  color: #15803d;
+  border-radius: 4px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  width: fit-content;
+}
+
+/* ─── Delete Button ───────────────────────────────────────── */
+.deleteBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #ef4444;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.deleteBtn:hover {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #ef4444;
+  transform: scale(1.05);
+}
+
+/* ─── Animations ──────────────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
