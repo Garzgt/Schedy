@@ -46,6 +46,7 @@ export const SUBJECT_TYPES = [
   { value: 'ojt',          label: 'OJT' },
   { value: 'internship',   label: 'Internship' },
   { value: 'field_study',  label: 'Field Study' },
+  { value: 'nstp',         label: 'NSTP' }, // ← ADDED
 ];
 
 export const DELIVERY_PATTERNS = [
@@ -89,3 +90,9 @@ export const SCHEDULE_ENTRY_STATUSES = [
 export const SCHEDULE_START = '07:00';
 export const SCHEDULE_END   = '17:30';
 export const SLOT_INTERVAL  = 30; // minutes
+
+// ← ADDED: NSTP Configuration
+export const NSTP_CONFIG = {
+  DAY: 'Saturday',
+  APPLIES_TO_YEAR_LEVEL: '1',
+};

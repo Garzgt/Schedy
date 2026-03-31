@@ -8,6 +8,7 @@ const TYPE_CONFIG = {
   ojt: { label: 'OJT', color: '#f97316', bg: '#fff7ed' },
   internship: { label: 'Internship', color: '#ec4899', bg: '#fdf2f8' },
   field_study: { label: 'Field Study', color: '#06b6d4', bg: '#ecfeff' },
+  nstp: { label: 'NSTP', color: '#64748b', bg: '#f1f5f9' }, // ← ADDED
 };
 
 export default function SubjectTypeTag({ type }) {

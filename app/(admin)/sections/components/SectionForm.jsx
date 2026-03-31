@@ -33,7 +33,8 @@ const DEFAULT_FORM = {
   curriculum_version_id: '',
   year_level: '',
   section_name: '',
-  status: 'active'
+  status: 'active',
+  saturday_blocked: false // ← ADDED
 };
 
 export default function SectionForm({
@@ -62,13 +63,29 @@ export default function SectionForm({
         curriculum_version_id: section.curriculum_version?.id || '',
         year_level: section.year_level || '',
         section_name: section.section_name || '',
-        status: section.status || 'active'
+        status: section.status || 'active',
+        saturday_blocked: section.saturday_blocked || false // ← ADDED
       });
     } else {
       setFormData(DEFAULT_FORM);
     }
     setErrors({});
   }, [section, isOpen]);
+
+  // ← ADDED: Auto-set saturday_blocked to true for Year 1 sections
+  useEffect(() => {
+    if (formData.year_level === '1') {
+      setFormData((prev) => ({
+        ...prev,
+        saturday_blocked: true,
+      }));
+    } else {
+      setFormData((prev) => ({
+        ...prev,
+        saturday_blocked: false,
+      }));
+    }
+  }, [formData.year_level]);
 
   const validateForm = () => {
     const newErrors = {};

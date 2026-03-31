@@ -143,6 +143,21 @@
   background: white;
 }
 
+.infoBox {
+  background: #e3f2fd;
+  border-left: 4px solid #1976d2;
+  padding: 12px 16px;
+  border-radius: 4px;
+  margin-top: 8px;
+}
+
+.infoText {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #1565c0;
+  line-height: 1.5;
+}
+
 .textarea:focus {
   border-color: var(--primary-500, #ef4444);
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);

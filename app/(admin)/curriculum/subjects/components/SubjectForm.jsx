@@ -18,6 +18,7 @@ const SUBJECT_TYPES = [
   { value: 'ojt', label: 'OJT' },
   { value: 'internship', label: 'Internship' },
   { value: 'field_study', label: 'Field Study' },
+  { value: 'nstp', label: 'NSTP' }, // ← ADDED
 ];
 
 const DELIVERY_PATTERNS = [
@@ -119,12 +120,27 @@ export default function SubjectForm({
     setErrors({});
   }, [subject, isOpen]);
 
-  // Auto-compute credit units
+  // Auto-compute credit units (except for NSTP)
   useEffect(() => {
+    // Skip auto-compute for NSTP (allows manual 3 credits with 0 lec + 0 lab)
+    if (formData.subject_type === 'nstp') {
+      return;
+    }
+
     const lec = parseFloat(formData.lec_units) || 0;
     const lab = parseFloat(formData.lab_units) || 0;
     setFormData((prev) => ({ ...prev, credit_units: lec + lab }));
-  }, [formData.lec_units, formData.lab_units]);
+  }, [formData.lec_units, formData.lab_units, formData.subject_type]);
+
+  // ← ADDED: Auto-set delivery_pattern to single_day when NSTP is selected
+  useEffect(() => {
+    if (formData.subject_type === 'nstp') {
+      setFormData((prev) => ({
+        ...prev,
+        delivery_pattern: 'single_day',
+      }));
+    }
+  }, [formData.subject_type]);
 
   const validateForm = () => {
     const newErrors = {};
@@ -309,12 +325,37 @@ export default function SubjectForm({
 
             <div className={styles.creditUnitsDisplay}>
               <label className={styles.creditLabel}>Credit Units</label>
-              <div className={styles.creditValue}>
-                {formData.credit_units}
-              </div>
-              <p className={styles.creditHint}>Auto-computed</p>
+              {formData.subject_type === 'nstp' ? (
+                // Manual input for NSTP
+                <Input
+                  name="credit_units"
+                  type="number"
+                  value={formData.credit_units}
+                  onChange={handleChange}
+                  min="0"
+                  step="0.5"
+                  placeholder="3"
+                />
+              ) : (
+                // Auto-computed for other types
+                <>
+                  <div className={styles.creditValue}>
+                    {formData.credit_units}
+                  </div>
+                  <p className={styles.creditHint}>Auto-computed</p>
+                </>
+              )}
             </div>
           </div>
+
+          {/* NSTP Helper Text */}
+          {formData.subject_type === 'nstp' && (
+            <div className={styles.infoBox}>
+              <p className={styles.infoText}>
+                ℹ️ NSTP has 0 lecture units and 0 lab units, but earns 3 credit units. Enter credit units manually.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Section: Schedule Info */}
@@ -342,8 +383,18 @@ export default function SubjectForm({
               placeholder="Select Pattern"
               options={DELIVERY_PATTERNS}
               required
+              disabled={formData.subject_type === 'nstp'} // ← ADDED: Disable if NSTP
             />
           </div>
+
+          {/* ← ADDED: Show helper text for NSTP */}
+          {formData.subject_type === 'nstp' && (
+            <div className={styles.infoBox}>
+              <p className={styles.infoText}>
+                ℹ️ NSTP is automatically scheduled on Saturday for Year 1 sections. Time will be assigned during schedule generation. Delivery pattern is set to "Single Day".
+              </p>
+            </div>
+          )}
 
           <div className={styles.grid2}>
             <Select

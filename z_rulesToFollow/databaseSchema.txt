@@ -40,7 +40,9 @@ create type subject_type as enum (
   'ojt',
   'internship',
   'field_study'
+  'nstp'
 );
+
 
 create type delivery_pattern as enum (
   'split_lec_lab',

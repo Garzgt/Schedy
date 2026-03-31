@@ -1,1429 +1,566 @@
-[ SYSTEM_INITIALIZATION_START ]
+================================================================================
+                    SCHEDY PROJECT MEMORY - ACTIVE CONTEXT
+                    Pampanga State University - Sto. Tomas Campus
+                    Last Updated: Current Session
+================================================================================
 
-Please adopt the following project memory as active context for all future responses in this chat/session. Treat this as the current source of truth unless I explicitly correct or update something.
+1. PRIMARY GOAL
+--------------------------------------------------------------------------------
+- Building SCHEDY / GRADUS for PSU Sto. Tomas Campus
+- Focus: Class scheduling module based on real PSU Sto. Tomas schedules
+- Admin-only system for now
+- Schedule output must follow real campus template style
 
-[ CONTEXT_DATA ]
-
-1. PRIMARY_GOAL:
-We are building SCHEDY / GRADUS for Pampanga State University - Sto. Tomas Campus.
-Current main focus is the class scheduling module based on real PSU Sto. Tomas Campus schedules.
-The system is admin-only for now.
-The schedule output should follow the real campus template style as closely as possible.
-
-2. ESTABLISHED_FACTS:
+================================================================================
+2. ESTABLISHED FACTS
+================================================================================
 
 A. SYSTEM ROLE / ACCESS
-- Current system role is only:
-  - Admin
-- Admin handles:
-  - academic terms
-  - curriculum
-  - sections
-  - teachers
-  - rooms & venues
-  - scheduling
-  - reports
-- No separate student, teacher, or chair portal for now.
+--------------------------------------------------------------------------------
+- Single role: Admin
+- Admin manages:
+  * Academic Terms
+  * Curriculum
+  * Sections
+  * Teachers
+  * Rooms & Venues
+  * Scheduling
+  * Reports
+- No student, teacher, or chair portal for now
 
 B. CAMPUS AND PROGRAM SCOPE
-- Scope is only Pampanga State University - Sto. Tomas Campus.
-- Official campus programs are fixed:
-  - BSIT
-  - BSBA
-  - BEED
-  - BSHM
-- Admin should select from predefined programs, not freely create program names.
+--------------------------------------------------------------------------------
+- Scope: PSU Sto. Tomas Campus ONLY
+- Fixed programs (no free creation):
+  * BSIT
+  * BSBA
+  * BEED
+  * BSHM
 
-C. CURRICULUM MANAGEMENT DECISIONS
-- Manage Curriculum process:
+C. CURRICULUM MANAGEMENT
+--------------------------------------------------------------------------------
+Process:
   1. Select fixed campus program
   2. Add curriculum version
   3. Add subjects under that curriculum
   4. Assign year level and semester
   5. Save prerequisites
-- BSIT curriculum structure reviewed:
-  - 1st Year to 4th Year
-  - 4th Year 1st Semester has regular classroom subjects
-  - 4th Year 2nd Semester includes OJT / Practicum
-- OJT / Practicum must be stored as special course type and handled differently from regular classroom scheduling.
-- BSHM schedule samples are now available and give stronger confirmed scheduling patterns.
-- BEED sample schedules and subject images are now available and give partial but useful confirmed BEED structure and scheduling behavior.
-- Full official curriculum copies may still be useful later, but scheduling behavior is already much clearer from actual samples.
 
-D. SECTION FACTS FROM REAL SCHEDULES
+Notes:
+  - BSIT: 1st Year to 4th Year
+    * 4th Year 1st Sem: regular classroom subjects
+    * 4th Year 2nd Sem: OJT / Practicum
+  - OJT / Practicum: special course type, different scheduling
+  - BSHM: strong confirmed scheduling patterns from real samples
+  - BEED: partially confirmed from schedule samples and subject images
 
+D. SECTIONS
+--------------------------------------------------------------------------------
 BSBA Sections:
-- BSBA 1-A
-- BSBA 1-B
-- BSBA 2-A
-- BSBA 2-B
-- BSBA 2-C
-- BSBA 3-A
-- BSBA 3-B
-- BSBA 3-C
-- BSBA 3-D
-- BSBA 4-A
-- BSBA 4-B
-- BSBA 4-C
-- BSBA 4-D
+  BSBA 1-A, BSBA 1-B
+  BSBA 2-A, BSBA 2-B, BSBA 2-C
+  BSBA 3-A, BSBA 3-B, BSBA 3-C, BSBA 3-D
+  BSBA 4-A, BSBA 4-B, BSBA 4-C, BSBA 4-D
 
 BSIT Sections:
-- BSIT 1-A
-- BSIT 1-B
-- BSIT 2-A
-- BSIT 2-B
-- BSIT 3-A
-- BSIT 3-B
-- BSIT 3-C
-- BSIT 4-A
-- BSIT 4-B
-- BSIT 4-C
+  BSIT 1-A, BSIT 1-B
+  BSIT 2-A, BSIT 2-B
+  BSIT 3-A, BSIT 3-B, BSIT 3-C
+  BSIT 4-A, BSIT 4-B, BSIT 4-C
 
 BSHM Sections:
-- BSHM 1-A
-- BSHM 1-B
-- BSHM 1-C
-- BSHM 2-A
-- BSHM 2-B
-- BSHM 2-C
-- BSHM 2-D
-- BSHM 3-A
-- BSHM 3-B
-- BSHM 3-C
-- BSHM 4-A
-- BSHM 4-B
-- BSHM 4-C
+  BSHM 1-A, BSHM 1-B, BSHM 1-C
+  BSHM 2-A, BSHM 2-B, BSHM 2-C, BSHM 2-D
+  BSHM 3-A, BSHM 3-B, BSHM 3-C
+  BSHM 4-A, BSHM 4-B, BSHM 4-C
 
-BEED Sections confirmed from sample:
-- BEED 1-A
-- BEED 2-A
-- BEED 3-A
-- BEED 4-A
+BEED Sections:
+  BEED 1-A
+  BEED 2-A
+  BEED 3-A
+  BEED 4-A
 
-- Sections are term-based.
-- Admin should select academic year and semester before adding sections.
-- Sections tell the system which student groups need classes for that term.
-- Important campus rule:
-  - 1st year sections across departments have NSTP on Saturday
-  - regular class generation for 1st year sections should only use Monday to Friday
-  - Saturday should be treated as reserved/blocked for 1st year regular classes
-  - NSTP itself does not need to be generated as a normal schedule block inside the regular class schedule grid
+Rules:
+  - Sections are term-based
+  - Admin selects academic year and semester before adding sections
+  - NSTP RULE (UPDATED):
+    * NSTP 1 (1st Sem) and NSTP 2 (2nd Sem) are inputted as subjects
+    * Subject Type: nstp
+    * Lec Units: 0, Lab Units: 0, Credit Units: 3 (manual input)
+    * Delivery Pattern: single_day (auto-set, cannot change)
+    * NSTP is always scheduled on Saturday for Year 1 sections
+    * Time is NOT fixed - assigned during schedule generation
+    * All OTHER regular subjects for Year 1 = Monday to Friday only
+    * saturday_blocked = true auto-set for all Year 1 sections
+    * NSTP enum added to subject_type in Supabase
 
-E. TEACHER RULES AND FACTS
-- Campus has both full-time and part-time teachers.
-- Teacher employment types:
+E. TEACHER RULES
+--------------------------------------------------------------------------------
+Employment Types:
   - Full-time
   - Part-time
-- Possible scheduling days:
-  - Monday to Saturday
-- Campus teaching hours discussed:
-  - 7:00 AM to 5:30 PM
-- Updated rule:
-  - Full-time teachers may teach up to 6 days per week
-  - not all full-time teachers must teach 6 days
-  - actual result may be 3, 4, 5, or 6 days depending on available classes and number of teachers
-- Part-time teachers:
-  - admin manually inputs actual available days
-  - admin manually inputs actual available time
-  - admin may set maximum teaching days and/or load
-- Every teacher must have assigned subjects they can teach.
-- Actual subject assignments used in schedule generation should be term-based / semester-based.
-- During scheduling, system must check:
-  - teacher is assigned/qualified for the subject in the current term
-  - teacher is free at that day and time
-  - teacher is not double-booked
-  - teacher does not exceed allowed teaching days
-  - assignment is within allowed time
-- Teacher loads are usually balanced depending on available classes and number of teachers.
-- System should support practical load balancing by preferring, among valid teachers for a subject, the one with lighter current load first.
 
-Examples of actual teacher names from real schedules:
-- A. HERRERA
-- J. SIRON
-- ENGR. H.A. PASION
-- DR. J.G. RIVERA
-- J.D. CUNANAN
-- M.M. JUGUILON
-- A.A. ZAPANTA IV
-- F.C. SITCHON
-- J.P. QUIAMBAO
-- C.S. MICLAT
-- A.M. SALAS
-- V.M. MANIAGO
-- ATTY. K.M. DE JESUS
-- ATTY. M.G. LAUS
-- R.G. TALAVERA
-- R.T. PAMINTUAN
-- G.V. DELA CRUZ
-- M.M. FABON
-- E. BASILIO
-- R.O. SESE
-- R.H. DELOS SANTOS
-- A.B. GIGANTE
-- M.L. BACANI
-- A.R. ISIDRO
-- J.S. AGUILAR
-- G.L. LACSA
-- A.G. MENDOZA
-- E. AWAT
-- A.C. COSIO
-- MR. GONZALES
-- J.S. VALDEZ
-- and others from uploaded schedules
+Scheduling Days: Monday to Saturday
+Teaching Hours:  7:00 AM to 5:30 PM
 
-F. ROOM / VENUE FACTS
-Actual schedulable places seen in real schedules include:
-- regular classrooms:
-  - RM 1, RM 2, RM 3, RM 4, RM 5, RM 6, RM 7, RM 8, RM 103, RM 104, RM 105
-- computer labs:
-  - CL 1, CL 2
-- SCI LAB
-- PE AREA
-- LIBRARY
-- CONFERENCE HALL
-- OLD CANTEEN
-- OFF CAMPUS
-- BSHM specialized venues:
-  - KITCHEN
-  - FUNCTION HALL
+Full-time teachers:
+  - May teach up to 6 days per week
+  - Actual days depend on available classes and number of teachers
+  - Result may be 3, 4, 5, or 6 days
 
-Important clarifications:
-- PE AREA is a real schedulable place inside campus for PE activities
-- OFF CAMPUS is a valid schedulable location for OJT / Practicum
-- OLD CANTEEN is actively used as lecture venue
-- CONFERENCE HALL is used in real schedules and may host PE or shared activity classes
-- Scheduler must not rely only on venue name
-- Scheduler must use official venue type
-- SCI LAB in this campus should be treated like Lecture, not Lab
-- BEED currently has no confirmed specialized lab scheduling pattern
-- Lecture-type rooms may be shared across departments if available
-- Lab-type rooms are not automatically interchangeable across departments
-- BSIT lab subjects can use Computer Lab venues such as CL 1 or CL 2
-- BSHM lab subjects may require subject-specific venues such as KITCHEN or FUNCTION HALL depending on the subject
+Part-time teachers:
+  - Admin manually inputs available days and time
+  - Admin sets max teaching days and/or load
 
-Recommended UI label:
-- Rooms & Venues
+Rules during scheduling:
+  - Teacher must be assigned/qualified for subject in current term
+  - Teacher must be free at that day and time
+  - Teacher must not be double-booked
+  - Teacher must not exceed allowed teaching days
+  - Assignment must be within allowed time
+  - Load balancing: prefer teacher with lighter load first
 
-Recommended technical/database naming:
-- venues
-- venue_type
-- venue_subtype
+Teacher Names (from real schedules):
+  A. HERRERA, J. SIRON, ENGR. H.A. PASION, DR. J.G. RIVERA,
+  J.D. CUNANAN, M.M. JUGUILON, A.A. ZAPANTA IV, F.C. SITCHON,
+  J.P. QUIAMBAO, C.S. MICLAT, A.M. SALAS, V.M. MANIAGO,
+  ATTY. K.M. DE JESUS, ATTY. M.G. LAUS, R.G. TALAVERA,
+  R.T. PAMINTUAN, G.V. DELA CRUZ, M.M. FABON, E. BASILIO,
+  R.O. SESE, R.H. DELOS SANTOS, A.B. GIGANTE, M.L. BACANI,
+  A.R. ISIDRO, J.S. AGUILAR, G.L. LACSA, A.G. MENDOZA,
+  E. AWAT, A.C. COSIO, MR. GONZALES, J.S. VALDEZ, and others
 
-Practical venue type set:
-- Lecture
-- Lab
-- Open Area
-- Off Campus
+F. ROOMS / VENUES
+--------------------------------------------------------------------------------
+Regular Classrooms (Lecture / General):
+  RM 1, RM 2, RM 3, RM 4, RM 5, RM 6, RM 7, RM 8
+  RM 103, RM 104, RM 105
+  OLD CANTEEN, SCI LAB, LIBRARY
 
-Examples:
-- RM 103 -> Lecture / General
-- CL 1 -> Lab / Computer Lab
-- CL 2 -> Lab / Computer Lab
-- SCI LAB -> Lecture / General
-- OLD CANTEEN -> Lecture / General
-- PE AREA -> Open Area / PE
-- CONFERENCE HALL -> Open Area / Shared Activity
-- OFF CAMPUS -> Off Campus / External
-- KITCHEN -> Lab / Kitchen
-- FUNCTION HALL -> Lab / Function Hall
+Computer Labs (Lab / Computer Lab):
+  CL 1, CL 2
+
+BSHM Specialized (Lab):
+  KITCHEN      -> Lab / Kitchen
+  FUNCTION HALL -> Lab / Function Hall
+
+Open Area:
+  PE AREA       -> Open Area / PE
+  CONFERENCE HALL -> Open Area / Shared Activity
+
+Off Campus:
+  OFF CAMPUS    -> Off Campus / External
+
+Important Rules:
+  - SCI LAB = Lecture type (NOT Lab type)
+  - OLD CANTEEN = active lecture venue
+  - Lecture rooms may be shared across departments
+  - Lab rooms are NOT automatically interchangeable
+  - BSIT lab subjects use: CL 1 or CL 2
+  - BSHM lab subjects use: KITCHEN or FUNCTION HALL
+  - Scheduler uses venue_type + venue_subtype for matching
+
+Venue Type Set:
+  Lecture | Lab | Open Area | Off Campus
+
+Venue Subtype Set:
+  General | Computer Lab | Kitchen | Function Hall |
+  PE | Shared Activity | External
 
 G. SUBJECT UNIT AND MEETING PATTERN RULES
+--------------------------------------------------------------------------------
+2(1) Subjects (2 lec + 1 lab):
+  - Scheduling behavior depends on subject and program
+  - NOT uniform across all programs
 
-1. If subject is 2(1):
-- means 2 lecture units and 1 lab unit
-- but actual scheduling behavior depends on subject and program
-- do not assume all 2(1) subjects follow one single pattern
+BSIT 2(1) Pattern:
+  - Split lecture and lab (split_lec_lab)
+  - 2 hours lecture + 3 hours lab (separate days)
+  - Total: 5 hours per week
+  Examples: CC 123(C), CSS 123, CPC 223(A), CPC 223(B),
+            IT 223, HCI 323, MS 323, SIA 323, ITELEC 4
 
-2. BSIT 2(1) actual scheduling practice:
-- usually split lecture and lab
-- 2 hours lecture
-- 3 hours lab
-- lecture and lab are usually scheduled separately
-- total weekly contact time usually 5 hours
+BSHM 2(1) Pattern (NOT uniform):
+  Combined (combined_lec_lab):
+    - One continuous 5-hour block, one day only
+    Examples: HPKITCHEN, HEBREPAS, HEBARBEV,
+              HEHOUSEKEEPING, HEWEST
 
-Examples:
-- CC 123(C)
-- CSS 123
-- CPC 223(A)
-- CPC 223(B)
-- IT 223
-- HCI 323
-- MS 323
-- SIA 323
-- ITELEC 4
+  Split (split_lec_lab):
+    - Lecture and lab are separate entries
+    Example: HPRESEARCH
 
-3. BSHM 2(1) actual scheduling practice:
-- some subjects use combined lecture-lab delivery
-- some subjects use split lecture and lab delivery
-- therefore BSHM 2(1) is not uniform
+3-Unit Lecture Only:
+  - 3 hours per week
+  - Two valid patterns:
+    * 3 hours in one day (single_day)
+    * 1.5 hours in two separate days (flexible)
 
-4. Confirmed BSHM combined 2(1) examples:
-- HPKITCHEN
-- HEBREPAS
-- HEBARBEV
-- HEHOUSEKEEPING
-- HEWEST
+2-Unit PE / PATHFit:
+  - 2 hours per week
+  - Once per week, one day only (single_day)
 
-Confirmed combined pattern:
-- delivery_pattern = combined_lec_lab
-- one continuous block
-- one day only
-- actual campus rule confirmed by user:
-  - 5 hours
+NSTP (UPDATED):
+  - Subject Type: nstp
+  - Lec Units: 0, Lab Units: 0, Credit Units: 3 (manual)
+  - Delivery Pattern: single_day (auto-set)
+  - Always on Saturday for Year 1 sections
+  - Time is flexible (not fixed)
+  - NSTP 1 = 1st Semester, NSTP 2 = 2nd Semester
 
-5. Confirmed BSHM split 2(1) example:
-- HPRESEARCH
+OJT / Practicum / Internship / Field Study:
+  - Special handling (not normal classroom scheduling)
+  - Often OFF CAMPUS or special placement
+  - May use visible blocks for display
+  - No normal lecture/lab room assignment rules
 
-Confirmed split pattern:
-- delivery_pattern = split_lec_lab
-- lecture and lab are separate schedule entries
+BSHM Practicum (HPRAC):
+  - 9 units, off-campus
+  - Multiple visible blocks across selected days
 
-6. If subject is 3 units lecture only:
-- total lecture time is 3 hours per week
-- PSU Sto. Tomas Campus allows two valid patterns:
-  - 3 hours in one day per week
-  OR
-  - 1.5 hours in two separate days per week
+BEED Final-Year Special Subjects:
+  - FS 413A, FS 413B, EDUC 426 Teaching Internship
+  - Treated like practicum/field study/internship
+  - NOT ordinary lecture-only scheduling
 
-7. If subject is 2 units only, especially PE / PATHFit:
-- usually scheduled as 2 hours
-- once per week
-- one day only
+H. SUBJECT TYPES SUPPORTED
+--------------------------------------------------------------------------------
+  lecture_only | lecture_lab | pe | practicum |
+  ojt | internship | field_study | nstp (ADDED)
 
-8. OJT / Practicum / Internship / Field Study:
-- special handling
-- not treated like normal classroom scheduling
-- often shown as OFF CAMPUS or special placement
-- may use one or more visible blocks in schedule for display
-- should not follow normal lecture/lab room assignment rules
-
-9. Confirmed BSHM practicum subject:
-- HPRAC
-- Practicum in the Hospitality Industry
-- 9 units
-- Off-campus handling
-- shown in multiple visible blocks across selected days in the official schedule template
-
-10. BEED final-year special subjects observed:
-- FS 413A
-- FS 413B
-- EDUC 426 Teaching Internship
-- these should be treated as special handling subjects, similar to practicum / field study / internship style, not ordinary lecture-only scheduling
-
-H. SUBJECT TYPES TO SUPPORT
-Suggested subject_type values:
-- lecture_only
-- lecture_lab
-- pe
-- practicum
-- ojt
-- internship
-- field_study
-
-Practical simplification if needed:
-- field study and internship may be handled under practicum-like logic if the system wants fewer types
-
-I. DELIVERY PATTERN SUPPORT
-Suggested delivery_pattern values:
-- split_lec_lab
-- combined_lec_lab
-- flexible
-- single_day
-
-Examples:
-- BSIT lecture_lab subjects commonly use split_lec_lab
-- 3-unit lecture-only subjects may use flexible
-- PE subjects commonly use single_day
-- BSHM combined subjects like HEBREPAS use combined_lec_lab
-- BSHM split subjects like HPRESEARCH use split_lec_lab
+I. DELIVERY PATTERNS SUPPORTED
+--------------------------------------------------------------------------------
+  split_lec_lab    -> BSIT lecture_lab subjects
+  combined_lec_lab -> BSHM combined subjects (5-hour block)
+  flexible         -> 3-unit lecture (1 or 2 days)
+  single_day       -> PE, NSTP, practicum, combined
 
 J. SUBJECT COLORS
-- Each subject should have its own color like the real campus template
-- Subject color must be flexible and editable by admin anytime
-- Color should be reused in:
-  - Section Schedule
-  - Teacher Schedule
-  - Room & Venue Schedule
-- Recommended subject fields:
-  - color
-  - optional text_color
+--------------------------------------------------------------------------------
+  - Each subject has its own color (like real campus template)
+  - Admin can edit colors anytime
+  - Colors reused in: Section, Teacher, Room & Venue schedules
+  - Fields: color (hex), text_color (hex)
 
-K. SUBJECT-TO-TEACHER MAPPING INSIGHT
-Real schedules provide strong reference for teachable subjects.
+K. SUBJECT-TO-TEACHER MAPPING
+--------------------------------------------------------------------------------
+BSIT:
+  CC 123(C)   -> A. HERRERA
+  IT 123      -> J. SIRON
+  MATH 123    -> ENGR. H.A. PASION
+  NATSCI 123  -> DR. J.G. RIVERA
+  CSS 123     -> M.M. JUGUILON
+  HUM 123     -> J.D. CUNANAN
+  FILIPINO 123-> A.M. SALAS / E.A. NUCUM
+  ITMATH 223  -> R.Q. FAJARDO
+  MOBDEV 223  -> J. SIRON
+  CPC 223(A)  -> A. HERRERA
+  CPC 223(B)  -> F.C. SITCHON
+  IT 223      -> A.A. ZAPANTA IV
+  SAD 223     -> M.M. JUGUILON
+  SOCSCI 223  -> J.P. QUIAMBAO
+  MS 323      -> F.C. SITCHON
+  SIA 323     -> M.M. JUGUILON
+  HCI 323     -> J. SIRON
+  ITELEC 4    -> A. HERRERA
+  IAS 323     -> B.A. DELA CRUZ
+  CAP 323     -> F.C. SITCHON / A.A. ZAPANTA IV
+  OJT         -> V.M. MANIAGO
 
-Examples from BSIT:
-- CC 123(C) -> A. HERRERA
-- IT 123 -> J. SIRON
-- MATH 123 -> ENGR. H.A. PASION
-- NATSCI 123 -> DR. J.G. RIVERA
-- CSS 123 -> M.M. JUGUILON
-- HUM 123 -> J.D. CUNANAN
-- FILIPINO 123 -> A.M. SALAS / E.A. NUCUM
-- ITMATH 223 -> R.Q. FAJARDO
-- MOBDEV 223 -> J. SIRON
-- CPC 223(A) -> A. HERRERA
-- CPC 223(B) -> F.C. SITCHON
-- IT 223 -> A.A. ZAPANTA IV
-- SAD 223 -> M.M. JUGUILON
-- SOCSCI 223 -> J.P. QUIAMBAO
-- MS 323 -> F.C. SITCHON
-- SIA 323 -> M.M. JUGUILON
-- HCI 323 -> J. SIRON
-- ITELEC 4 -> A. HERRERA
-- IAS 323 -> B.A. DELA CRUZ
-- CAP 323 -> F.C. SITCHON / A.A. ZAPANTA IV
-- OJT -> V.M. MANIAGO
+BSBA:
+  STS 103       -> J.S. VALDEZ
+  ARTAP 103     -> J.B. SUNGA
+  PURCOM 101    -> J.D. CUNANAN
+  MMW 103       -> ENGR. H.A. PASION
+  ETHICS 203    -> ATTY. M.G. LAUS
+  BACC 401      -> DR. C.A. CAYANAN / ATTY. K.M. DE JESUS
+  PATHFit 122   -> J.M. DALUSONG
+  PATHFit 222   -> C.S. MICLAT
+  MKTG P202     -> M.T. CANTA
+  BACC 203      -> R.G. TALAVERA
+  MKTG P203     -> ATTY. R.T. ROSALES JR.
+  CES 103       -> J.P. QUIAMBAO
+  SOSLIT 213    -> A.M. SALAS
+  MKTG PRACT    -> DR. C.A. CAYANAN / M.A. CANTA
 
-Examples from BSBA:
-- STS 103 -> J.S. VALDEZ
-- ARTAP 103 -> J.B. SUNGA
-- PURCOM 101 -> J.D. CUNANAN
-- MMW 103 -> ENGR. H.A. PASION
-- ETHICS 203 -> ATTY. M.G. LAUS
-- BACC 401 -> DR. C.A. CAYANAN / ATTY. K.M. DE JESUS
-- PATHFit 122 -> J.M. DALUSONG
-- PATHFit 222 -> C.S. MICLAT
-- MKTG P202 -> M.T. CANTA
-- BACC 203 -> R.G. TALAVERA
-- MKTG P203 -> ATTY. R.T. ROSALES JR.
-- CES 103 -> J.P. QUIAMBAO
-- SOSLIT 213 -> A.M. SALAS
-- MKTG PRACT -> DR. C.A. CAYANAN / M.A. CANTA
+BSHM:
+  PURCOM 101    -> J.D. CUNANAN
+  RPH 103       -> J.M. GOMEZ / E.A. NUCUM
+  MMW 103       -> ENGR. H.A. PASION / R.Q. FAJARDO
+  THPHILTOUR    -> R.O. SESE / R.H. DELOS SANTOS
+  HPKITCHEN     -> M.M. FABON
+  THMACROTOUR   -> E. BASILIO / J.S. AGUILAR
+  DALFIL 123    -> E.A. NUCUM / A.M. SALAS
+  HPFORLANG 1   -> M.L. BACANI / E. BASILIO
+  HECOSTCON     -> A.R. ISIDRO / E. BASILIO
+  HEBARBEV      -> G.L. LACSA / R.H. DELOS SANTOS
+  HEBREPAS      -> R.O. SESE / A.R. ISIDRO
+  HEHOUSEKEEPING-> A.B. GIGANTE
+  GENSOC 103    -> J.D. CUNANAN / J.B. SUNGA
+  RES 223       -> A.M. SALAS / E.A. NUCUM
+  HEWEST        -> M.M. FABON / E. BASILIO
+  HPRESEARCH    -> R.H. DELOS SANTOS
+  HETRENDS      -> R.O. SESE
+  BSTRATMA      -> R.O. SESE
+  THLEGAL       -> R.T. ROSALES JR.
+  THPROFDEV     -> A.G. MENDOZA
+  RIZAL 203     -> ENGR. H.A. PASION / A.M. SALAS
+  HPRAC         -> J.S. AGUILAR / G.L. LACSA
 
-Examples from BSHM:
-- PURCOM 101 -> J.D. CUNANAN
-- RPH 103 -> J.M. GOMEZ / E.A. NUCUM
-- MMW 103 -> ENGR. H.A. PASION / R.Q. FAJARDO
-- THPHILTOUR -> R.O. SESE / R.H. DELOS SANTOS
-- HPKITCHEN -> M.M. FABON
-- THMACROTOUR -> E. BASILIO / J.S. AGUILAR
-- DALFIL 123 -> E.A. NUCUM / A.M. SALAS
-- HPFORLANG 1 -> M.L. BACANI / E. BASILIO
-- HECOSTCON -> A.R. ISIDRO / E. BASILIO
-- HEBARBEV -> G.L. LACSA / R.H. DELOS SANTOS
-- HEBREPAS -> R.O. SESE / A.R. ISIDRO
-- HEHOUSEKEEPING -> A.B. GIGANTE
-- GENSOC 103 -> J.D. CUNANAN / J.B. SUNGA
-- RES 223 -> A.M. SALAS / E.A. NUCUM
-- HEWEST -> M.M. FABON / E. BASILIO
-- HPRESEARCH -> R.H. DELOS SANTOS
-- HETRENDS -> R.O. SESE
-- BSTRATMA -> R.O. SESE
-- THLEGAL -> R.T. ROSALES JR.
-- THPROFDEV -> A.G. MENDOZA
-- RIZAL 203 -> ENGR. H.A. PASION / A.M. SALAS
-- HPRAC -> J.S. AGUILAR / G.L. LACSA
-
-Examples from BEED:
-- USELF 133 / 113 -> E. AWAT / J.D. CUNANAN depending on sample code version
-- RPH 103 / 103A -> E. AWAT / J.D. CUNANAN / A.M. SALAS depending on sample
-- CON WORLD 103 / CONWORLD 103A -> A.M. SALAS
-- MMW 103 -> R.Q. FAJARDO / ENGR. H.A. PASION
-- LITE 103 -> A.C. COSIO
-- TEACH ELEM 113 -> C.S. MICLAT
-- PATHFit 112 -> J.M. DALUSONG
-- SOSLIT 213 -> E. AWAT
-- EDUC 213 -> MR. GONZALES
-- TEACH ELEM 213A -> DR. J.G. RIVERA
-- TEACH ELEM 213B -> R.Q. FAJARDO
-- TEACH ELEM 213C -> A.C. COSIO
-- TEACH ELEM 213D -> A.M. SALAS
-- TEACH ELEM 213E -> MR. GONZALES
-- TEACH ELEM 213F -> MR. GONZALES
-- PATHFit 212 -> C.S. MICLAT
-- EDUC 313B -> MR. GONZALES
-- EDUC 313C -> R.Q. FAJARDO
-- TEACH ELEM 313A -> J.D. CUNANAN
-- TEACH ELEM 313B -> A.R. ISIDRO
-- TEACH ELEM 313C -> J.D. CUNANAN
-- TEACH ELEM 313D -> C.S. MICLAT
-- TEACH ELEM 313E -> MR. GONZALES
-- FS 413A -> J.S. VALDEZ
-- FS 413B -> MR. GONZALES
-
-These are strong references but should still be term-based and editable.
+BEED:
+  USELF 133/113     -> E. AWAT / J.D. CUNANAN
+  RPH 103/103A      -> E. AWAT / J.D. CUNANAN / A.M. SALAS
+  CON WORLD 103     -> A.M. SALAS
+  MMW 103           -> R.Q. FAJARDO / ENGR. H.A. PASION
+  LITE 103          -> A.C. COSIO
+  TEACH ELEM 113    -> C.S. MICLAT
+  PATHFit 112       -> J.M. DALUSONG
+  SOSLIT 213        -> E. AWAT
+  EDUC 213          -> MR. GONZALES
+  TEACH ELEM 213A   -> DR. J.G. RIVERA
+  TEACH ELEM 213B   -> R.Q. FAJARDO
+  TEACH ELEM 213C   -> A.C. COSIO
+  TEACH ELEM 213D   -> A.M. SALAS
+  TEACH ELEM 213E/F -> MR. GONZALES
+  PATHFit 212       -> C.S. MICLAT
+  EDUC 313B         -> MR. GONZALES
+  EDUC 313C         -> R.Q. FAJARDO
+  TEACH ELEM 313A   -> J.D. CUNANAN
+  TEACH ELEM 313B   -> A.R. ISIDRO
+  TEACH ELEM 313C   -> J.D. CUNANAN
+  TEACH ELEM 313D   -> C.S. MICLAT
+  TEACH ELEM 313E   -> MR. GONZALES
+  FS 413A           -> J.S. VALDEZ
+  FS 413B           -> MR. GONZALES
 
 L. BSHM SUBJECT / VENUE INSIGHT
-Observed BSHM subjects per year level:
+--------------------------------------------------------------------------------
+1st Year 2nd Sem:
+  PURCOM 101, RPH 103, MMW 103, THPHILTOUR,
+  HPKITCHEN, THMACROTOUR, DALFIL 123, PATHFit 122
 
-BSHM 1st Year 2nd Semester:
-- PURCOM 101
-- RPH 103
-- MMW 103
-- THPHILTOUR
-- HPKITCHEN
-- THMACROTOUR
-- DALFIL 123
-- PATHFit 122
+2nd Year 2nd Sem:
+  HPFORLANG 1, HECOSTCON, HEBARBEV, HEBREPAS,
+  HEHOUSEKEEPING, GENSOC 103, RES 223, PATHFit 222
 
-BSHM 2nd Year 2nd Semester:
-- HPFORLANG 1
-- HECOSTCON
-- HEBARBEV
-- HEBREPAS
-- HEHOUSEKEEPING
-- GENSOC 103
-- RES 223
-- PATHFit 222
+3rd Year 2nd Sem:
+  THLEGAL, HPRESEARCH, HEWEST, HETRENDS,
+  BSTRATMA, THPROFDEV, RIZAL 203
 
-BSHM 3rd Year 2nd Semester:
-- THLEGAL
-- HPRESEARCH
-- HEWEST
-- HETRENDS
-- BSTRATMA
-- THPROFDEV
-- RIZAL 203
+4th Year 2nd Sem:
+  HPRAC
 
-BSHM 4th Year 2nd Semester:
-- HPRAC
-
-Observed BSHM venue matching:
-- HPKITCHEN -> KITCHEN
-- HEBREPAS -> KITCHEN
-- HEWEST -> KITCHEN
-- HEBARBEV -> FUNCTION HALL
-- HEHOUSEKEEPING -> FUNCTION HALL
-- HPRESEARCH Lab -> FUNCTION HALL
-- HPRAC -> OFF CAMPUS
+Venue Matching:
+  HPKITCHEN      -> KITCHEN
+  HEBREPAS       -> KITCHEN
+  HEWEST         -> KITCHEN
+  HEBARBEV       -> FUNCTION HALL
+  HEHOUSEKEEPING -> FUNCTION HALL
+  HPRESEARCH Lab -> FUNCTION HALL
+  HPRAC          -> OFF CAMPUS
 
 M. BEED SUBJECT / VENUE INSIGHT
-Observed BEED subject structure from screenshots and subject images:
+--------------------------------------------------------------------------------
+1st Year 1st Sem:
+  USELF 133, RPH 103, CON WORLD 103, MMW 103,
+  KONKOM 113, TEACH ELEM 113, PATHFit 112, NSTP 1
 
-BEED 1st Year - 1st Semester:
-- USELF 133
-- RPH 103
-- CON WORLD 103
-- MMW 103
-- KONKOM 113
-- TEACH ELEM 113
-- PATHFit 112
-- NSTP 1
+1st Year 2nd Sem:
+  PURCOM 101, ARTAP 103, STS 103, DAL FIL 123,
+  SPECIAL TOPIC, EDUC 123, TEACH ELEM 123,
+  PATHFit 122, NSTP 2
 
-BEED 1st Year - 2nd Semester:
-- PURCOM 101
-- ARTAP 103
-- STS 103
-- DAL FIL 123
-- SPECIAL TOPIC
-- EDUC 123
-- TEACH ELEM 123
-- PATHFit 122
-- NSTP 2
+2nd Year 1st Sem:
+  SOSLIT 213, EDUC 213, TEACH ELEM 213A-F, PATHFit 212
 
-BEED 2nd Year - 1st Semester:
-- SOSLIT 213
-- EDUC 213
-- TEACH ELEM 213A
-- TEACH ELEM 213B
-- TEACH ELEM 213C
-- TEACH ELEM 213D
-- TEACH ELEM 213E
-- TEACH ELEM 213F
-- PATHFit 212
+2nd Year 2nd Sem:
+  ETHICS 203, RIZAL 203, TEACH ELEM 223A-E,
+  EDUC 223A, PATHFit 222
 
-BEED 2nd Year - 2nd Semester:
-- ETHICS 203
-- RIZAL 203
-- TEACH ELEM 223A
-- TEACH ELEM 223B
-- TEACH ELEM 223C
-- TEACH ELEM 223D
-- TEACH ELEM 223E
-- EDUC 223A
-- PATHFit 222
+3rd Year 1st Sem:
+  EDUC 313A, EDUC 313B, EDUC 313C,
+  TEACH ELEM 313A-D
 
-BEED 3rd Year - 1st Semester:
-- EDUC 313B
-- EDUC 313C
-- TEACH ELEM 313A
-- TEACH ELEM 313B
-- TEACH ELEM 313C
-- TEACH ELEM 313D
-- EDUC 313A
+3rd Year 2nd Sem:
+  EDUC 323A-D, EDUC 413, TEACH ELEM 323B
 
-BEED 3rd Year - 2nd Semester:
-- EDUC 323A
-- EDUC 323B
-- EDUC 323C
-- EDUC 323D
-- EDUC 413
-- TEACH ELEM 323B
+4th Year 1st Sem:
+  FS 413A, FS 413B
 
-BEED 4th Year - 1st Semester:
-- FS 413A
-- FS 413B
+4th Year 2nd Sem:
+  EDUC 426
 
-BEED 4th Year - 2nd Semester:
-- EDUC 426
+Venue Behavior:
+  - Mostly lecture-based
+  - No confirmed specialized lab scheduling
+  - PATHFit -> PE / Shared Activity venues
+  - SCI LAB -> Lecture type in this campus
 
-BEED venue behavior:
-- mostly lecture-based
-- no confirmed specialized lab-type scheduling pattern
-- uses lecture rooms and shared lecture-type venues
-- PATHFit uses PE/shared activity venues
-- SCI LAB is still treated as lecture-type venue in this campus
+N. SCHEDULING LOGIC
+--------------------------------------------------------------------------------
+Core Understanding:
+  Curriculum  = what subjects exist
+  Sections    = who needs the subjects
+  Teachers    = who can teach them this term
+  Venues      = where classes happen
+  Venue subtype = which specialized room is valid
+  Time rules  = when classes happen
 
-N. SCHEDULING LOGIC FACTS
-Core scheduling understanding:
-- Curriculum = what subjects exist
-- Sections = who needs the subjects
-- Teachers = who can teach them this term
-- Rooms/Venues = where classes happen
-- Venue subtype = which specialized room/lab is valid
-- Time rules = when classes happen
+Supported:
+  - lecture-only subjects
+  - split lecture/lab subjects
+  - combined lecture/lab subjects
+  - PE / Open Area classes
+  - OJT / Off Campus special handling
+  - practicum / internship / field study special handling
+  - Saturday scheduling where allowed
+  - NSTP on Saturday for Year 1 (special subject type)
+  - Regular classes Mon-Fri only for Year 1
+  - Teacher reuse across multiple sections
+  - Room conflict detection
+  - Teacher conflict detection
+  - Section conflict detection
+  - Venue matching by type and subtype
+  - Basic teacher load balancing
 
-System should support:
-- lecture-only subjects
-- split lecture/lab subjects
-- combined lecture/lab subjects if needed
-- PE/Open Area classes
-- OJT/Off Campus special handling
-- practicum / internship / field study special handling
-- Saturday scheduling where allowed
-- first-year section restriction:
-  - no regular Saturday classes because Saturday is reserved for NSTP
-- teacher reuse across multiple sections
-- room conflict detection
-- teacher conflict detection
-- section conflict detection
-- venue matching by type and subtype
-- basic teacher load balancing
+O. SAME SUBJECT MULTIPLE TEACHERS
+--------------------------------------------------------------------------------
+VALID:
+  - Same subject, same time, different sections,
+    different teachers, different rooms = NOT a conflict
 
-O. SAME SUBJECT MULTIPLE TEACHERS LOGIC
-System should allow:
-- same subject taught at same time
-- if different sections
-- different teachers
-- different rooms
-This is valid and should not be treated as conflict.
+CONFLICT RULES:
+  - Same teacher + same time          = CONFLICT
+  - Same room + same time             = CONFLICT
+  - Same section + same time          = CONFLICT
+  - Same subject code alone           = NOT a conflict
 
-Conflict rules are based on:
-- same teacher at same time = invalid
-- same room at same time = invalid
-- same section at same time = invalid
-- same subject code alone = not a conflict
+NOT SUPPORTED NOW:
+  - Co-teaching (two teachers, same class session)
 
-Possible support:
-- lecture and lab parts of same subject may have different teachers if allowed
-Not recommended for now:
-- co-teaching / two teachers in one exact same class session unless specifically needed
+P. SCHEDULE GENERATION SCOPE
+--------------------------------------------------------------------------------
+Options:
+  single_section     -> one section only
+  multiple_sections  -> admin-selected sections
+  year_level         -> all sections in one year level
+  program            -> all sections in one program (DEFAULT)
+  whole_term         -> all sections across all programs
 
-P. GENERATE SCHEDULE SCOPE
-System should support flexible schedule generation scope so the admin can choose the most practical way to generate schedules.
+Default: Program scope
 
-Recommended generation scope options:
-- Single Section
-- Multiple Selected Sections
-- Year Level
-- Program
-- Whole Active Term / Whole Campus
+Conflict checking:
+  - Always campus-wide within active academic term
+  - If BSIT already scheduled, BSBA/BEED/BSHM generation
+    must check occupied teachers, rooms, and time slots
 
-Explanation:
-- Single Section
-  - generate only one section
-  - best for fixing or testing one section
-- Multiple Selected Sections
-  - generate selected sections together
-  - best for admin-controlled batching
-- Year Level
-  - generate all sections under one year level in one program
-  - best for handling shared year-level subjects
-- Program
-  - generate all sections under one department/program
-  - best default for admin
-  - most practical capstone workflow
-- Whole Active Term / Whole Campus
-  - generate all sections across all programs in the active term
-  - advanced/full generation option
-
-Best recommendation:
-- default best choice for admin = Program
-- but conflict checking must still be campus-wide within the active academic term
-
-Meaning:
-- if BSIT schedule is already saved
-- then when generating BSBA, BEED, or BSHM
-- system must check already occupied:
-  - teachers
-  - rooms/venues
-  - time slots
-- same active term only
-
-Q. CENTRAL SCHEDULE IDEA
-There should be one central schedule dataset/table per active term.
-All generated schedule entries are stored there.
-From the same schedule entries, system can show:
-- Section Schedule
-- Teacher Schedule
-- Room & Venue Schedule
-
-One master scheduling engine, multiple report views.
+Q. CENTRAL SCHEDULE
+--------------------------------------------------------------------------------
+  - One central schedule_entries table per active term
+  - All generated entries stored there
+  - Same entries power all report views:
+    * Section Schedule
+    * Teacher Schedule
+    * Room & Venue Schedule
 
 R. ADMIN SIDEBAR STRUCTURE
-Recommended admin sidebar:
+--------------------------------------------------------------------------------
+  Dashboard
+  Academic Terms
+    School Year & Semester
+  Curriculum
+    Programs
+    Curriculum Versions
+    Subjects
+  Sections
+  Teachers
+    Teacher List
+    Availability
+    Subject Assignments
+  Rooms & Venues
+  Scheduling
+    Schedule Setup
+    Generate Schedule
+    Manage Schedules
+    Conflicts
+  Reports
+    Section Schedules
+    Teacher Schedules
+    Room & Venue Schedules
+    Print / Export
+  Profile
+  Logout
 
-Dashboard
+================================================================================
+3. PROGRESS MARKER
+================================================================================
 
-Academic Terms
-  - School Year & Semester
+COMPLETED FEATURES:
+  [x] Dashboard
+  [x] Academic Terms (CRUD, realtime, skeleton)
+  [x] Supabase schema (nstp enum added)
+  [x] utils/constants.js (NSTP_CONFIG added, no fixed time)
+  [x] SubjectForm.jsx (NSTP type, auto delivery, manual credit)
+  [x] SubjectTypeTag.jsx (NSTP tag styling added)
+  [x] SectionForm.jsx (saturday_blocked auto-set for Year 1)
 
-Curriculum
-  - Programs
-  - Curriculum Versions
-  - Subjects
+IN PROGRESS / NEXT:
+  [ ] Curriculum pages (Programs, Versions, Subjects)
+  [ ] Sections page
+  [ ] Teachers (List, Availability, Assignments)
+  [ ] Rooms & Venues
+  [ ] Scheduling Engine (engine.js, restrictions.js, etc.)
+  [ ] Schedule Generation UI
+  [ ] Manage Schedules
+  [ ] Conflicts
+  [ ] Reports (Section, Teacher, Venue, Print/Export)
 
-Sections
+KEY DECISIONS:
+  - NSTP is inputted as a subject (subject_type = nstp)
+  - NSTP: Lec 0, Lab 0, Credit 3 (manual input)
+  - NSTP delivery_pattern = single_day (auto-set, locked)
+  - NSTP always Saturday, time flexible (not fixed)
+  - saturday_blocked auto-set true for Year 1 sections
+  - Regular Year 1 subjects: Mon-Fri ONLY
+  - 3-unit lecture: 3h single day OR 1.5h x 2 days
+  - PE: 2h, once per week, single day
+  - BSHM combined 2(1): 5-hour block, single day
+  - SCI LAB = Lecture type (not Lab)
+  - Conflict check: teacher + room + section (not subject)
+  - Generation default scope: Program
+  - Conflict check always campus-wide per active term
 
-Teachers
-  - Teacher List
-  - Availability
-  - Subject Assignments
+================================================================================
+4. STYLE GUIDE
+================================================================================
+  - Simple, easy-to-understand explanations
+  - Step-by-step structure preferred
+  - Realistic school-based examples
+  - Practical, clear, and supportive tone
+  - No overly technical explanations unless requested
+  - Align with actual PSU Sto. Tomas Campus setup
+  - Do not assume generic policies if user corrected them
+  - Reflect actual school patterns from uploaded schedules
+  - Distinguish confirmed facts from predictions clearly
+  - ASCII-friendly format for reusable prompt/memory text
 
-Rooms & Venues
+================================================================================
+5. DEVELOPMENT RULES SUMMARY
+================================================================================
+  - Realtime subscriptions: MANDATORY on all data hooks
+  - Skeleton loading: MANDATORY on all pages/components
+  - Responsiveness: MANDATORY (mobile-first, Tailwind)
+  - Color scheme: RED theme, CSS variables only
+  - Animations: styles/animations.css only
+  - Styling: Tailwind (layout) + CSS Modules (custom)
+  - API routes: supabaseAdmin only
+  - Client/Realtime: supabase client only
+  - params: always await in Next.js 15+ API routes
+  - Services: fetch() to API routes, no direct Supabase
+  - PageHeader prop: "actions" (NOT "action")
+  - Toast: named exports only (no default export)
+  - Channel names: must be unique per subscription
 
-Scheduling
-  - Schedule Setup
-  - Generate Schedule
-  - Manage Schedules
-  - Conflicts
-
-Reports
-  - Section Schedules
-  - Teacher Schedules
-  - Room & Venue Schedules
-  - Print / Export
-
-Profile
-Logout
-
-S. ADMIN SIDEBAR WITH SAMPLE INPUTS
-
-- Dashboard
-  - sample display:
-    - Active Term: A.Y. 2025-2026, Second Semester
-    - Programs: 4
-    - Sections: 36
-    - Teachers: 40
-    - Rooms & Venues: 20
-    - Generated Schedules: 320
-    - Detected Issues: 2
-    - Unassigned Subjects: 4
-
-- Academic Terms
-  - School Year & Semester
-    - sample input 1:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Status: Active
-    - sample input 2:
-      - Academic Year: 2025-2026
-      - Semester: First Semester
-      - Status: Inactive
-
-- Curriculum
-  - Programs
-    - sample values:
-      - BSIT
-      - BSBA
-      - BEED
-      - BSHM
-
-  - Curriculum Versions
-    - sample input 1:
-      - Program: BSIT
-      - Curriculum Name: BSIT Curriculum 2019
-      - Version Code: STC-BSInfoTech 2019
-      - Effective Year: 2019
-      - Status: Active
-    - sample input 2:
-      - Program: BSBA
-      - Curriculum Name: BSBA Marketing 2021
-      - Version Code: STC-BSBA-Marketing 2021
-      - Effective Year: 2021
-      - Status: Active
-    - sample input 3:
-      - Program: BSHM
-      - Curriculum Name: BSHM Curriculum
-      - Version Code: STC-BSHM
-      - Effective Year: 2025
-      - Status: Active
-    - sample input 4:
-      - Program: BEED
-      - Curriculum Name: BEED Curriculum
-      - Version Code: STC-BEED
-      - Effective Year: 2025
-      - Status: Active
-
-  - Subjects
-    - sample input 1:
-      - Curriculum: BSIT Curriculum 2019
-      - Subject Code: CC 123(C)
-      - Title: Intermediate Programming (Advanced C++)
-      - Lec Units: 2
-      - Lab Units: 1
-      - Credit Units: 3
-      - Year Level: 1
-      - Semester: 2nd
-      - Subject Type: lecture_lab
-      - Delivery Pattern: split_lec_lab
-      - Required Venue Type: Lab
-      - Required Venue Subtype: Computer Lab
-      - Prerequisite: CC 113(B)
-      - Color: #B39DDB
-      - Text Color: #000000
-
-    - sample input 2:
-      - Curriculum: BSIT Curriculum 2019
-      - Subject Code: PATHFit 122
-      - Title: Exercise Based Fitness Activities
-      - Lec Units: 2
-      - Lab Units: 0
-      - Credit Units: 2
-      - Year Level: 1
-      - Semester: 2nd
-      - Subject Type: pe
-      - Delivery Pattern: single_day
-      - Required Venue Type: Open Area
-      - Required Venue Subtype: PE
-      - Prerequisite: PE 112
-      - Color: #43A047
-      - Text Color: #FFFFFF
-
-    - sample input 3:
-      - Curriculum: BSHM Curriculum
-      - Subject Code: HPKITCHEN
-      - Title: Kitchen Essentials and Basic Food Preparation
-      - Lec Units: 2
-      - Lab Units: 1
-      - Credit Units: 3
-      - Year Level: 1
-      - Semester: 2nd
-      - Subject Type: lecture_lab
-      - Delivery Pattern: combined_lec_lab
-      - Required Venue Type: Lab
-      - Required Venue Subtype: Kitchen
-      - Duration Rule: 5 hours
-      - Prerequisite: None
-      - Color: #29B6F6
-      - Text Color: #000000
-
-    - sample input 4:
-      - Curriculum: BSHM Curriculum
-      - Subject Code: HPRESEARCH
-      - Title: Research in Hospitality
-      - Lec Units: 2
-      - Lab Units: 1
-      - Credit Units: 3
-      - Year Level: 3
-      - Semester: 2nd
-      - Subject Type: lecture_lab
-      - Delivery Pattern: split_lec_lab
-      - Required Venue Type: Mixed
-      - Required Venue Subtype: Lecture + Function Hall
-      - Prerequisite: None
-      - Color: #FF5252
-      - Text Color: #FFFFFF
-
-    - sample input 5:
-      - Curriculum: BSHM Curriculum
-      - Subject Code: HPRAC
-      - Title: Practicum in the Hospitality Industry
-      - Lec Units: 9
-      - Lab Units: 0
-      - Credit Units: 9
-      - Year Level: 4
-      - Semester: 2nd
-      - Subject Type: practicum
-      - Delivery Pattern: single_day
-      - Required Venue Type: Off Campus
-      - Required Venue Subtype: External
-      - Prerequisite: None
-      - Color: #FFEB3B
-      - Text Color: #000000
-
-    - sample input 6:
-      - Curriculum: BEED Curriculum
-      - Subject Code: TEACH ELEM 113
-      - Title: Teaching Arts in the Elementary Grades
-      - Lec Units: 3
-      - Lab Units: 0
-      - Credit Units: 3
-      - Year Level: 1
-      - Semester: 1st
-      - Subject Type: lecture_only
-      - Delivery Pattern: flexible
-      - Required Venue Type: Lecture
-      - Required Venue Subtype: General
-      - Prerequisite: None
-      - Color: #FFB74D
-      - Text Color: #000000
-
-    - sample input 7:
-      - Curriculum: BEED Curriculum
-      - Subject Code: EDUC 426
-      - Title: Teaching Internship
-      - Lec Units: 6
-      - Lab Units: 0
-      - Credit Units: 6
-      - Year Level: 4
-      - Semester: 2nd
-      - Subject Type: internship
-      - Delivery Pattern: single_day
-      - Required Venue Type: Off Campus
-      - Required Venue Subtype: External
-      - Prerequisite: None
-      - Color: #607D8B
-      - Text Color: #FFFFFF
-
-- Sections
-  - sample input 1:
-    - Academic Year: 2025-2026
-    - Semester: Second Semester
-    - Program: BSIT
-    - Year Level: 1
-    - Section Name: BSIT 1-A
-    - Curriculum Version: BSIT Curriculum 2019
-    - Status: Active
-  - sample input 2:
-    - Academic Year: 2025-2026
-    - Semester: Second Semester
-    - Program: BSBA
-    - Year Level: 3
-    - Section Name: BSBA 3-D
-    - Curriculum Version: BSBA Marketing 2021
-    - Status: Active
-  - sample input 3:
-    - Academic Year: 2025-2026
-    - Semester: Second Semester
-    - Program: BSHM
-    - Year Level: 2
-    - Section Name: BSHM 2-C
-    - Curriculum Version: BSHM Curriculum
-    - Status: Active
-  - sample input 4:
-    - Academic Year: 2025-2026
-    - Semester: First Semester
-    - Program: BEED
-    - Year Level: 1
-    - Section Name: BEED 1-A
-    - Curriculum Version: BEED Curriculum
-    - Status: Active
-
-- Teachers
-  - Teacher List
-    - sample input 1:
-      - Teacher Name: A. HERRERA
-      - Employment Type: Full-time
-      - Status: Active
-      - Max Teaching Days: 6
-      - Max Load Units: 24
-    - sample input 2:
-      - Teacher Name: ATTY. M.G. LAUS
-      - Employment Type: Part-time
-      - Status: Active
-      - Max Teaching Days: 2
-      - Max Load Units: 6
-    - sample input 3:
-      - Teacher Name: M.M. FABON
-      - Employment Type: Full-time
-      - Status: Active
-      - Max Teaching Days: 6
-      - Max Load Units: 24
-    - sample input 4:
-      - Teacher Name: MR. GONZALES
-      - Employment Type: Full-time
-      - Status: Active
-      - Max Teaching Days: 6
-      - Max Load Units: 24
-
-  - Availability
-    - sample input 1:
-      - Teacher: A. HERRERA
-      - Day: Monday
-      - Start Time: 7:00 AM
-      - End Time: 5:30 PM
-    - sample input 2:
-      - Teacher: ATTY. M.G. LAUS
-      - Day: Friday
-      - Start Time: 1:00 PM
-      - End Time: 5:30 PM
-    - sample input 3:
-      - Teacher: M.M. FABON
-      - Day: Tuesday
-      - Start Time: 7:00 AM
-      - End Time: 5:30 PM
-    - sample input 4:
-      - Teacher: MR. GONZALES
-      - Day: Monday
-      - Start Time: 7:00 AM
-      - End Time: 5:30 PM
-
-  - Subject Assignments
-    - sample input 1:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Teacher: A. HERRERA
-      - Subject: CC 123(C)
-      - Program Scope: BSIT
-    - sample input 2:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Teacher: J.D. CUNANAN
-      - Subject: PURCOM 101
-      - Program Scope: BSBA
-    - sample input 3:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Teacher: M.M. FABON
-      - Subject: HPKITCHEN
-      - Program Scope: BSHM
-    - sample input 4:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Teacher: R.H. DELOS SANTOS
-      - Subject: HPRESEARCH
-      - Program Scope: BSHM
-    - sample input 5:
-      - Academic Year: 2025-2026
-      - Semester: First Semester
-      - Teacher: MR. GONZALES
-      - Subject: EDUC 213
-      - Program Scope: BEED
-
-- Rooms & Venues
-  - sample input 1:
-    - Venue Name: RM 103
-    - Venue Type: Lecture
-    - Venue Subtype: General
-    - Status: Active
-  - sample input 2:
-    - Venue Name: CL 1
-    - Venue Type: Lab
-    - Venue Subtype: Computer Lab
-    - Status: Active
-  - sample input 3:
-    - Venue Name: SCI LAB
-    - Venue Type: Lecture
-    - Venue Subtype: General
-    - Status: Active
-  - sample input 4:
-    - Venue Name: PE AREA
-    - Venue Type: Open Area
-    - Venue Subtype: PE
-    - Status: Active
-  - sample input 5:
-    - Venue Name: OFF CAMPUS
-    - Venue Type: Off Campus
-    - Venue Subtype: External
-    - Status: Active
-  - sample input 6:
-    - Venue Name: KITCHEN
-    - Venue Type: Lab
-    - Venue Subtype: Kitchen
-    - Status: Active
-  - sample input 7:
-    - Venue Name: FUNCTION HALL
-    - Venue Type: Lab
-    - Venue Subtype: Function Hall
-    - Status: Active
-  - sample input 8:
-    - Venue Name: OLD CANTEEN
-    - Venue Type: Lecture
-    - Venue Subtype: General
-    - Status: Active
-  - sample input 9:
-    - Venue Name: CONFERENCE HALL
-    - Venue Type: Open Area
-    - Venue Subtype: Shared Activity
-    - Status: Active
-
-- Scheduling
-  - Schedule Setup
-    - sample input 1:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Generation Scope: Program
-      - Selected Program: BSIT
-      - Regeneration Mode: Generate only unscheduled
-    - sample input 2:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Generation Scope: Single Section
-      - Selected Section: BSIT 1-A
-      - Regeneration Mode: Replace existing section schedule
-    - sample input 3:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Generation Scope: Program
-      - Selected Program: BSHM
-      - Regeneration Mode: Generate only unscheduled
-    - sample input 4:
-      - Academic Year: 2025-2026
-      - Semester: First Semester
-      - Generation Scope: Year Level
-      - Selected Program: BEED
-      - Selected Year Level: 2
-      - Regeneration Mode: Generate only unscheduled
-    - sample input 5:
-      - Academic Year: 2025-2026
-      - Semester: First Semester
-      - Generation Scope: Multiple Selected Sections
-      - Selected Sections:
-        - BEED 1-A
-        - BEED 2-A
-      - Regeneration Mode: Generate only unscheduled
-    - sample input 6:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Generation Scope: Whole Active Term
-      - Regeneration Mode: Full term regeneration
-
-  - Generate Schedule
-    - sample generated record 1:
-      - Section: BSIT 1-A
-      - Subject: CC 123(C) Lab
-      - Teacher: A. HERRERA
-      - Venue: CL 1
-      - Day: Monday
-      - Start: 7:00 AM
-      - End: 10:00 AM
-    - sample generated record 2:
-      - Section: BSIT 1-A
-      - Subject: PATHFit 122
-      - Teacher: J.M. DALUSONG
-      - Venue: PE AREA
-      - Day: Wednesday
-      - Start: 10:00 AM
-      - End: 12:00 PM
-    - sample generated record 3:
-      - Section: BSHM 1-A
-      - Subject: HPKITCHEN
-      - Teacher: M.M. FABON
-      - Venue: KITCHEN
-      - Day: Thursday
-      - Start: 12:00 PM
-      - End: 5:00 PM
-    - sample generated record 4:
-      - Section: BSHM 3-A
-      - Subject: HPRESEARCH Lec
-      - Teacher: R.H. DELOS SANTOS
-      - Venue: RM 2
-      - Day: Friday
-      - Start: 10:00 AM
-      - End: 12:00 PM
-    - sample generated record 5:
-      - Section: BSHM 3-A
-      - Subject: HPRESEARCH Lab
-      - Teacher: R.H. DELOS SANTOS
-      - Venue: FUNCTION HALL
-      - Day: Monday
-      - Start: 1:00 PM
-      - End: 5:00 PM
-    - sample generated record 6:
-      - Section: BSHM 4-A
-      - Subject: HPRAC
-      - Teacher: J.S. AGUILAR
-      - Venue: OFF CAMPUS
-      - Day: Monday
-      - Start: 11:00 AM
-      - End: 2:00 PM
-    - sample generated record 7:
-      - Section: BEED 2-A
-      - Subject: EDUC 213
-      - Teacher: MR. GONZALES
-      - Venue: RM 1
-      - Day: Tuesday
-      - Start: 11:30 AM
-      - End: 1:00 PM
-
-- Reports
-  - Section Schedules
-    - sample filter input:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Program: BSIT
-      - Section: BSIT 1-A
-    - sample filter input 2:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Program: BSHM
-      - Section: BSHM 2-A
-    - sample filter input 3:
-      - Academic Year: 2025-2026
-      - Semester: First Semester
-      - Program: BEED
-      - Section: BEED 2-A
-
-  - Teacher Schedules
-    - sample filter input:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Teacher: A. HERRERA
-    - sample filter input 2:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Teacher: M.M. FABON
-    - sample filter input 3:
-      - Academic Year: 2025-2026
-      - Semester: First Semester
-      - Teacher: MR. GONZALES
-
-  - Room & Venue Schedules
-    - sample filter input:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Venue: RM 103
-    - sample filter input 2:
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Venue: KITCHEN
-    - sample filter input 3:
-      - Academic Year: 2025-2026
-      - Semester: First Semester
-      - Venue: RM 1
-
-  - Print / Export
-    - sample input 1:
-      - Report Type: Section Schedule
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Program: BSIT
-      - Section: BSIT 1-A
-      - Output Format: PDF
-    - sample input 2:
-      - Report Type: Teacher Schedule
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Teacher: J. SIRON
-      - Output Format: Print Preview
-    - sample input 3:
-      - Report Type: Room & Venue Schedule
-      - Academic Year: 2025-2026
-      - Semester: Second Semester
-      - Venue: KITCHEN
-      - Output Format: PDF
-    - sample input 4:
-      - Report Type: Section Schedule
-      - Academic Year: 2025-2026
-      - Semester: First Semester
-      - Program: BEED
-      - Section: BEED 1-A
-      - Output Format: PDF
-
-- Profile
-  - sample input:
-    - Full Name: Scheduling Admin
-    - Email: admin@schedy.psu.edu
-    - Current Password: ********
-    - New Password: ********
-    - Confirm Password: ********
-
-- Logout
-  - sample action:
-    - Click: Logout
-    - Result: Session ended and redirected to login page
-
-T. SCHEDULING MODULE EXPLANATION
-Scheduling contains:
-- Schedule Setup
-- Generate Schedule
-- Manage Schedules
-- Conflicts
-
-Schedule Setup:
-- choose academic year
-- choose semester
-- choose generation scope
-- choose program if needed
-- choose year level if needed
-- choose multiple sections if needed
-- choose regeneration mode if needed
-
-Generate Schedule:
-- uses sections, curriculum, teachers, term-based subject assignments, availability, venues, rules
-- checks existing saved schedules in same term
-- checks venue type and venue subtype requirements
-- balances teacher load among valid candidates where possible
-- respects first-year Saturday NSTP restriction
-- can generate by:
-  - single section
-  - multiple selected sections
-  - year level
-  - program
-  - whole active term
-- saves non-conflicting schedule entries
-
-Manage Schedules:
-- view generated schedules
-- manually adjust teacher, room, time
-- save final schedules
-
-Conflicts:
-- display teacher conflicts
-- display room conflicts
-- display section conflicts
-- display venue mismatch conflicts
-- display missing assignments or invalid assignments
-- this is mainly for validation, manual edits, incomplete data, and final checking
-- its presence does not mean the auto-generation failed by default
-
-U. REPORTS MODULE EXPLANATION
-Reports contains:
-- Section Schedules
-- Teacher Schedules
-- Room & Venue Schedules
-- Print / Export
-
-Section Schedule:
-- report for one section
-- block content:
-  - subject
-  - teacher
-  - room/venue
-
-Teacher Schedule:
-- report for one teacher
-- block content:
-  - subject
-  - section
-  - room/venue
-
-Room & Venue Schedule:
-- report for one room/venue
-- block content:
-  - subject
-  - section
-  - teacher
-
-Print / Export:
-- printable view
-- export PDF recommended
-
-V. CAMPUS TEMPLATE / SCHEDULE LAYOUT
-Printable schedules should follow the real PSU Sto. Tomas campus template as closely as possible.
-
-Use 30-minute interval rows:
-- 7:00 - 7:30
-- 7:30 - 8:00
-- 8:00 - 8:30
-- 8:30 - 9:00
-- 9:00 - 9:30
-- 9:30 - 10:00
-- 10:00 - 10:30
-- 10:30 - 11:00
-- 11:00 - 11:30
-- 11:30 - 12:00
-- 12:00 - 12:30
-- 12:30 - 1:00
-- 1:00 - 1:30
-- 1:30 - 2:00
-- 2:00 - 2:30
-- 2:30 - 3:00
-- 3:00 - 3:30
-- 3:30 - 4:00
-- 4:00 - 4:30
-- 4:30 - 5:00
-- 5:00 - 5:30
-- 5:30 - 6:00
-
-Columns:
-- Monday
-- Tuesday
-- Wednesday
-- Thursday
-- Friday
-- Saturday
-
-Each schedule block should visually cover the proper time rows and display:
-- subject code
-- teacher / section / room depending on report type
-- subject color
-
-3. PROGRESS_MARKER:
-Latest clarifications:
-- Subject Assignments should be term-based / semester-based
-- 3-unit lecture subjects in PSU Sto. Tomas Campus may be scheduled either:
-  - 3 hours in one day per week
-  OR
-  - 1.5 hours in two separate days per week
-- Lecture rooms may be shared across departments
-- Labs may require specialization-based matching using venue subtype
-- SCI LAB should be treated as Lecture, not Lab
-- Full-time teachers may teach up to 6 days per week
-- PE subjects are usually 2 hours, once per week, one day only
-- Teacher loads are usually balanced depending on available classes and number of teachers
-- BSHM sections are now confirmed from real schedules
-- BSHM specialized venues are now confirmed: KITCHEN and FUNCTION HALL
-- OLD CANTEEN is used as lecture venue
-- BSHM 2(1) subjects are not uniform:
-  - some are combined_lec_lab with confirmed 5-hour single-day block
-  - some are split_lec_lab, example HPRESEARCH
-- BSHM practicum HPRAC is confirmed as off-campus special handling
-- All first-year sections across departments should not receive regular Saturday classes because Saturday is reserved for NSTP
-- BEED is now partially confirmed from schedule samples and subject images
-- BEED is currently lecture-based with no confirmed specialized lab scheduling pattern
-- BEED has special final-year field study / internship-type subjects
-- Admin can generate schedules in different ways:
-  - single section
-  - multiple selected sections
-  - year level
-  - program
-  - whole active term
-- Story scenario is optional; structured prompt memory is the main source for another AI
-
-4. STYLE_GUIDE:
-- Use simple, easy-to-understand explanations
-- Prefer step-by-step structure
-- Use realistic school-based examples
-- Keep the tone practical, clear, and supportive
-- Avoid overly technical explanations unless requested
-- Align answers with actual PSU Sto. Tomas Campus setup
-- Do not assume generic policies if user already corrected them
-- When talking about scheduling, reflect actual school patterns from uploaded schedules
-- If making reusable prompt/memory text, provide plain txt / ASCII-friendly style when requested
-- Clearly distinguish confirmed facts from predictions when data is not yet officially collected
-
-5. Sample admin Sidebar
-
-Dashboard
-
-Academic Terms
-  - School Year & Semester
-
-Curriculum
-  - Programs
-  - Curriculum Versions
-  - Subjects
-
-Sections
-
-Teachers
-  - Teacher List
-  - Availability
-  - Subject Assignments
-
-Rooms & Venues
-
-Scheduling
-  - Schedule Setup
-  - Generate Schedule
-  - Manage Schedules
-  - Conflicts
-
-Reports
-  - Section Schedules
-  - Teacher Schedules
-  - Room & Venue Schedules
-  - Print / Export
-
-Profile
-Logout
-
-[ ACTION_REQUIRED ]
-Acknowledge this data as active project memory.
-Use it in all future responses unless I explicitly correct or update it.
-If I ask for designs, prompts, explanations, logic, UI structure, database ideas, schedule generation rules, reports, or templates, align everything with this memory.
-After acknowledging, wait for my next specific command.
-
-[ SYSTEM_INITIALIZATION_END ]
+================================================================================
+END OF SCHEDY PROJECT MEMORY
+================================================================================
