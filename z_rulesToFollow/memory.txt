@@ -1,437 +1,499 @@
 ================================================================================
-SCHEDY - COMPONENT EXPORT & IMPORT REFERENCE
+                    SCHEDY - PROJECT HANDOFF STATE
+                    Pampanga State University - Sto. Tomas Campus
+                    Export Date: Current Session
 ================================================================================
 
-This document is the source of truth for how all existing shared components,
-services, and utilities export their functions/components. Any AI building
-features for this project MUST follow these import patterns exactly.
+[ PROJECT OVERVIEW ]
+--------------------------------------------------------------------------------
+Building SCHEDY / GRADUS - a class scheduling system for
+Pampanga State University - Sto. Tomas Campus.
+
+- Admin-only system (no student/teacher/chair portal yet)
+- Focus: Automated class schedule generation based on real
+  PSU Sto. Tomas Campus scheduling patterns
+- Schedule output must follow real campus template style
+- Built for 4 fixed programs: BSIT, BSBA, BEED, BSHM
+
+Admin manages:
+  - Academic Terms
+  - Curriculum (Programs, Versions, Subjects)
+  - Sections
+  - Teachers (List, Availability, Subject Assignments)
+  - Rooms & Venues
+  - Scheduling (Setup, Generate, Manage, Conflicts)
+  - Reports (Section, Teacher, Venue, Print/Export)
+  - Profile
 
 ================================================================================
-SUPABASE CLIENTS
+[ TECH STACK ]
 ================================================================================
 
-FILE: lib/supabaseClient.js
-TYPE: Named export
-EXPORT: supabase
+Frontend:
+  - Next.js 15+ (App Router)
+  - React (client components with 'use client')
+  - Tailwind CSS (layout, spacing, responsiveness)
+  - CSS Modules (component-specific styles)
+  - JavaScript (JSX)
 
-  import { supabase } from '@/lib/supabaseClient';
+Backend:
+  - Next.js API Routes (app/api/**/route.js)
+  - Supabase (PostgreSQL database)
+  - Supabase Realtime (live subscriptions)
+  - Supabase Storage (teacher-avatars, admin-avatars)
 
-  Usage: Browser-side client using anon key + RLS.
-  Use in: page.jsx for realtime subscriptions, service files for client queries.
+Database:
+  - Supabase PostgreSQL
+  - Row Level Security (RLS) enabled on all tables
+  - All tables use: TO authenticated USING (true)
 
-────────────────────────────────────────────────────────────────────────────────
+Key Libraries:
+  - @supabase/supabase-js
+  - @supabase/ssr
 
-FILE: lib/supabaseAdmin.js
-TYPE: Named export
-EXPORT: supabaseAdmin
-
-  import { supabaseAdmin } from '@/lib/supabaseAdmin';
-
-  Usage: Server-side only, bypasses RLS.
-  Use in: API route files only (app/api/**/route.js).
-  NEVER use in client components.
-
-================================================================================
-UI COMPONENTS
-================================================================================
-
-FILE: components/ui/Skeleton.jsx
-TYPE: Default export + named exports
-EXPORTS:
-  - default: Skeleton
-  - named: SkeletonText, SkeletonCard, SkeletonTable, SkeletonList
-
-  import Skeleton from '@/components/ui/Skeleton';
-  import Skeleton, { SkeletonText, SkeletonCard, SkeletonTable, SkeletonList } from '@/components/ui/Skeleton';
-
-  Skeleton props:
-    - width (string, default '100%')
-    - height (string, default '1rem')
-    - rounded ('sm' | 'md' | 'lg' | 'full', default 'md')
-    - className (string)
-
-  SkeletonText props:
-    - lines (number, default 3)
-    - className (string)
-
-  SkeletonCard props:
-    - className (string)
-
-  SkeletonTable props:
-    - rows (number, default 6)
-    - cols (number, default 4)
-
-  SkeletonList props:
-    - items (number, default 6)
-
-────────────────────────────────────────────────────────────────────────────────
-
-FILE: components/ui/Toast.jsx
-TYPE: Named exports only (NO default export)
-EXPORTS:
-  - Toast
-  - ToastContainer
-
-  import { Toast, ToastContainer } from '@/components/ui/Toast';
-
-  Toast props:
-    - id (required)
-    - type ('success' | 'error' | 'warning' | 'info')
-    - message (string)
-    - onDismiss (function)
-    Auto-dismisses after 4 seconds.
-
-  ToastContainer props:
-    - toasts (array of { id, type, message })
-    - onDismiss (function)
-
-  Standard usage pattern in any page:
-    const [toasts, setToasts] = useState([]);
-
-    const addToast = useCallback((message, type = 'success') => {
-      const id = Date.now();
-      setToasts(prev => [...prev, { id, message, type }]);
-    }, []);
-
-    const removeToast = useCallback((id) => {
-      setToasts(prev => prev.filter(t => t.id !== id));
-    }, []);
-
-    // In JSX return:
-    <ToastContainer toasts={toasts} onDismiss={removeToast} />
-
-────────────────────────────────────────────────────────────────────────────────
-
-FILE: components/ui/Modal.jsx
-TYPE: Default export + named export
-EXPORTS:
-  - default: Modal
-  - named: ModalFooter
-
-  import Modal, { ModalFooter } from '@/components/ui/Modal';
-
-  Modal props:
-    - isOpen (boolean)
-    - onClose (function)
-    - title (string)
-    - size ('sm' | 'md' | 'lg' | 'xl', default 'md')
-    - children (ReactNode)
-
-  ModalFooter props:
-    - children (ReactNode)
-
-  Features:
-    - Closes on ESC key
-    - Closes on overlay click
-    - Locks body scroll when open
-    - Uses animate-scale-in animation
+IDE:
+  - VS Code (assumed)
 
 ================================================================================
-SHARED COMPONENTS
+[ CURRENT STATE & LATEST CODE ]
 ================================================================================
 
-FILE: components/shared/PageHeader.jsx
-TYPE: Default export
-EXPORT: PageHeader
+COMPLETED FEATURES:
+--------------------------------------------------------------------------------
+[x] Dashboard (/dashboard)
+    - ActiveTermBanner, StatsCard (7 stats)
+    - QuickActions, IssuesSummary
+    - Realtime subscriptions on 6 tables
+    - Skeleton loading
 
-  import PageHeader from '@/components/shared/PageHeader';
+[x] Academic Terms (/academic-terms)
+    - Full CRUD (Add, Edit, Delete)
+    - TermList, TermForm, TermStatusBadge (pulse dot)
+    - Active term auto-deactivates others
+    - Delete checks references before allowing
+    - Realtime subscription
+    - ConfirmDialog for delete
+    - Toast notifications
+    - Skeleton loading
 
-  Props:
-    - title (string, page title)
-    - subtitle (string, optional description)
-    - actions (ReactNode, optional buttons)
-    - className (string, optional)
+[x] NSTP Subject Type Support
+    - nstp enum added to Supabase subject_type via:
+      ALTER TYPE subject_type ADD VALUE IF NOT EXISTS 'nstp';
+    - utils/constants.js updated with NSTP_CONFIG
+    - SubjectForm.jsx updated (NSTP type, auto delivery
+      pattern, manual credit units, info boxes)
+    - SubjectTypeTag.jsx updated (slate gray NSTP tag)
+    - SectionForm.jsx updated (saturday_blocked auto-set
+      for Year 1 sections)
 
-  IMPORTANT: The prop is "actions" (plural), NOT "action" (singular).
+LATEST CODE CHANGES THIS SESSION:
+--------------------------------------------------------------------------------
 
-  Usage:
-    <PageHeader
-      title="Academic Terms"
-      subtitle="Manage school year and semester terms"
-      actions={
-        <button>Add Term</button>
-      }
-    />
+1. utils/constants.js
+   - Added { value: 'nstp', label: 'NSTP' } to SUBJECT_TYPES
+   - Added NSTP_CONFIG at bottom:
+     export const NSTP_CONFIG = {
+       DAY: 'Saturday',
+       APPLIES_TO_YEAR_LEVEL: '1',
+       // Time is NOT fixed - assigned during scheduling
+     };
 
-────────────────────────────────────────────────────────────────────────────────
+2. SubjectForm.jsx
+   - Added 'nstp' to SUBJECT_TYPES local array
+   - Added useEffect to auto-set delivery_pattern = 'single_day'
+     when subject_type === 'nstp'
+   - Modified credit units useEffect to SKIP auto-compute for NSTP
+     (allows manual entry: 0 lec + 0 lab + 3 credits)
+   - Added disabled prop to Delivery Pattern select when NSTP
+   - Added infoBox showing NSTP scheduling info
+   - Added infoBox in Units section for NSTP credit explanation
+   - Made credit_units an editable Input (not display) for NSTP
 
-FILE: components/shared/ConfirmDialog.jsx
-TYPE: Default export
-EXPORT: ConfirmDialog
+3. SubjectTypeTag.jsx
+   - Added nstp to TYPE_CONFIG:
+     nstp: { label: 'NSTP', color: '#64748b', bg: '#f1f5f9' }
 
-  import ConfirmDialog from '@/components/shared/ConfirmDialog';
+4. SectionForm.jsx
+   - Added saturday_blocked: false to DEFAULT_FORM
+   - Added saturday_blocked to section edit population
+   - Added useEffect to auto-set saturday_blocked = true
+     when year_level === '1', false for others
 
-  Props:
-    - isOpen (boolean)
-    - onConfirm (function)
-    - onCancel (function)
-    - title (string)
-    - message (string)
-    - confirmLabel (string, default 'Confirm')
-    - cancelLabel (string, default 'Cancel')
-    - variant ('danger' | 'warning' | 'info', default 'danger')
-    - loading (boolean, default false)
+NSTP BUSINESS RULES (CONFIRMED):
+--------------------------------------------------------------------------------
+  - NSTP 1 = 1st Semester, Year 1 (all programs)
+  - NSTP 2 = 2nd Semester, Year 1 (all programs)
+  - Lec Units: 0, Lab Units: 0, Credit Units: 3 (manual)
+  - Subject Type: nstp
+  - Delivery Pattern: single_day (auto-set, locked/disabled)
+  - NSTP is always on Saturday for Year 1 sections
+  - Time is NOT fixed - flexible during schedule generation
+  - All OTHER regular subjects for Year 1 = Mon-Fri ONLY
+  - saturday_blocked = true auto-set for all Year 1 sections
+  - NSTP is inputted as a real subject in Curriculum > Subjects
+  - NSTP is scheduled by the engine on Saturday (special handling)
+  - Regular subjects skip Saturday if saturday_blocked = true
 
-  Features:
-    - Closes on ESC key (when not loading)
-    - Closes on overlay click (when not loading)
-    - Locks body scroll when open
-    - Shows icon based on variant
-    - Shows spinner when loading
-    - Uses animate-scale-in animation
+CURRENTLY IN PROGRESS:
+--------------------------------------------------------------------------------
+  [ ] Teachers Section - about to start building
 
-  Usage:
-    <ConfirmDialog
-      isOpen={!!itemToDelete}
-      title="Delete Item"
-      message="Are you sure? This action cannot be undone."
-      confirmLabel="Delete"
-      cancelLabel="Cancel"
-      onConfirm={handleDelete}
-      onCancel={() => setItemToDelete(null)}
-      loading={deleteLoading}
-      variant="danger"
-    />
+  Files identified to build next:
+  PHASE 1 - Teacher List:
+    app/api/teachers/route.js
+    app/api/teachers/[id]/route.js
+    teachers/list/services/teacherService.js
+    teachers/list/components/TeacherList.jsx
+    teachers/list/components/TeacherList.module.css
+    teachers/list/components/TeacherCard.jsx
+    teachers/list/components/TeacherCard.module.css
+    teachers/list/components/TeacherForm.jsx
+    teachers/list/components/TeacherForm.module.css
+    teachers/list/page.jsx
+    teachers/list/page.module.css
+
+  PHASE 2 - Availability:
+    app/api/teachers/availability/route.js
+    app/api/teachers/availability/[id]/route.js
+    teachers/availability/services/availabilityService.js
+    teachers/availability/components/AvailabilityGrid.jsx
+    teachers/availability/components/AvailabilityGrid.module.css
+    teachers/availability/components/AvailabilityForm.jsx
+    teachers/availability/components/AvailabilityForm.module.css
+    teachers/availability/page.jsx
+    teachers/availability/page.module.css
+
+  PHASE 3 - Subject Assignments:
+    app/api/teachers/assignments/route.js
+    app/api/teachers/assignments/[id]/route.js
+    teachers/subject-assignments/services/assignmentService.js
+    teachers/subject-assignments/components/AssignmentList.jsx
+    teachers/subject-assignments/components/AssignmentList.module.css
+    teachers/subject-assignments/components/AssignmentForm.jsx
+    teachers/subject-assignments/components/AssignmentForm.module.css
+    teachers/subject-assignments/page.jsx
+    teachers/subject-assignments/page.module.css
+
+  PHASE 4 - Teachers Hub:
+    teachers/page.jsx
+    teachers/page.module.css
+
+NOTHING BROKEN:
+--------------------------------------------------------------------------------
+  - All completed features are working
+  - No known errors or pending fixes
 
 ================================================================================
-NEXT.JS 15+ API ROUTE RULES
+[ ARCHITECTURE & DESIGN CONSTRAINTS ]
 ================================================================================
 
-CRITICAL: params is a Promise in Next.js 15+.
-Always await params before using:
+FOLDER STRUCTURE:
+--------------------------------------------------------------------------------
+schedy/
+┣ app/
+┃ ┣ (admin)/
+┃ ┃ ┣ academic-terms/     ← DONE
+┃ ┃ ┣ curriculum/
+┃ ┃ ┃ ┣ programs/
+┃ ┃ ┃ ┣ subjects/         ← NSTP updated
+┃ ┃ ┃ ┗ versions/
+┃ ┃ ┣ dashboard/          ← DONE
+┃ ┃ ┣ profile/
+┃ ┃ ┣ reports/
+┃ ┃ ┣ rooms-venues/
+┃ ┃ ┣ scheduling/
+┃ ┃ ┣ sections/
+┃ ┃ ┣ teachers/           ← IN PROGRESS
+┃ ┃ ┃ ┣ availability/
+┃ ┃ ┃ ┣ list/
+┃ ┃ ┃ ┣ subject-assignments/
+┃ ┃ ┃ ┣ page.jsx
+┃ ┃ ┃ ┗ page.module.css
+┃ ┃ ┗ layout.jsx
+┃ ┣ (auth)/
+┃ ┃ ┗ login/
+┃ ┣ api/
+┃ ┃ ┣ academic-terms/
+┃ ┃ ┣ auth/
+┃ ┃ ┣ curriculum-versions/
+┃ ┃ ┣ programs/
+┃ ┃ ┣ reports/
+┃ ┃ ┣ scheduling/
+┃ ┃ ┣ sections/
+┃ ┃ ┣ subjects/
+┃ ┃ ┣ teachers/           ← TO BUILD
+┃ ┃ ┃ ┣ route.js
+┃ ┃ ┃ ┣ [id]/route.js
+┃ ┃ ┃ ┣ availability/
+┃ ┃ ┃ ┃ ┣ route.js
+┃ ┃ ┃ ┃ ┗ [id]/route.js
+┃ ┃ ┃ ┗ assignments/
+┃ ┃ ┃   ┣ route.js
+┃ ┃ ┃   ┗ [id]/route.js
+┃ ┃ ┗ venues/
+┣ components/
+┃ ┣ layout/
+┃ ┃ ┣ AdminHeader.jsx
+┃ ┃ ┣ AdminSidebar.jsx
+┃ ┃ ┣ SidebarNavGroup.jsx
+┃ ┃ ┗ SidebarNavItem.jsx
+┃ ┣ schedule/
+┃ ┣ shared/
+┃ ┃ ┣ ConfirmDialog.jsx   ← USE THIS for delete confirmations
+┃ ┃ ┣ FilterBar.jsx
+┃ ┃ ┣ PageHeader.jsx      ← USE THIS, prop is "actions" not "action"
+┃ ┃ ┗ StatusBadge.jsx
+┃ ┗ ui/
+┃   ┣ AvatarUpload.jsx
+┃   ┣ Button.jsx
+┃   ┣ Card.jsx
+┃   ┣ Input.jsx
+┃   ┣ LoadingSpinner.jsx
+┃   ┣ Modal.jsx            ← import Modal, { ModalFooter }
+┃   ┣ Select.jsx
+┃   ┣ Skeleton.jsx         ← default + named exports
+┃   ┣ Toast.jsx            ← named exports ONLY (no default)
+┃   ┗ Textarea.jsx
+┣ config/
+┣ hooks/
+┣ lib/
+┃ ┣ supabaseClient.js      ← browser-side, realtime
+┃ ┗ supabaseAdmin.js       ← API routes ONLY
+┣ styles/
+┣ utils/
+┃ ┣ constants.js           ← UPDATED with NSTP_CONFIG
+┃ ┗ validation.js
 
-  export async function PUT(request, { params }) {
-    const { id } = await params;
-    // ... rest of handler
-  }
+NAMING CONVENTIONS:
+--------------------------------------------------------------------------------
+  Component  : PascalCase.jsx
+  CSS Module : PascalCase.module.css
+  Service    : camelCase.js
+  Hook       : useCamelCase.js
 
-  // WRONG (will throw error):
-  export async function PUT(request, { params }) {
-    const { id } = params;  // ← ERROR: params is a Promise
-  }
+CRITICAL IMPORT RULES:
+--------------------------------------------------------------------------------
+  supabase client  : import { supabase } from '@/lib/supabaseClient'
+  supabase admin   : import { supabaseAdmin } from '@/lib/supabaseAdmin'
+  Toast            : import { Toast, ToastContainer } from '@/components/ui/Toast'
+                     (NO default export)
+  Modal            : import Modal, { ModalFooter } from '@/components/ui/Modal'
+  PageHeader       : import PageHeader from '@/components/shared/PageHeader'
+                     prop = "actions" NOT "action"
+  ConfirmDialog    : import ConfirmDialog from '@/components/shared/ConfirmDialog'
+  Skeleton         : import Skeleton from '@/components/ui/Skeleton'
+                     import Skeleton, { SkeletonText, SkeletonCard,
+                     SkeletonTable, SkeletonList } from '@/components/ui/Skeleton'
 
-This applies to ALL dynamic API routes: PUT, DELETE, GET, PATCH.
-
-================================================================================
-API ROUTE PATTERNS
-================================================================================
-
-All API routes must:
-1. Use supabaseAdmin (NOT supabase client)
-2. Await params for dynamic routes
-3. Return NextResponse.json()
-4. Try-catch all operations
-5. Never expose raw DB errors to users
-6. Handle duplicate constraint errors (code 23505) gracefully
-7. Check for references before delete (return user-friendly error)
-
-Standard API route structure:
-
-  import { supabaseAdmin } from '@/lib/supabaseAdmin';
-  import { NextResponse } from 'next/server';
-
-  export async function GET() {
-    try {
-      const { data, error } = await supabaseAdmin
-        .from('table_name')
-        .select('columns')
-        .order('column', { ascending: false });
-
-      if (error) throw error;
-      return NextResponse.json({ data }, { status: 200 });
-    } catch (error) {
-      console.error('[GET /api/route]', error);
-      return NextResponse.json(
-        { error: 'User-friendly error message.' },
-        { status: 500 }
-      );
+NEXT.JS 15+ CRITICAL RULE:
+--------------------------------------------------------------------------------
+  params is a Promise - always await:
+    export async function PUT(request, { params }) {
+      const { id } = await params;  // CORRECT
     }
-  }
+
+STYLING RULES:
+--------------------------------------------------------------------------------
+  - Tailwind  : layout, spacing, responsiveness
+  - CSS Modules: custom styles, hover, transitions
+  - Global CSS : color variables, animations, typography
+  - RED theme  : primary color scheme
+  - CSS vars   : var(--bg-primary), var(--text-primary), etc.
+  - NEVER hardcode hex colors in components
+
+MANDATORY RULES:
+--------------------------------------------------------------------------------
+  [1] Realtime subscriptions on ALL data hooks
+  [2] Skeleton loading on ALL pages and components
+  [3] Mobile-first responsive design (Tailwind breakpoints)
+  [4] Try-catch on ALL async operations
+  [5] Toast notifications for user feedback
+  [6] ConfirmDialog for all delete actions
+  [7] Disable buttons during form submission
+  [8] supabaseAdmin in API routes ONLY
+  [9] supabase client for browser and realtime ONLY
+  [10] Services use fetch() - never call Supabase directly
+
+DATABASE SCHEMA (KEY TABLES):
+--------------------------------------------------------------------------------
+  academic_terms:
+    id, academic_year, semester, status,
+    created_at, updated_at
+
+  programs:
+    id, code (BSIT|BSBA|BEED|BSHM), name
+
+  curriculum_versions:
+    id, program_id, curriculum_name, version_code,
+    effective_year, is_active
+
+  subjects:
+    id, curriculum_version_id, subject_code, title,
+    lec_units, lab_units, credit_units,
+    year_level, semester,
+    subject_type (lecture_only|lecture_lab|pe|practicum|
+                  ojt|internship|field_study|nstp),
+    delivery_pattern (split_lec_lab|combined_lec_lab|
+                      flexible|single_day),
+    required_venue_type, required_venue_subtype,
+    duration_override_hours, color, text_color, notes
+
+  sections:
+    id, term_id, program_id, curriculum_version_id,
+    year_level, section_name, status,
+    saturday_blocked (auto true for year_level = '1')
+
+  teachers:
+    id, name, employment_type (full_time|part_time),
+    status, max_teaching_days (1-6),
+    max_load_units, avatar_url
+
+  teacher_availability:
+    id, teacher_id, day (Mon-Sat),
+    start_time, end_time
+
+  teacher_subject_assignments:
+    id, term_id, teacher_id, subject_id, program_scope
+
+  venues:
+    id, name, venue_type, venue_subtype, status, notes
+
+  schedule_entries:
+    id, term_id, section_id, subject_id,
+    teacher_id, venue_id, day,
+    start_time, end_time,
+    session_part, status, notes
+
+  schedule_conflicts:
+    id, term_id, entry_a_id, entry_b_id,
+    conflict_type, description,
+    is_resolved, resolved_at
+
+  schedule_generation_logs:
+    id, term_id, scope, regeneration_mode,
+    scope_target (jsonb), total_entries_generated,
+    total_conflicts_detected, total_unassigned,
+    generation_notes, generated_at
 
 ================================================================================
-SERVICE LAYER PATTERNS
+[ UPCOMING ROADMAP ]
 ================================================================================
 
-All service files use fetch() to call API routes.
-Services do NOT call Supabase directly.
-Services are located at: app/(admin)/feature/services/featureService.js
+IMMEDIATE NEXT STEPS (Teachers Section):
+--------------------------------------------------------------------------------
+STEP 1: Ask user to paste existing files:
+  - app/api/teachers/route.js
+  - app/api/teachers/[id]/route.js
+  (Check if they exist, then build or update)
 
-Standard service function:
+STEP 2: Build Teacher List (Phase 1)
+  Files to build in order:
+  1.  app/api/teachers/route.js
+      - GET: fetch all teachers with avatar
+      - POST: create new teacher
+  2.  app/api/teachers/[id]/route.js
+      - GET: single teacher
+      - PUT: update teacher
+      - DELETE: check references first
+  3.  teachers/list/services/teacherService.js
+      - getTeachers(), createTeacher(),
+        updateTeacher(), deleteTeacher()
+  4.  teachers/list/components/TeacherCard.jsx
+      - Avatar display
+      - Employment type badge
+      - Status badge
+      - Edit/Delete actions
+  5.  teachers/list/components/TeacherList.jsx
+      - Grid of TeacherCards
+      - Skeleton loading (6 card skeletons)
+      - Empty state
+  6.  teachers/list/components/TeacherForm.jsx
+      - Name input
+      - Employment type select (full_time | part_time)
+      - Status select (active | inactive)
+      - Max teaching days (1-6)
+      - Max load units
+      - Avatar upload (AvatarUpload component)
+  7.  teachers/list/page.jsx
+      - PageHeader with Add Teacher button
+      - TeacherList component
+      - TeacherForm in Modal
+      - ConfirmDialog for delete
+      - ToastContainer
+      - Realtime subscription on teachers table
 
-  export async function getItems() {
-    try {
-      const res = await fetch('/api/items', {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to fetch items.');
-      return { data: json.data, error: null };
-    } catch (error) {
-      console.error('[featureService.getItems]', error);
-      return { data: null, error: error.message };
-    }
-  }
+STEP 3: Build Availability (Phase 2)
+  - One availability row per teacher per day
+  - Days: Monday to Saturday
+  - Start time and End time per day
+  - AvailabilityGrid shows all days in a table
+  - AvailabilityForm to add/edit per day
 
-================================================================================
-PAGE STATE PATTERN
-================================================================================
+STEP 4: Build Subject Assignments (Phase 3)
+  - Term-based assignments
+  - Teacher + Subject + Program Scope per term
+  - AssignmentList shows current term assignments
+  - AssignmentForm to assign subjects to teacher
+  - Filter by teacher, term, program
 
-Standard page.jsx pattern for any CRUD feature:
+STEP 5: Build Teachers Hub Page (Phase 4)
+  - teachers/page.jsx
+  - Overview/landing for Teachers section
+  - Quick links to List, Availability, Assignments
 
-  'use client';
+AFTER TEACHERS - REMAINING FEATURES:
+--------------------------------------------------------------------------------
+  [ ] Rooms & Venues (rooms-venues/)
+  [ ] Sections (sections/)
+  [ ] Scheduling Engine (lib/scheduling/engine.js)
+      - NSTP special handling (Saturday, flexible time)
+      - Regular subjects skip Saturday for Year 1
+      - Conflict detection
+      - Venue matching by type + subtype
+      - Teacher load balancing
+  [ ] Schedule Generation UI (scheduling/generate/)
+  [ ] Schedule Setup UI (scheduling/setup/)
+  [ ] Manage Schedules (scheduling/manage/)
+  [ ] Conflicts View (scheduling/conflicts/)
+  [ ] Reports - Section Schedules
+  [ ] Reports - Teacher Schedules
+  [ ] Reports - Room & Venue Schedules
+  [ ] Reports - Print / Export (PDF)
+  [ ] Profile Page
 
-  import { useState, useEffect, useCallback } from 'react';
-  import { supabase } from '@/lib/supabaseClient';
-  import PageHeader from '@/components/shared/PageHeader';
-  import Modal from '@/components/ui/Modal';
-  import ConfirmDialog from '@/components/shared/ConfirmDialog';
-  import { ToastContainer } from '@/components/ui/Toast';
+KEY BUSINESS RULES TO REMEMBER:
+--------------------------------------------------------------------------------
+  Teachers:
+    - Full-time: up to 6 days/week, 24 max load units
+    - Part-time: admin sets available days/time manually
+    - Must have subject assignments per term
+    - Load balancing: lighter load teacher preferred first
 
-  export default function FeaturePage() {
-    const [items, setItems] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [modalOpen, setModalOpen] = useState(false);
-    const [selectedItem, setSelectedItem] = useState(null);
-    const [itemToDelete, setItemToDelete] = useState(null);
-    const [formLoading, setFormLoading] = useState(false);
-    const [deleteLoading, setDeleteLoading] = useState(false);
-    const [toasts, setToasts] = useState([]);
+  NSTP:
+    - subject_type = 'nstp'
+    - lec=0, lab=0, credit=3 (manual)
+    - delivery_pattern = 'single_day' (locked)
+    - Always Saturday, time flexible
+    - Year 1 sections: saturday_blocked = true
+    - Regular subjects for Year 1: Mon-Fri ONLY
 
-    const addToast = useCallback((message, type = 'success') => {
-      const id = Date.now();
-      setToasts(prev => [...prev, { id, message, type }]);
-    }, []);
+  Scheduling:
+    - Conflict check: teacher + room + section (not subject)
+    - Same subject, different sections = NOT a conflict
+    - Conflict check is always campus-wide per active term
+    - Default generation scope = Program
+    - BSIT 2(1): split, 2h lec + 3h lab
+    - BSHM combined 2(1): 5-hour block, single day
+    - 3-unit lecture: 3h one day OR 1.5h x 2 days
+    - PE: 2h, once/week, single day
 
-    const removeToast = useCallback((id) => {
-      setToasts(prev => prev.filter(t => t.id !== id));
-    }, []);
-
-    const fetchItems = useCallback(async () => {
-      try {
-        setLoading(true);
-        const { data, error } = await getItems();
-        if (error) throw new Error(error);
-        setItems(data || []);
-      } catch (err) {
-        addToast('Failed to load items.', 'error');
-      } finally {
-        setLoading(false);
-      }
-    }, [addToast]);
-
-    useEffect(() => { fetchItems(); }, [fetchItems]);
-
-    // Realtime
-    useEffect(() => {
-      const channel = supabase
-        .channel('feature_changes')
-        .on('postgres_changes',
-          { event: '*', schema: 'public', table: 'table_name' },
-          () => fetchItems()
-        )
-        .subscribe();
-      return () => supabase.removeChannel(channel);
-    }, [fetchItems]);
-
-    // ... handlers using useCallback with proper dependencies
-
-    return (
-      <div>
-        <PageHeader title="Feature" subtitle="..." actions={...} />
-        <List items={items} loading={loading} onEdit={...} onDelete={...} />
-        <Modal isOpen={modalOpen} onClose={...} title="...">
-          <Form ... />
-        </Modal>
-        <ConfirmDialog isOpen={!!itemToDelete} ... />
-        <ToastContainer toasts={toasts} onDismiss={removeToast} />
-      </div>
-    );
-  }
-
-================================================================================
-REALTIME SUBSCRIPTION PATTERN
-================================================================================
-
-Always use supabase client (NOT supabaseAdmin) for realtime.
-Always unsubscribe on unmount.
-Use useCallback for fetchItems and add to dependency array.
-
-  useEffect(() => {
-    const channel = supabase
-      .channel('unique_channel_name')
-      .on('postgres_changes',
-        { event: '*', schema: 'public', table: 'table_name' },
-        (payload) => {
-          console.log('[Realtime] table_name changed:', payload);
-          fetchItems();
-        }
-      )
-      .subscribe((status) => {
-        console.log('[Realtime] subscription status:', status);
-      });
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [fetchItems]);
+  Venues:
+    - SCI LAB = Lecture type (NOT Lab)
+    - BSIT lab subjects -> CL 1 or CL 2
+    - BSHM lab -> KITCHEN or FUNCTION HALL
+    - Match by venue_type + venue_subtype
 
 ================================================================================
-AUTHENTICATION REQUIREMENT
-================================================================================
-
-CRITICAL: User MUST be logged in for RLS policies to work.
-All tables use RLS with policy: TO authenticated USING (true).
-If user is not authenticated, all Supabase queries return null/empty.
-
-The dashboard service file (dashboardService.js) uses supabase client
-directly (NOT through API routes) for stats queries. This requires
-the user to be authenticated.
-
-If queries return null unexpectedly, check:
-1. Is the user logged in?
-2. Is the auth token in localStorage?
-3. Is RLS enabled on the table?
-4. Does the RLS policy allow authenticated users?
-
-================================================================================
-COMPLETED FEATURES
-================================================================================
-
-1. Dashboard (/dashboard) - DONE
-   - ActiveTermBanner
-   - StatsCard (7 stats)
-   - QuickActions
-   - IssuesSummary
-   - Realtime subscriptions on 6 tables
-   - Skeleton loading
-
-2. Academic Terms (/academic-terms) - DONE
-   - CRUD operations (Add, Edit, Delete)
-   - TermList with skeleton loading
-   - TermForm with validation
-   - TermStatusBadge with pulse dot
-   - Active term auto-deactivates others
-   - Delete checks for references (sections, schedules, assignments)
-   - Realtime subscription
-   - ConfirmDialog for delete
-   - Toast notifications
-
-================================================================================
-KNOWN GOTCHAS
-================================================================================
-
-1. PageHeader prop is "actions" not "action"
-2. Toast uses named exports only, no default export
-3. Skeleton uses default export for base Skeleton component
-4. params must be awaited in API routes (Next.js 15+)
-5. supabaseAdmin for API routes, supabase for client/realtime
-6. User must be authenticated for RLS queries to work
-7. academic_terms has partial unique index: only one active term allowed
-8. When setting a term to active, deactivate all others first
-9. Channel names must be unique per subscription
-10. Always add fetchItems() call after successful mutations as backup
-
-================================================================================
-END OF COMPONENT EXPORT & IMPORT REFERENCE
+                         END OF PROJECT HANDOFF STATE
+              Paste this entire block into a new AI session to resume.
 ================================================================================

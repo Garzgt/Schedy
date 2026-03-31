@@ -17,6 +17,7 @@ import styles from './page.module.css';
 
 export default function SubjectsPage() {
   const [subjects, setSubjects] = useState([]);
+  const [allSubjectsUnfiltered, setAllSubjectsUnfiltered] = useState([]); // ← ADDED
   const [versions, setVersions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -38,6 +39,12 @@ export default function SubjectsPage() {
 
   const removeToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  // ← ADDED: Fetch ALL subjects without filters (for prerequisites)
+  const fetchAllSubjectsUnfiltered = useCallback(async () => {
+    const { data, error } = await subjectService.getAll({});
+    if (!error) setAllSubjectsUnfiltered(data || []);
   }, []);
 
   const fetchSubjects = useCallback(async () => {
@@ -68,7 +75,8 @@ export default function SubjectsPage() {
   useEffect(() => {
     fetchSubjects();
     fetchVersions();
-  }, [fetchSubjects, fetchVersions]);
+    fetchAllSubjectsUnfiltered(); // ← ADDED
+  }, [fetchSubjects, fetchVersions, fetchAllSubjectsUnfiltered]);
 
   // Realtime subscription
   useEffect(() => {
@@ -77,12 +85,15 @@ export default function SubjectsPage() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'subjects' },
-        () => fetchSubjects()
+        () => {
+          fetchSubjects();
+          fetchAllSubjectsUnfiltered(); // ← ADDED: also refresh unfiltered list
+        }
       )
       .subscribe();
 
     return () => supabase.removeChannel(channel);
-  }, [fetchSubjects]);
+  }, [fetchSubjects, fetchAllSubjectsUnfiltered]);
 
   const handleAdd = () => {
     setSelectedSubject(null);
@@ -109,6 +120,7 @@ export default function SubjectsPage() {
     } else {
       addToast({ type: 'success', message: 'Subject deleted successfully' });
       fetchSubjects();
+      fetchAllSubjectsUnfiltered(); // ← ADDED
     }
 
     setDeleteLoading(false);
@@ -136,6 +148,7 @@ export default function SubjectsPage() {
       });
       setModalOpen(false);
       fetchSubjects();
+      fetchAllSubjectsUnfiltered(); // ← ADDED
     }
 
     setFormLoading(false);
@@ -253,7 +266,7 @@ export default function SubjectsPage() {
         onSubmit={handleSubmit}
         subject={selectedSubject}
         versions={versions}
-        allSubjects={subjects}
+        allSubjects={allSubjectsUnfiltered} // ← CHANGED: use unfiltered list
         loading={formLoading}
       />
 
