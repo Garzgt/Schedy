@@ -548,6 +548,28 @@ SCHEDULE-SPECIFIC RULES
      - Time is flexible (not fixed) - assigned during generation
      - Duration: 2 hours per session, once per week (single_day)
 
+   BSHM Lecture-Lab Rules during generation (UPDATED):
+     - Detect subjects with subject_type = 'lecture_lab'
+     - For confirmed BSHM combined subjects, use combined_lec_lab:
+       * HPKITCHEN
+       * HEBREPAS
+       * HEBARBEV
+       * HEHOUSEKEEPING
+       * HEWEST
+     - For confirmed BSHM split subject, use split_lec_lab:
+       * HPRESEARCH
+     - Other BSHM lecture_lab subjects from curriculum guide need
+       confirmation from real schedules before finalizing pattern:
+       * HPLODGING
+       * HEFNB
+       * THEFRONTOP
+       * HEDESIGN
+       * HEASIAN
+       * HPRMICE
+       * HPBUSTECH
+       * HPERGONOMICS
+       * HECATMA
+
 4. CONFLICT DETECTION
 --------------------------------------------------------------------------------
    - Check teacher conflicts  (same teacher, same time, same day)
@@ -629,6 +651,13 @@ COMPLETED FEATURES
        - Pagination (10, 25, 50, 100 per page)
        - Filter by version, year level, semester
        - Realtime updates
+       - PE / PATHFit auto-setup in SubjectForm:
+         * delivery_pattern = single_day
+         * lec_units = 0
+         * lab_units = 0
+         * credit_units = 2
+         * required_venue_type = Open Area
+         * required_venue_subtype = PE
 
    [x] Sections
        - CRUD (Add, Edit, Delete)
@@ -695,6 +724,16 @@ COMPLETED FEATURES
        - credit_units = 2, lec_units = 0, lab_units = 0
        - 2 hours per session, once per week
 
+   [x] Profile Page
+       - Profile info card + Change Password card
+       - admin_profile table integration
+       - Avatar upload to admin-avatars bucket
+       - Profile update (full_name, email, avatar_url)
+       - Change password form with validation
+       - Password strength indicator
+       - Manual save required after avatar upload
+       - Fixed eye-toggle alignment in password fields
+
 ================================================================================
 KNOWN GOTCHAS
 ================================================================================
@@ -731,6 +770,13 @@ KNOWN GOTCHAS
    27. Multi-subject assignment selection persists across filter changes
    28. CSS variables (var(--primary-500)) do NOT resolve properly,
        always use hardcoded hex colors (#ef4444, #dc2626, etc.)
+   29. Avatar upload to storage does NOT auto-save to database;
+       user must still click "Save Changes" in Profile page
+   30. admin_profile row must exist for logged-in user, or profile
+       fetch will return 0 rows
+   31. BSHM 1st semester curriculum is now available from images,
+       but several lecture_lab delivery patterns still need
+       confirmation from real schedules
 
 ================================================================================
 SUBJECT INPUT GUIDELINES
@@ -751,7 +797,8 @@ SUBJECT INPUT GUIDELINES
 
 2. PE / PATHFit SUBJECTS
 --------------------------------------------------------------------------------
-   Subject Code      : PATHFit 112, 122, 212, 222 (or PE equivalent)
+   Subject Code      : PATHFit 112, 122, 212, 222
+                       OR PE 1, PE 2, PE 3, PE 4
    Subject Type      : pe
    Delivery Pattern  : single_day (auto-set, locked)
    Lec Units         : 0
@@ -803,7 +850,7 @@ SUBJECT INPUT GUIDELINES
      Venue Type (Lec)  : Lecture / General
      Venue Type (Lab)  : Lab / Computer Lab (CL 1 or CL 2)
 
-   BSHM Pattern (Combined):
+   BSHM Pattern (Combined - CONFIRMED):
      Subject Type      : lecture_lab
      Delivery Pattern  : combined_lec_lab
      Lec Units         : 2
@@ -811,7 +858,40 @@ SUBJECT INPUT GUIDELINES
      Credit Units      : 3
      Duration          : 5h continuous block (single day)
      Venue Type        : Lab / Kitchen or Lab / Function Hall
-     Examples          : HPKITCHEN, HEBREPAS, HEBARBEV, HEWEST
+     Examples          : HPKITCHEN, HEBREPAS, HEBARBEV,
+                         HEHOUSEKEEPING, HEWEST
+
+   BSHM Pattern (Split - CONFIRMED):
+     Subject Type      : lecture_lab
+     Delivery Pattern  : split_lec_lab
+     Lec Units         : 2
+     Lab Units         : 1
+     Credit Units      : 3
+     Duration          : lecture and lab are separate entries
+     Example           : HPRESEARCH
+
+   BSHM Pattern (Needs Confirmation from Real Schedule):
+     Subject Type      : lecture_lab
+     Lec Units         : 2
+     Lab Units         : 1
+     Credit Units      : 3
+     Possible Subjects : HPLODGING, HEFNB, THEFRONTOP, HEDESIGN,
+                         HEASIAN, HPRMICE, HPBUSTECH,
+                         HPERGONOMICS, HECATMA
+
+6. BSHM CURRICULUM COVERAGE (UPDATED)
+--------------------------------------------------------------------------------
+   BSHM curriculum images now cover:
+     - 1st Year 1st Semester
+     - 1st Year 2nd Semester
+     - 2nd Year 1st Semester
+     - 2nd Year 2nd Semester
+     - 3rd Year 1st Semester
+     - 3rd Year 2nd Semester
+     - 4th Year 1st Semester
+     - 4th Year 2nd Semester
+
+   This resolves the previous missing BSHM 1st semester data gap.
 
 ================================================================================
 DEVELOPMENT WORKFLOW
@@ -873,6 +953,8 @@ COMMON MISTAKES TO AVOID
    20. Assuming teachers are locked to departments
        (they can teach any program)
    21. Not persisting multi-select state across filter changes
+   22. Assuming all BSHM lecture_lab subjects use the same pattern
+       (some are combined, some split, some still need confirmation)
 
 ================================================================================
 END OF SCHEDY DEVELOPMENT RULES & GUIDELINES

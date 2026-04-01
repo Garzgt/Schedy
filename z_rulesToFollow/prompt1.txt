@@ -53,6 +53,8 @@ Notes:
   - OJT / Practicum: special course type, different scheduling
   - BSHM: strong confirmed scheduling patterns from real samples
   - BEED: partially confirmed from schedule samples and subject images
+  - BSHM curriculum guide images are now available for all year levels
+    and both semesters
 
 D. SECTIONS
 --------------------------------------------------------------------------------
@@ -200,6 +202,17 @@ BSHM 2(1) Pattern (NOT uniform):
   Split (split_lec_lab):
     - Lecture and lab are separate entries
     Example: HPRESEARCH
+
+  Needs confirmation from real schedules:
+    - HPLODGING
+    - HEFNB
+    - THEFRONTOP
+    - HEDESIGN
+    - HEASIAN
+    - HPRMICE
+    - HPBUSTECH
+    - HPERGONOMICS
+    - HECATMA
 
 3-Unit Lecture Only:
   - 3 hours per week
@@ -351,19 +364,36 @@ BEED:
 
 L. BSHM SUBJECT / VENUE INSIGHT
 --------------------------------------------------------------------------------
-CONFIRMED (2nd Semester only):
+BSHM curriculum guide is now available for all year levels and semesters.
+
+1st Year 1st Sem:
+  STS 103, ARTAP 103, HPLODGING, THMKTG,
+  PRC 113, THSAFETY, KONKOM 113, PE 1, NSTP 1
 
 1st Year 2nd Sem:
-  PURCOM 101, RPH 103, MMW 103, THPHILTOUR,
-  HPKITCHEN, THMACROTOUR, DALFIL 123, PATHFit 122
+  PURCOM 101, MMW 103, THPHILTOUR, HPKITCHEN,
+  THMACROTOUR, DALFIL 123, PE 2, NSTP 2
+
+2nd Year 1st Sem:
+  THMICROTOUR, USELF 133, HEFNB, CES 103,
+  THEFRONTOP, HPFOODSERV, SOSLIT 213,
+  HEDESIGN, PE 3
 
 2nd Year 2nd Sem:
   HPFORLANG 1, HECOSTCON, HEBARBEV, HEBREPAS,
-  HEHOUSEKEEPING, GENSOC 103, RES 223, PATHFit 222
+  HEHOUSEKEEPING, GENSOC 103, RES 223, PE 4
+
+3rd Year 1st Sem:
+  HPFORLANG 2, CONWORLD 103, ETHICS 103, HEASIAN,
+  BOPMAN, HPRMICE, THENTREP, THECRISIS
 
 3rd Year 2nd Sem:
   THLEGAL, HPRESEARCH, HEWEST, HETRENDS,
   BSTRATMA, THPROFDEV, RIZAL 203
+
+4th Year 1st Sem:
+  HPBUSTECH, HPERGONOMICS, HECATMA,
+  THDIVERSITY, THQUALITY
 
 4th Year 2nd Sem:
   HPRAC
@@ -376,11 +406,17 @@ Venue Matching:
   HEHOUSEKEEPING -> FUNCTION HALL
   HPRESEARCH Lab -> FUNCTION HALL
   HPRAC          -> OFF CAMPUS
-  PATHFit        -> PE AREA or CONFERENCE HALL
+  PE / PATHFit   -> PE AREA or CONFERENCE HALL
 
-MISSING DATA:
-  BSHM 1st Semester (all year levels) -> NOT in stored data yet
-  User is collecting this information
+Confirmed Combined BSHM lecture_lab:
+  HPKITCHEN, HEBREPAS, HEBARBEV, HEHOUSEKEEPING, HEWEST
+
+Confirmed Split BSHM lecture_lab:
+  HPRESEARCH
+
+BSHM lecture_lab subjects needing schedule confirmation:
+  HPLODGING, HEFNB, THEFRONTOP, HEDESIGN,
+  HEASIAN, HPRMICE, HPBUSTECH, HPERGONOMICS, HECATMA
 
 M. BEED SUBJECT / VENUE INSIGHT
 --------------------------------------------------------------------------------
@@ -548,6 +584,13 @@ COMPLETED FEATURES:
       - Pagination (10, 25, 50, 100 per page)
       - Filter by version, year level, semester
       - Realtime updates
+      - PE SubjectForm auto-sets:
+        * delivery_pattern = single_day
+        * lec_units = 0
+        * lab_units = 0
+        * credit_units = 2
+        * required_venue_type = Open Area
+        * required_venue_subtype = PE
 
   [x] Sections
       - CRUD (Add, Edit, Delete)
@@ -605,13 +648,22 @@ COMPLETED FEATURES:
       - Auto delivery pattern, manual credit units
       - 2 hours per session, single day
 
+  [x] Profile Page
+      - Profile info card + Change Password card
+      - admin_profile table integration
+      - Avatar upload to admin-avatars bucket
+      - Profile update (full_name, email, avatar_url)
+      - Change password form with validation
+      - Password strength indicator
+      - Manual save required after avatar upload
+      - Fixed eye-toggle alignment in password fields
+
 IN PROGRESS / NEXT:
   [ ] Scheduling Engine (engine.js, restrictions.js, etc.)
   [ ] Schedule Generation UI
   [ ] Manage Schedules
   [ ] Conflicts
   [ ] Reports (Section, Teacher, Venue, Print/Export)
-  [ ] Profile Page
 
 KEY DECISIONS:
   - NSTP is inputted as a subject (subject_type = nstp)
@@ -637,6 +689,8 @@ KEY DECISIONS:
   - Teacher availability validates max_teaching_days
   - Multi-subject assignment selection persists across filters
   - Hardcoded hex colors (#ef4444, #dc2626) instead of CSS variables
+  - BSHM curriculum guide now covers all year levels and semesters
+  - Some BSHM lecture_lab patterns still need schedule confirmation
 
 ================================================================================
 4. STYLE GUIDE
