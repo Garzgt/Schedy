@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import PageHeader from '@/components/shared/PageHeader';
 import Button from '@/components/ui/Button';
@@ -17,7 +17,7 @@ import styles from './page.module.css';
 
 export default function SubjectsPage() {
   const [subjects, setSubjects] = useState([]);
-  const [allSubjectsUnfiltered, setAllSubjectsUnfiltered] = useState([]); // ← ADDED
+  const [allSubjectsUnfiltered, setAllSubjectsUnfiltered] = useState([]);
   const [versions, setVersions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -33,6 +33,10 @@ export default function SubjectsPage() {
   const [filterYearLevel, setFilterYearLevel] = useState('');
   const [filterSemester, setFilterSemester] = useState('');
 
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   const addToast = useCallback((toast) => {
     const id = Date.now();
     setToasts((prev) => [...prev, { ...toast, id }]);
@@ -42,7 +46,6 @@ export default function SubjectsPage() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  // ← ADDED: Fetch ALL subjects without filters (for prerequisites)
   const fetchAllSubjectsUnfiltered = useCallback(async () => {
     const { data, error } = await subjectService.getAll({});
     if (!error) setAllSubjectsUnfiltered(data || []);
@@ -63,6 +66,7 @@ export default function SubjectsPage() {
       setSubjects([]);
     } else {
       setSubjects(data || []);
+      setCurrentPage(1); // Reset to page 1 when filters change
     }
 
     setLoading(false);
@@ -76,7 +80,7 @@ export default function SubjectsPage() {
   useEffect(() => {
     fetchSubjects();
     fetchVersions();
-    fetchAllSubjectsUnfiltered(); // ← ADDED
+    fetchAllSubjectsUnfiltered();
   }, [fetchSubjects, fetchVersions, fetchAllSubjectsUnfiltered]);
 
   // Realtime subscription
@@ -88,7 +92,7 @@ export default function SubjectsPage() {
         { event: '*', schema: 'public', table: 'subjects' },
         () => {
           fetchSubjects();
-          fetchAllSubjectsUnfiltered(); // ← ADDED: also refresh unfiltered list
+          fetchAllSubjectsUnfiltered();
         }
       )
       .subscribe();
@@ -110,56 +114,52 @@ export default function SubjectsPage() {
     setSubjectToDelete(subject);
   };
 
-const confirmDelete = async () => {
-  if (!subjectToDelete) return;
+  const confirmDelete = async () => {
+    if (!subjectToDelete) return;
 
-  setDeleteLoading(true);
-  
-  // First attempt: check for assignments
-  if (!deleteAssignments) {
-    const { error, assignments } = await subjectService.delete(subjectToDelete.id, false);
+    setDeleteLoading(true);
+    
+    if (!deleteAssignments) {
+      const { error, assignments } = await subjectService.delete(subjectToDelete.id, false);
 
-    if (error && assignments) {
-      // Show warning with assignments
-      setDeleteAssignments(assignments);
-      setDeleteLoading(false);
-      return;
-    }
+      if (error && assignments) {
+        setDeleteAssignments(assignments);
+        setDeleteLoading(false);
+        return;
+      }
 
-    if (error) {
-      addToast({ type: 'error', message: error });
+      if (error) {
+        addToast({ type: 'error', message: error });
+        setDeleteLoading(false);
+        setSubjectToDelete(null);
+        return;
+      }
+
+      addToast({ type: 'success', message: 'Subject deleted successfully' });
+      fetchSubjects();
+      fetchAllSubjectsUnfiltered();
       setDeleteLoading(false);
       setSubjectToDelete(null);
       return;
     }
 
-    // Success (no assignments)
-    addToast({ type: 'success', message: 'Subject deleted successfully' });
-    fetchSubjects();
-    fetchAllSubjectsUnfiltered();
+    const { error } = await subjectService.delete(subjectToDelete.id, true);
+
+    if (error) {
+      addToast({ type: 'error', message: error });
+    } else {
+      addToast({ 
+        type: 'success', 
+        message: `Subject deleted and ${deleteAssignments.count} assignment(s) removed` 
+      });
+      fetchSubjects();
+      fetchAllSubjectsUnfiltered();
+    }
+
     setDeleteLoading(false);
     setSubjectToDelete(null);
-    return;
-  }
-
-  // Force delete with assignments
-  const { error } = await subjectService.delete(subjectToDelete.id, true);
-
-  if (error) {
-    addToast({ type: 'error', message: error });
-  } else {
-    addToast({ 
-      type: 'success', 
-      message: `Subject deleted and ${deleteAssignments.count} assignment(s) removed` 
-    });
-    fetchSubjects();
-    fetchAllSubjectsUnfiltered();
-  }
-
-  setDeleteLoading(false);
-  setSubjectToDelete(null);
-  setDeleteAssignments(null);
-};
+    setDeleteAssignments(null);
+  };
 
   const handleSubmit = async (formData) => {
     setFormLoading(true);
@@ -182,10 +182,33 @@ const confirmDelete = async () => {
       });
       setModalOpen(false);
       fetchSubjects();
-      fetchAllSubjectsUnfiltered(); // ← ADDED
+      fetchAllSubjectsUnfiltered();
     }
 
     setFormLoading(false);
+  };
+
+  // Pagination calculations
+  const totalSubjects = subjects.length;
+  const totalPages = Math.ceil(totalSubjects / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedSubjects = useMemo(
+    () => subjects.slice(startIndex, endIndex),
+    [subjects, startIndex, endIndex]
+  );
+
+  const showingStart = totalSubjects === 0 ? 0 : startIndex + 1;
+  const showingEnd = Math.min(endIndex, totalSubjects);
+
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleItemsPerPageChange = (newItemsPerPage) => {
+    setItemsPerPage(newItemsPerPage);
+    setCurrentPage(1);
   };
 
   // Version filter options
@@ -259,8 +282,8 @@ const confirmDelete = async () => {
           </button>
         )}
 
-        <div className={styles.countBadge}>
-          {subjects.length} subject{subjects.length !== 1 ? 's' : ''}
+        <div className={styles.paginationInfo}>
+          Showing {showingStart}-{showingEnd} of {totalSubjects}
         </div>
       </div>
 
@@ -287,9 +310,16 @@ const confirmDelete = async () => {
           />
         ) : (
           <SubjectList
-            subjects={subjects}
+            subjects={paginatedSubjects}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            // Pagination props
+            currentPage={currentPage}
+            totalPages={totalPages}
+            itemsPerPage={itemsPerPage}
+            totalItems={totalSubjects}
+            onPageChange={handlePageChange}
+            onItemsPerPageChange={handleItemsPerPageChange}
           />
         )}
       </div>
@@ -300,21 +330,21 @@ const confirmDelete = async () => {
         onSubmit={handleSubmit}
         subject={selectedSubject}
         versions={versions}
-        allSubjects={allSubjectsUnfiltered} // ← CHANGED: use unfiltered list
+        allSubjects={allSubjectsUnfiltered}
         loading={formLoading}
       />
 
-  <DeleteSubjectDialog
-  isOpen={!!subjectToDelete}
-  onClose={() => {
-    setSubjectToDelete(null);
-    setDeleteAssignments(null);
-  }}
-  onConfirm={confirmDelete}
-  subject={subjectToDelete}
-  assignments={deleteAssignments}
-  loading={deleteLoading}
-/>
+      <DeleteSubjectDialog
+        isOpen={!!subjectToDelete}
+        onClose={() => {
+          setSubjectToDelete(null);
+          setDeleteAssignments(null);
+        }}
+        onConfirm={confirmDelete}
+        subject={subjectToDelete}
+        assignments={deleteAssignments}
+        loading={deleteLoading}
+      />
 
       <ToastContainer toasts={toasts} onDismiss={removeToast} />
     </div>
