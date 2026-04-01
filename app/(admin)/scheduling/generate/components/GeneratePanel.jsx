@@ -1,0 +1,110 @@
+// app/(admin)/scheduling/generate/components/GeneratePanel.jsx
+'use client';
+
+import { FiZap, FiInfo } from 'react-icons/fi';
+import Button from '@/components/ui/Button';
+import styles from './GeneratePanel.module.css';
+
+export default function GeneratePanel({ config, onGenerate }) {
+  const getScopeLabel = () => {
+    switch (config.scope) {
+      case 'single_section':
+        return 'Single Section';
+      case 'multiple_sections':
+        return 'Multiple Sections';
+      case 'year_level':
+        return 'Year Level';
+      case 'program':
+        return 'Program';
+      case 'whole_term':
+        return 'Whole Term';
+      default:
+        return config.scope;
+    }
+  };
+
+  const getModeLabel = () => {
+    switch (config.regenerationMode) {
+      case 'generate_unscheduled':
+        return 'Generate Unscheduled Only';
+      case 'replace_section':
+        return 'Replace Section Schedules';
+      case 'full_regeneration':
+        return 'Full Regeneration';
+      default:
+        return config.regenerationMode;
+    }
+  };
+
+  const getModeColor = () => {
+    switch (config.regenerationMode) {
+      case 'generate_unscheduled':
+        return '#22c55e';
+      case 'replace_section':
+        return '#f59e0b';
+      case 'full_regeneration':
+        return '#ef4444';
+      default:
+        return '#64748b';
+    }
+  };
+
+  return (
+    <div className={styles.container}>
+      <div className={styles.header}>
+        <div className={styles.iconWrapper}>
+          <FiZap className={styles.icon} />
+        </div>
+        <div>
+          <h2 className={styles.title}>Ready to Generate</h2>
+          <p className={styles.subtitle}>
+            Review your configuration and click Generate to start
+          </p>
+        </div>
+      </div>
+
+      <div className={styles.configBox}>
+        <h3 className={styles.configTitle}>Configuration Summary</h3>
+
+        <div className={styles.configGrid}>
+          <div className={styles.configItem}>
+            <span className={styles.configLabel}>Scope</span>
+            <span className={styles.configValue}>{getScopeLabel()}</span>
+          </div>
+
+          <div className={styles.configItem}>
+            <span className={styles.configLabel}>Mode</span>
+            <span
+              className={styles.configBadge}
+              style={{ '--badge-color': getModeColor() }}
+            >
+              {getModeLabel()}
+            </span>
+          </div>
+        </div>
+
+        {config.regenerationMode === 'full_regeneration' && (
+          <div className={styles.warningBox}>
+            <FiInfo className={styles.warningIcon} />
+            <p className={styles.warningText}>
+              <strong>Warning:</strong> Full regeneration will delete all
+              existing schedules for this term. This action cannot be undone.
+            </p>
+          </div>
+        )}
+      </div>
+
+      <div className={styles.footer}>
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={onGenerate}
+          icon={<FiZap />}
+          className={styles.generateButton}
+        >
+          Generate Schedule Now
+        </Button>
+      </div>
+    </div>
+  );
+}

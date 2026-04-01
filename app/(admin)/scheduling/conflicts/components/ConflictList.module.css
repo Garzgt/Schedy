@@ -1,0 +1,15 @@
+/* app/(admin)/scheduling/conflicts/components/ConflictList.module.css */
+
+.container {
+  margin-top: 2rem;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.emptyWrapper {
+  margin-top: 3rem;
+}

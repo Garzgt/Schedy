@@ -18,31 +18,25 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const termId = searchParams.get('term_id');
-    const programId = searchParams.get('program_id');
-    const yearLevel = searchParams.get('year_level');
-    const status = searchParams.get('status');
 
     let query = supabaseAdmin
       .from('sections')
-      .select(SECTION_SELECT)
-      .order('program_id', { ascending: true })
-      .order('year_level', { ascending: true })
+      .select(`
+        *,
+        programs:program_id (code, name)
+      `)
       .order('section_name', { ascending: true });
 
     if (termId) query = query.eq('term_id', termId);
-    if (programId) query = query.eq('program_id', programId);
-    if (yearLevel) query = query.eq('year_level', yearLevel);
-    if (status) query = query.eq('status', status);
 
-    const { data: sections, error } = await query;
-
+    const { data, error } = await query;
     if (error) throw error;
 
-    return NextResponse.json({ data: sections });
+    return NextResponse.json({ data }, { status: 200 });
   } catch (error) {
-    console.error('Error fetching sections:', error);
+    console.error('[GET /api/sections]', error);
     return NextResponse.json(
-      { error: 'Failed to fetch sections' },
+      { error: 'Failed to fetch sections.' },
       { status: 500 }
     );
   }

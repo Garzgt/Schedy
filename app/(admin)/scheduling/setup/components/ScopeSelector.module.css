@@ -1,0 +1,78 @@
+/* app/(admin)/scheduling/setup/components/ScopeSelector.module.css */
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.required {
+  color: #ef4444;
+}
+
+.hint {
+  font-size: 0.8125rem;
+  color: #64748b;
+  margin: 0;
+  font-style: italic;
+}
+
+.multiSelect {
+  min-height: 200px;
+  padding: 0.75rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-family: inherit;
+  transition: border-color 0.2s ease;
+  background: white;
+}
+
+.multiSelect:focus {
+  outline: none;
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.multiSelect option {
+  padding: 0.5rem;
+  border-radius: 4px;
+  margin-bottom: 0.25rem;
+}
+
+.multiSelect option:checked {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: white;
+}
+
+.infoBox {
+  background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+  border-left: 4px solid #3b82f6;
+  border-radius: 8px;
+  padding: 1rem 1.5rem;
+}
+
+.infoText {
+  font-size: 0.9375rem;
+  color: #1e40af;
+  margin: 0;
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .multiSelect {
+    min-height: 150px;
+  }
+}
