@@ -1,12 +1,12 @@
 ================================================================================
                     SCHEDY PROJECT MEMORY - ACTIVE CONTEXT
                     Pampanga State University - Sto. Tomas Campus
-                    Last Updated: Current Session
+                    Last Updated: Latest Session (Updated)
 ================================================================================
 
 1. PRIMARY GOAL
 --------------------------------------------------------------------------------
-- Building SCHEDY / GRADUS for PSU Sto. Tomas Campus
+- Building SCHEDY for PSU Sto. Tomas Campus
 - Focus: Class scheduling module based on real PSU Sto. Tomas schedules
 - Admin-only system for now
 - Schedule output must follow real campus template style
@@ -93,6 +93,14 @@ Rules:
     * All OTHER regular subjects for Year 1 = Monday to Friday only
     * saturday_blocked = true auto-set for all Year 1 sections
     * NSTP enum added to subject_type in Supabase
+  - PE / PATHFit RULE (ADDED):
+    * Subject Type: pe
+    * Lec Units: 0, Lab Units: 0, Credit Units: 2 (manual input)
+    * Delivery Pattern: single_day (auto-set, cannot change)
+    * Duration: 2 hours per session, once per week
+    * Primary venue: PE AREA (Open Area / PE)
+    * Fallback venue: CONFERENCE HALL (Open Area / Shared Activity)
+    * Time is NOT fixed - assigned during schedule generation
 
 E. TEACHER RULES
 --------------------------------------------------------------------------------
@@ -119,6 +127,8 @@ Rules during scheduling:
   - Teacher must not exceed allowed teaching days
   - Assignment must be within allowed time
   - Load balancing: prefer teacher with lighter load first
+  - Teachers can teach ANY program (not locked to departments)
+  - departments field is for filtering/display purposes only
 
 Teacher Names (from real schedules):
   A. HERRERA, J. SIRON, ENGR. H.A. PASION, DR. J.G. RIVERA,
@@ -158,6 +168,7 @@ Important Rules:
   - Lab rooms are NOT automatically interchangeable
   - BSIT lab subjects use: CL 1 or CL 2
   - BSHM lab subjects use: KITCHEN or FUNCTION HALL
+  - PE subjects use: PE AREA (primary), CONFERENCE HALL (fallback)
   - Scheduler uses venue_type + venue_subtype for matching
 
 Venue Type Set:
@@ -196,9 +207,14 @@ BSHM 2(1) Pattern (NOT uniform):
     * 3 hours in one day (single_day)
     * 1.5 hours in two separate days (flexible)
 
-2-Unit PE / PATHFit:
+2-Unit PE / PATHFit (UPDATED):
   - 2 hours per week
   - Once per week, one day only (single_day)
+  - Subject Type: pe
+  - Lec Units: 0, Lab Units: 0, Credit Units: 2 (manual)
+  - Primary venue: PE AREA (Open Area / PE)
+  - Fallback venue: CONFERENCE HALL (Open Area / Shared Activity)
+  - Time is flexible (assigned during generation)
 
 NSTP (UPDATED):
   - Subject Type: nstp
@@ -226,7 +242,7 @@ BEED Final-Year Special Subjects:
 H. SUBJECT TYPES SUPPORTED
 --------------------------------------------------------------------------------
   lecture_only | lecture_lab | pe | practicum |
-  ojt | internship | field_study | nstp (ADDED)
+  ojt | internship | field_study | nstp
 
 I. DELIVERY PATTERNS SUPPORTED
 --------------------------------------------------------------------------------
@@ -335,6 +351,8 @@ BEED:
 
 L. BSHM SUBJECT / VENUE INSIGHT
 --------------------------------------------------------------------------------
+CONFIRMED (2nd Semester only):
+
 1st Year 2nd Sem:
   PURCOM 101, RPH 103, MMW 103, THPHILTOUR,
   HPKITCHEN, THMACROTOUR, DALFIL 123, PATHFit 122
@@ -358,6 +376,11 @@ Venue Matching:
   HEHOUSEKEEPING -> FUNCTION HALL
   HPRESEARCH Lab -> FUNCTION HALL
   HPRAC          -> OFF CAMPUS
+  PATHFit        -> PE AREA or CONFERENCE HALL
+
+MISSING DATA:
+  BSHM 1st Semester (all year levels) -> NOT in stored data yet
+  User is collecting this information
 
 M. BEED SUBJECT / VENUE INSIGHT
 --------------------------------------------------------------------------------
@@ -393,7 +416,7 @@ M. BEED SUBJECT / VENUE INSIGHT
 Venue Behavior:
   - Mostly lecture-based
   - No confirmed specialized lab scheduling
-  - PATHFit -> PE / Shared Activity venues
+  - PATHFit -> PE AREA (primary) or CONFERENCE HALL (fallback)
   - SCI LAB -> Lecture type in this campus
 
 N. SCHEDULING LOGIC
@@ -410,7 +433,7 @@ Supported:
   - lecture-only subjects
   - split lecture/lab subjects
   - combined lecture/lab subjects
-  - PE / Open Area classes
+  - PE / Open Area classes (PE AREA primary, CONFERENCE HALL fallback)
   - OJT / Off Campus special handling
   - practicum / internship / field study special handling
   - Saturday scheduling where allowed
@@ -497,38 +520,123 @@ R. ADMIN SIDEBAR STRUCTURE
 
 COMPLETED FEATURES:
   [x] Dashboard
-  [x] Academic Terms (CRUD, realtime, skeleton)
-  [x] Supabase schema (nstp enum added)
-  [x] utils/constants.js (NSTP_CONFIG added, no fixed time)
-  [x] SubjectForm.jsx (NSTP type, auto delivery, manual credit)
-  [x] SubjectTypeTag.jsx (NSTP tag styling added)
-  [x] SectionForm.jsx (saturday_blocked auto-set for Year 1)
+      - ActiveTermBanner, StatsCard (7 stats)
+      - QuickActions, IssuesSummary
+      - Realtime on 6 tables, Skeleton loading
+
+  [x] Academic Terms
+      - CRUD (Add, Edit, Delete)
+      - TermList, TermForm, TermStatusBadge
+      - Active term auto-deactivates others
+      - Delete checks references
+      - Realtime, ConfirmDialog, Toast
+
+  [x] Curriculum - Programs
+      - Fixed 4 programs (BSIT, BSBA, BEED, BSHM)
+      - Read-only display
+
+  [x] Curriculum - Curriculum Versions
+      - CRUD with force delete (type "DELETE" confirmation)
+      - Cascade delete removes subjects, prerequisites, assignments
+      - Realtime updates
+
+  [x] Curriculum - Subjects
+      - CRUD with force delete (teacher assignment check)
+      - All subject types supported (lecture_only, lecture_lab, pe,
+        practicum, ojt, internship, field_study, nstp)
+      - Color picker, prerequisite selector
+      - Pagination (10, 25, 50, 100 per page)
+      - Filter by version, year level, semester
+      - Realtime updates
+
+  [x] Sections
+      - CRUD (Add, Edit, Delete)
+      - Term-based, linked to program and curriculum version
+      - saturday_blocked auto-set for Year 1
+      - Filter by term, program, year level, status
+      - Realtime updates
+
+  [x] Teachers - Teacher List
+      - CRUD with avatar upload
+      - Employment type, max_teaching_days, max_load_units
+      - departments array (for filtering only, not locking)
+      - Card-based layout with department banners
+      - Delete checks schedule_entries
+      - Realtime updates
+
+  [x] Teachers - Availability
+      - Grid-based day availability for all teachers
+      - Empty day [+ Add] button, bulk "Fill X Days"
+      - Quick presets: "Weekdays Only" / "Full Week"
+      - max_teaching_days validation
+      - Search + department filter
+      - Stats bar
+      - Realtime updates
+
+  [x] Teachers - Subject Assignments
+      - Multi-subject assignment (checkbox list, not dropdown)
+      - Subject chips grouped by program
+      - Selection persists across filter changes
+      - Teachers can teach ANY program
+      - Term-based, bulk insert, skip duplicates
+      - Realtime updates
+
+  [x] Rooms & Venues
+      - CRUD (Add, Edit, Delete)
+      - 21 pre-populated venues
+      - Color-coded type badges (blue, purple, green, orange)
+      - Stats bar (7 stats)
+      - Filter by type + status, search by name
+      - Pagination (10, 25, 50 per page)
+      - Card-based grid (3 -> 2 -> 1 responsive)
+      - Delete checks schedule_entries
+      - Realtime updates
+
+  [x] NSTP Subject Type Support
+      - nstp enum in subject_type
+      - Auto delivery pattern, manual credit units
+      - Info boxes in SubjectForm
+      - NSTP tag styling
+      - saturday_blocked auto-set for Year 1
+
+  [x] PE Subject Type Support
+      - pe enum in subject_type
+      - Venue assignment: PE AREA (primary), CONFERENCE HALL (fallback)
+      - Auto delivery pattern, manual credit units
+      - 2 hours per session, single day
 
 IN PROGRESS / NEXT:
-  [ ] Curriculum pages (Programs, Versions, Subjects)
-  [ ] Sections page
-  [ ] Teachers (List, Availability, Assignments)
-  [ ] Rooms & Venues
   [ ] Scheduling Engine (engine.js, restrictions.js, etc.)
   [ ] Schedule Generation UI
   [ ] Manage Schedules
   [ ] Conflicts
   [ ] Reports (Section, Teacher, Venue, Print/Export)
+  [ ] Profile Page
 
 KEY DECISIONS:
   - NSTP is inputted as a subject (subject_type = nstp)
   - NSTP: Lec 0, Lab 0, Credit 3 (manual input)
   - NSTP delivery_pattern = single_day (auto-set, locked)
   - NSTP always Saturday, time flexible (not fixed)
+  - PE is inputted as a subject (subject_type = pe)
+  - PE: Lec 0, Lab 0, Credit 2 (manual input)
+  - PE delivery_pattern = single_day (auto-set, locked)
+  - PE venue: PE AREA primary, CONFERENCE HALL fallback
   - saturday_blocked auto-set true for Year 1 sections
   - Regular Year 1 subjects: Mon-Fri ONLY
   - 3-unit lecture: 3h single day OR 1.5h x 2 days
-  - PE: 2h, once per week, single day
   - BSHM combined 2(1): 5-hour block, single day
   - SCI LAB = Lecture type (not Lab)
   - Conflict check: teacher + room + section (not subject)
   - Generation default scope: Program
   - Conflict check always campus-wide per active term
+  - Teachers can teach ANY program (not locked to departments)
+  - Curriculum version delete requires typed "DELETE" confirmation
+  - Force delete cascades to subjects, prerequisites, assignments
+  - Subjects page has pagination
+  - Teacher availability validates max_teaching_days
+  - Multi-subject assignment selection persists across filters
+  - Hardcoded hex colors (#ef4444, #dc2626) instead of CSS variables
 
 ================================================================================
 4. STYLE GUIDE
@@ -550,7 +658,8 @@ KEY DECISIONS:
   - Realtime subscriptions: MANDATORY on all data hooks
   - Skeleton loading: MANDATORY on all pages/components
   - Responsiveness: MANDATORY (mobile-first, Tailwind)
-  - Color scheme: RED theme, CSS variables only
+  - Color scheme: RED theme, HARDCODED hex colors (#ef4444, #dc2626, #b91c1c)
+  - DO NOT use CSS variables (var(--primary-500)) - they don't resolve
   - Animations: styles/animations.css only
   - Styling: Tailwind (layout) + CSS Modules (custom)
   - API routes: supabaseAdmin only

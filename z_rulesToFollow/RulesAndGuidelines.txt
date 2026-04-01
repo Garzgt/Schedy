@@ -1,7 +1,7 @@
 ================================================================================
                     SCHEDY DEVELOPMENT RULES & GUIDELINES
                     Pampanga State University - Sto. Tomas Campus
-                    Last Updated: Current Session
+                    Last Updated: Latest Session (Updated)
 ================================================================================
 
 ================================================================================
@@ -69,7 +69,7 @@ CORE DEVELOPMENT PRINCIPLES
      * Complex states
 
    Global CSS (styles folder) handles:
-     * Color variables
+     * Color variables (for reference only)
      * Spacing scale
      * Animation keyframes
      * Typography scale
@@ -99,10 +99,12 @@ CORE DEVELOPMENT PRINCIPLES
 6. COLOR SCHEME (MANDATORY)
 --------------------------------------------------------------------------------
    Primary theme: RED
-   All colors MUST use CSS variables from styles/colors.css
-   Never hardcode hex colors in components or Tailwind classes
 
-   Red Color Palette:
+   CRITICAL RULE:
+   Use HARDCODED hex colors directly in components and CSS modules.
+   DO NOT use CSS variables like var(--primary-500) - they don't resolve properly.
+
+   Red Color Palette (HARDCODED VALUES):
      Primary 500 (main red) : #ef4444
      Primary 600 (hover)    : #dc2626
      Primary 700 (active)   : #b91c1c
@@ -116,17 +118,24 @@ CORE DEVELOPMENT PRINCIPLES
      Error    : Red    (#dc2626)
 
    Usage rules:
-     - Buttons     : use CSS variables in module.css files
-     - Backgrounds : use var(--bg-primary), var(--bg-secondary)
-     - Text        : use var(--text-primary), var(--text-secondary),
-                     var(--text-muted)
-     - Borders     : use var(--border-light), var(--border-default)
-     - Sidebar     : use var(--bg-sidebar) which is dark red
+     - Buttons     : use hardcoded hex in CSS module files
+     - Backgrounds : use hardcoded hex (#ef4444, #dc2626, etc.)
+     - Text        : use hardcoded hex or Tailwind utilities
+     - Borders     : use hardcoded hex or Tailwind border-red-500
+     - Sidebar     : use #7f1d1d (dark red)
 
    Tailwind integration:
      - Use Tailwind red utilities: bg-red-600, text-red-700, border-red-500
-     - Extend tailwind.config.js with primary color scale matching CSS vars
-     - Keep Tailwind config and CSS variables in sync
+     - These are safe to use and resolve properly
+     - Keep usage consistent across project
+
+   Special color exceptions (intentional differentiation):
+     - Venue Type Tags:
+       * Lecture     : #3b82f6 (blue)
+       * Lab         : #a855f7 (purple)
+       * Open Area   : #22c55e (green)
+       * Off Campus  : #f97316 (orange)
+     - Subject Type Tags: each has distinct color per type
 
 ================================================================================
 FILE STRUCTURE CONVENTIONS
@@ -417,10 +426,10 @@ UI/UX CONSISTENCY RULES
 
 1. BUTTONS
 --------------------------------------------------------------------------------
-   Primary   : red background, white text
+   Primary   : red background (#ef4444), white text
    Secondary : light gray background, dark text, border
-   Ghost     : transparent, red text, hover background
-   Danger    : red background, used for delete actions
+   Ghost     : transparent, red text (#ef4444), hover background
+   Danger    : red background (#dc2626), used for delete actions
    Sizes     : sm | md | lg
    Always show loading state during action
 
@@ -448,7 +457,7 @@ UI/UX CONSISTENCY RULES
    - Required field indicator
    - Field-level error messages below input
    - Consistent input height and padding
-   - Focus state with red border
+   - Focus state with red border (#ef4444)
    - Disabled state with reduced opacity
 
 5. TABLES
@@ -465,13 +474,23 @@ UI/UX CONSISTENCY RULES
    - Top-right corner placement
    - Auto-dismiss after 3-5 seconds
    - Color-coded:
-     * Success : Green
-     * Error   : Red
-     * Warning : Amber
-     * Info    : Blue
+     * Success : Green (#16a34a)
+     * Error   : Red (#dc2626)
+     * Warning : Amber (#f59e0b)
+     * Info    : Blue (#3b82f6)
    - Slide-in animation
    - Show icon matching type
    - Allow manual dismiss
+
+7. PAGINATION (NEW)
+--------------------------------------------------------------------------------
+   - Show "Showing X-Y of Z items" indicator
+   - Items per page selector (10, 25, 50, 100)
+   - Smart page number display with ellipsis
+   - Previous/Next buttons with icons
+   - Disable prev/next when at boundaries
+   - Reset to page 1 when filters change
+   - Red gradient active page button
 
 ================================================================================
 SCHEDULE-SPECIFIC RULES
@@ -519,6 +538,15 @@ SCHEDULE-SPECIFIC RULES
      - All OTHER Year 1 subjects = Monday to Friday ONLY
      - saturday_blocked = true is checked before assigning Saturday
        to any regular subject for Year 1 sections
+
+   PE / PATHFit Rules during generation:
+     - Detect subjects with subject_type = 'pe'
+     - Venue assignment priority:
+       1. PE AREA (Open Area / PE) - PRIMARY
+       2. CONFERENCE HALL (Open Area / Shared Activity) - FALLBACK
+       3. If both occupied - mark as CONFLICT/UNASSIGNED
+     - Time is flexible (not fixed) - assigned during generation
+     - Duration: 2 hours per session, once per week (single_day)
 
 4. CONFLICT DETECTION
 --------------------------------------------------------------------------------
@@ -576,6 +604,82 @@ COMPLETED FEATURES
        - Delete checks references
        - Realtime, ConfirmDialog, Toast
 
+   [x] Curriculum - Programs
+       - Fixed 4 programs (BSIT, BSBA, BEED, BSHM)
+       - Read-only display, no CRUD needed
+       - Used as reference in curriculum versions
+
+   [x] Curriculum - Curriculum Versions
+       - CRUD (Add, Edit, Delete)
+       - Linked to programs
+       - Force delete with typed confirmation ("DELETE")
+       - Cascade delete removes subjects, prerequisites, assignments
+       - Realtime, ConfirmDialog, Toast
+
+   [x] Curriculum - Subjects
+       - CRUD (Add, Edit, Delete with typed confirmation)
+       - Subject types: lecture_only, lecture_lab, pe, practicum,
+         ojt, internship, field_study, nstp
+       - Delivery patterns: split_lec_lab, combined_lec_lab,
+         flexible, single_day
+       - Color picker for schedule display
+       - Prerequisite selector
+       - Venue type/subtype matching
+       - Force delete with teacher assignment check
+       - Pagination (10, 25, 50, 100 per page)
+       - Filter by version, year level, semester
+       - Realtime updates
+
+   [x] Sections
+       - CRUD (Add, Edit, Delete)
+       - Term-based, linked to program and curriculum version
+       - saturday_blocked auto-set for Year 1
+       - Filter by term, program, year level, status
+       - Realtime, ConfirmDialog, Toast
+
+   [x] Teachers - Teacher List
+       - CRUD (Add, Edit, Delete)
+       - Avatar upload to teacher-avatars bucket
+       - Employment type (full_time, part_time)
+       - max_teaching_days (1-6), max_load_units
+       - departments array for filtering
+       - Delete checks schedule_entries references
+       - Card-based layout with department banners
+       - Realtime updates
+
+   [x] Teachers - Availability
+       - Grid-based day availability for all teachers
+       - Empty day shows [+ Add] button
+       - "Fill X Days" bulk availability
+       - Quick presets: "Weekdays Only" / "Full Week"
+       - max_teaching_days validation
+       - Search + department filter
+       - Stats bar shows records, teachers set, full days, not yet set
+       - Realtime updates
+
+   [x] Teachers - Subject Assignments
+       - Multi-subject assignment per teacher
+       - Subject chips grouped by program (BSIT, BSBA, BEED, BSHM)
+       - Checkbox list for multi-select (not dropdown)
+       - Selection persists across filter changes
+       - Teachers can teach ANY program (not locked to departments)
+       - Term-based assignments
+       - Bulk insert, skips duplicates
+       - Realtime updates
+
+   [x] Rooms & Venues
+       - CRUD (Add, Edit, Delete)
+       - 21 pre-populated venues
+       - Venue types: Lecture, Lab, Open Area, Off Campus
+       - Venue subtypes per type
+       - Color-coded type badges (blue, purple, green, orange)
+       - Stats bar (7 stats)
+       - Filter by type + status, search by name
+       - Pagination (10, 25, 50 per page)
+       - Card-based grid layout (3 -> 2 -> 1 responsive)
+       - Delete checks schedule_entries references
+       - Realtime updates
+
    [x] NSTP Subject Type Support
        - nstp enum added to Supabase subject_type
        - utils/constants.js: NSTP_CONFIG added (no fixed time)
@@ -583,6 +687,13 @@ COMPLETED FEATURES
          manual credit units, info boxes
        - SubjectTypeTag.jsx: NSTP tag styling (slate gray)
        - SectionForm.jsx: saturday_blocked auto-set for Year 1
+
+   [x] PE / PATHFit Subject Type Support
+       - pe enum in subject_type
+       - Venue assignment: PE AREA (primary), CONFERENCE HALL (fallback)
+       - delivery_pattern = 'single_day'
+       - credit_units = 2, lec_units = 0, lab_units = 0
+       - 2 hours per session, once per week
 
 ================================================================================
 KNOWN GOTCHAS
@@ -605,6 +716,102 @@ KNOWN GOTCHAS
    14. NSTP always on Saturday, time is NOT fixed
    15. saturday_blocked = true auto-set for all Year 1 sections
    16. Regular Year 1 subjects must NOT use Saturday
+   17. PE subject_type = 'pe' (added to enum in Supabase)
+   18. PE: lec_units = 0, lab_units = 0, credit_units = 2 (manual)
+   19. PE delivery_pattern = 'single_day' (auto-set, locked)
+   20. PE venue: PE AREA primary, CONFERENCE HALL fallback
+   21. PE duration: 2 hours, once per week, time is flexible
+   22. Curriculum version delete requires typed confirmation "DELETE"
+   23. Force delete curriculum version cascades to subjects,
+       prerequisites, and teacher assignments
+   24. Subjects page has pagination (default 10 per page)
+   25. Teachers can teach ANY program, departments field is for
+       filtering/display only
+   26. Teacher availability validates max_teaching_days before adding
+   27. Multi-subject assignment selection persists across filter changes
+   28. CSS variables (var(--primary-500)) do NOT resolve properly,
+       always use hardcoded hex colors (#ef4444, #dc2626, etc.)
+
+================================================================================
+SUBJECT INPUT GUIDELINES
+================================================================================
+
+1. NSTP SUBJECTS
+--------------------------------------------------------------------------------
+   Subject Code      : NSTP 1 (1st Sem) or NSTP 2 (2nd Sem)
+   Subject Type      : nstp
+   Delivery Pattern  : single_day (auto-set, locked)
+   Lec Units         : 0
+   Lab Units         : 0
+   Credit Units      : 3 (manual input)
+   Year Level        : 1
+   Semester          : 1st or 2nd
+   Venue Type        : N/A (scheduled on Saturday only)
+   Notes             : Time is flexible, assigned during generation
+
+2. PE / PATHFit SUBJECTS
+--------------------------------------------------------------------------------
+   Subject Code      : PATHFit 112, 122, 212, 222 (or PE equivalent)
+   Subject Type      : pe
+   Delivery Pattern  : single_day (auto-set, locked)
+   Lec Units         : 0
+   Lab Units         : 0
+   Credit Units      : 2 (manual input)
+   Year Level        : depends on curriculum
+   Semester          : depends on curriculum
+   Venue Type        : Open Area
+   Venue Subtype     : PE
+   Duration          : 2 hours per session, once per week
+   Notes             : Primary venue = PE AREA, fallback = CONFERENCE HALL
+
+3. PRACTICUM / OJT / INTERNSHIP / FIELD STUDY SUBJECTS
+--------------------------------------------------------------------------------
+   Subject Code      : HPRAC, OJT, FS 413A, FS 413B, etc.
+   Subject Type      : practicum | ojt | internship | field_study
+   Delivery Pattern  : single_day
+   Lec Units         : 0
+   Lab Units         : 0
+   Credit Units      : varies (e.g., 9 for HPRAC)
+   Year Level        : usually 4
+   Semester          : usually 2nd
+   Venue Type        : Off Campus
+   Venue Subtype     : External
+   Notes             : Special handling, multiple visible blocks,
+                       not normal classroom scheduling
+
+4. LECTURE-ONLY SUBJECTS (3 UNITS)
+--------------------------------------------------------------------------------
+   Subject Code      : varies
+   Subject Type      : lecture_only
+   Delivery Pattern  : flexible (3h single day OR 1.5h x 2 days)
+   Lec Units         : 3
+   Lab Units         : 0
+   Credit Units      : 3
+   Venue Type        : Lecture
+   Venue Subtype     : General
+   Notes             : Flexible scheduling pattern
+
+5. LECTURE-LAB SUBJECTS (2 LEC + 1 LAB)
+--------------------------------------------------------------------------------
+   BSIT Pattern (Split):
+     Subject Type      : lecture_lab
+     Delivery Pattern  : split_lec_lab
+     Lec Units         : 2
+     Lab Units         : 1
+     Credit Units      : 3
+     Duration          : 2h lecture + 3h lab (separate days)
+     Venue Type (Lec)  : Lecture / General
+     Venue Type (Lab)  : Lab / Computer Lab (CL 1 or CL 2)
+
+   BSHM Pattern (Combined):
+     Subject Type      : lecture_lab
+     Delivery Pattern  : combined_lec_lab
+     Lec Units         : 2
+     Lab Units         : 1
+     Credit Units      : 3
+     Duration          : 5h continuous block (single day)
+     Venue Type        : Lab / Kitchen or Lab / Function Hall
+     Examples          : HPKITCHEN, HEBREPAS, HEBARBEV, HEWEST
 
 ================================================================================
 DEVELOPMENT WORKFLOW
@@ -634,7 +841,7 @@ DEVELOPMENT WORKFLOW
    - Test all user interactions
    - Test edge cases (empty data, errors, slow network)
    - Verify animations are smooth
-   - Check color consistency
+   - Check color consistency (use hardcoded hex colors)
    - Verify responsive behavior
    - Test keyboard navigation
    - Check console for errors or warnings
@@ -645,7 +852,7 @@ COMMON MISTAKES TO AVOID
 
    1.  Forgetting realtime subscriptions on data tables
    2.  Not showing skeleton loading states
-   3.  Hardcoding colors instead of using CSS variables
+   3.  Using CSS variables instead of hardcoded hex colors
    4.  Not testing mobile responsiveness
    5.  Mixing Tailwind and CSS module responsibilities
    6.  Not cleaning up subscriptions on unmount
@@ -661,6 +868,11 @@ COMMON MISTAKES TO AVOID
    16. Hardcoding NSTP time (time is flexible, not fixed)
    17. Auto-computing credit units for NSTP subjects
        (must be manual input: 0 lec + 0 lab + 3 credits)
+   18. Forgetting PE venue fallback rule (PE AREA -> CONFERENCE HALL)
+   19. Not validating max_teaching_days before adding availability
+   20. Assuming teachers are locked to departments
+       (they can teach any program)
+   21. Not persisting multi-select state across filter changes
 
 ================================================================================
 END OF SCHEDY DEVELOPMENT RULES & GUIDELINES

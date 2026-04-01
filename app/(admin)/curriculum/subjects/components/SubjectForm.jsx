@@ -13,12 +13,12 @@ import styles from './SubjectForm.module.css';
 const SUBJECT_TYPES = [
   { value: 'lecture_only', label: 'Lecture Only' },
   { value: 'lecture_lab', label: 'Lecture + Lab' },
-  { value: 'pe', label: 'PE' },
+  { value: 'pe', label: 'PE / PATHFit' },
   { value: 'practicum', label: 'Practicum' },
   { value: 'ojt', label: 'OJT' },
   { value: 'internship', label: 'Internship' },
   { value: 'field_study', label: 'Field Study' },
-  { value: 'nstp', label: 'NSTP' }, // ← ADDED
+  { value: 'nstp', label: 'NSTP' },
 ];
 
 const DELIVERY_PATTERNS = [
@@ -120,10 +120,10 @@ export default function SubjectForm({
     setErrors({});
   }, [subject, isOpen]);
 
-  // Auto-compute credit units (except for NSTP)
+  // Auto-compute credit units (except for NSTP and PE)
   useEffect(() => {
-    // Skip auto-compute for NSTP (allows manual 3 credits with 0 lec + 0 lab)
-    if (formData.subject_type === 'nstp') {
+    // Skip auto-compute for NSTP and PE (manual input)
+    if (formData.subject_type === 'nstp' || formData.subject_type === 'pe') {
       return;
     }
 
@@ -132,15 +132,32 @@ export default function SubjectForm({
     setFormData((prev) => ({ ...prev, credit_units: lec + lab }));
   }, [formData.lec_units, formData.lab_units, formData.subject_type]);
 
-  // ← ADDED: Auto-set delivery_pattern to single_day when NSTP is selected
-  useEffect(() => {
-    if (formData.subject_type === 'nstp') {
-      setFormData((prev) => ({
-        ...prev,
-        delivery_pattern: 'single_day',
-      }));
-    }
-  }, [formData.subject_type]);
+ // Auto-set delivery_pattern, venue, and units for NSTP and PE
+useEffect(() => {
+  if (formData.subject_type === 'nstp') {
+    setFormData((prev) => ({
+      ...prev,
+      lec_units: 0,           // ← ADDED
+      lab_units: 0,           // ← ADDED
+      credit_units: 3,        // ← ADDED (auto-set to 3 for NSTP)
+      delivery_pattern: 'single_day',
+      required_venue_type: '',
+      required_venue_subtype: ''
+    }));
+  }
+
+  if (formData.subject_type === 'pe') {
+    setFormData((prev) => ({
+      ...prev,
+      lec_units: 0,           // ← ADDED
+      lab_units: 0,           // ← ADDED
+      credit_units: 2,        // ← ADDED (auto-set to 2 for PE)
+      delivery_pattern: 'single_day',
+      required_venue_type: 'Open Area',
+      required_venue_subtype: 'PE'
+    }));
+  }
+}, [formData.subject_type]);
 
   const validateForm = () => {
     const newErrors = {};
@@ -198,7 +215,6 @@ export default function SubjectForm({
     : [];
 
   // Available subjects for prerequisites
-  // Filter by same curriculum version, exclude self
   const availableForPrereqs = allSubjects.filter(
     (s) =>
       s.curriculum_version?.id === formData.curriculum_version_id &&
@@ -210,6 +226,11 @@ export default function SubjectForm({
     background: formData.color,
     color: formData.text_color
   };
+
+  // Check if special type (NSTP or PE)
+  const isNSTP = formData.subject_type === 'nstp';
+  const isPE = formData.subject_type === 'pe';
+  const isSpecialType = isNSTP || isPE;
 
   return (
     <Modal
@@ -258,7 +279,7 @@ export default function SubjectForm({
               value={formData.subject_code}
               onChange={handleChange}
               error={errors.subject_code}
-              placeholder="e.g., CC 123(C)"
+              placeholder={isPE ? 'e.g., PATHFit 122' : isNSTP ? 'e.g., NSTP 1' : 'e.g., CC 123(C)'}
               required
             />
           </div>
@@ -269,7 +290,13 @@ export default function SubjectForm({
             value={formData.title}
             onChange={handleChange}
             error={errors.title}
-            placeholder="e.g., Intermediate Programming"
+            placeholder={
+              isPE
+                ? 'e.g., Physical Activity Towards Health and Fitness'
+                : isNSTP
+                ? 'e.g., National Service Training Program 1'
+                : 'e.g., Intermediate Programming'
+            }
             required
           />
 
@@ -311,6 +338,7 @@ export default function SubjectForm({
               onChange={handleChange}
               min="0"
               step="0.5"
+              disabled={isSpecialType}
             />
 
             <Input
@@ -321,12 +349,12 @@ export default function SubjectForm({
               onChange={handleChange}
               min="0"
               step="0.5"
+              disabled={isSpecialType}
             />
 
             <div className={styles.creditUnitsDisplay}>
               <label className={styles.creditLabel}>Credit Units</label>
-              {formData.subject_type === 'nstp' ? (
-                // Manual input for NSTP
+              {isSpecialType ? (
                 <Input
                   name="credit_units"
                   type="number"
@@ -334,10 +362,9 @@ export default function SubjectForm({
                   onChange={handleChange}
                   min="0"
                   step="0.5"
-                  placeholder="3"
+                  placeholder={isNSTP ? '3' : isPE ? '2' : '0'}
                 />
               ) : (
-                // Auto-computed for other types
                 <>
                   <div className={styles.creditValue}>
                     {formData.credit_units}
@@ -349,10 +376,19 @@ export default function SubjectForm({
           </div>
 
           {/* NSTP Helper Text */}
-          {formData.subject_type === 'nstp' && (
+          {isNSTP && (
             <div className={styles.infoBox}>
               <p className={styles.infoText}>
-                ℹ️ NSTP has 0 lecture units and 0 lab units, but earns 3 credit units. Enter credit units manually.
+                ℹ️ <strong>NSTP:</strong> 0 lecture + 0 lab = 3 credit units (manual input required)
+              </p>
+            </div>
+          )}
+
+          {/* PE Helper Text */}
+          {isPE && (
+            <div className={styles.infoBox}>
+              <p className={styles.infoText}>
+                ℹ️ <strong>PE / PATHFit:</strong> 0 lecture + 0 lab = 2 credit units (manual input required)
               </p>
             </div>
           )}
@@ -383,15 +419,24 @@ export default function SubjectForm({
               placeholder="Select Pattern"
               options={DELIVERY_PATTERNS}
               required
-              disabled={formData.subject_type === 'nstp'} // ← ADDED: Disable if NSTP
+              disabled={isSpecialType}
             />
           </div>
 
-          {/* ← ADDED: Show helper text for NSTP */}
-          {formData.subject_type === 'nstp' && (
+          {/* NSTP Info */}
+          {isNSTP && (
             <div className={styles.infoBox}>
               <p className={styles.infoText}>
-                ℹ️ NSTP is automatically scheduled on Saturday for Year 1 sections. Time will be assigned during schedule generation. Delivery pattern is set to "Single Day".
+                📅 <strong>NSTP Scheduling:</strong> Automatically scheduled on <strong>Saturday only</strong> for Year 1 sections. Time will be assigned during schedule generation. Delivery pattern is locked to "Single Day".
+              </p>
+            </div>
+          )}
+
+          {/* PE Info */}
+          {isPE && (
+            <div className={styles.infoBox}>
+              <p className={styles.infoText}>
+                🏃 <strong>PE Scheduling:</strong> 2 hours per session, once per week. Primary venue: <strong>PE AREA</strong>. Fallback venue: <strong>CONFERENCE HALL</strong>. Time will be assigned during schedule generation. Delivery pattern is locked to "Single Day".
               </p>
             </div>
           )}
@@ -404,6 +449,7 @@ export default function SubjectForm({
               onChange={handleChange}
               placeholder="Select Venue Type"
               options={VENUE_TYPES}
+              disabled={isPE || isNSTP}
             />
 
             <Select
@@ -413,8 +459,17 @@ export default function SubjectForm({
               onChange={handleChange}
               placeholder="Select Subtype"
               options={venueSubtypeOptions}
+              disabled={isPE || isNSTP}
             />
           </div>
+
+          {isPE && (
+            <div className={styles.infoBox}>
+              <p className={styles.infoText}>
+                ℹ️ Venue is auto-set to <strong>Open Area / PE</strong> for PE subjects.
+              </p>
+            </div>
+          )}
 
           <Input
             label="Duration Override (hours)"
