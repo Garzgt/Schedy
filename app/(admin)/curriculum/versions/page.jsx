@@ -6,7 +6,7 @@ import PageHeader from '@/components/shared/PageHeader';
 import Button from '@/components/ui/Button';
 import VersionList from './components/VersionList';
 import VersionForm from './components/VersionForm';
-import ConfirmDialog from '@/components/shared/ConfirmDialog';
+import DeleteVersionDialog from './components/DeleteVersionDialog';
 import EmptyState from '@/components/ui/EmptyState';
 import Skeleton, { SkeletonCard } from '@/components/ui/Skeleton';
 import { Toast, ToastContainer } from '@/components/ui/Toast';
@@ -22,6 +22,7 @@ export default function CurriculumVersionsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedVersion, setSelectedVersion] = useState(null);
   const [versionToDelete, setVersionToDelete] = useState(null);
+  const [deleteSubjectCount, setDeleteSubjectCount] = useState(0);
   const [formLoading, setFormLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [toasts, setToasts] = useState([]);
@@ -52,33 +53,25 @@ export default function CurriculumVersionsPage() {
     setLoading(false);
   }, [addToast]);
 
-const fetchPrograms = useCallback(async () => {
-  console.log('🔍 Starting to fetch programs...'); // SPY MESSAGE 1
-  
-  const { data, error } = await programService.getAll();
+  const fetchPrograms = useCallback(async () => {
+    console.log('🔍 Starting to fetch programs...'); // SPY MESSAGE 1
+    
+    const { data, error } = await programService.getAll();
 
-  console.log('📦 Programs data received:', data); // SPY MESSAGE 2
-  console.log('❌ Error (if any):', error); // SPY MESSAGE 3
+    console.log('📦 Programs data received:', data); // SPY MESSAGE 2
+    console.log('❌ Error (if any):', error); // SPY MESSAGE 3
 
-  if (error) {
-    addToast({
-      type: 'error',
-      message: 'Failed to load programs'
-    });
-    setPrograms([]);
-  } else {
-    console.log('✅ Setting programs to state:', data); // SPY MESSAGE 4
-    setPrograms(data || []);
-  }
-}, [addToast]);
-
-
-
-
-
-
-
-  
+    if (error) {
+      addToast({
+        type: 'error',
+        message: 'Failed to load programs'
+      });
+      setPrograms([]);
+    } else {
+      console.log('✅ Setting programs to state:', data); // SPY MESSAGE 4
+      setPrograms(data || []);
+    }
+  }, [addToast]);
 
   useEffect(() => {
     fetchVersions();
@@ -123,15 +116,39 @@ const fetchPrograms = useCallback(async () => {
     setModalOpen(true);
   };
 
-  const handleDelete = (version) => {
-    setVersionToDelete(version);
+  const handleDelete = async (version) => {
+    // First, check if version has subjects
+    const response = await fetch(`/api/curriculum-versions/${version.id}`, {
+      method: 'DELETE'
+    });
+
+    const result = await response.json();
+
+    if (response.status === 409 && result.subjectCount) {
+      // Has subjects - show force delete dialog
+      setDeleteSubjectCount(result.subjectCount);
+      setVersionToDelete(version);
+    } else if (response.ok) {
+      // No subjects - deleted successfully
+      addToast({
+        type: 'success',
+        message: 'Curriculum version deleted successfully'
+      });
+      fetchVersions();
+    } else {
+      // Other error
+      addToast({
+        type: 'error',
+        message: result.error || 'Failed to delete curriculum version'
+      });
+    }
   };
 
   const confirmDelete = async () => {
     if (!versionToDelete) return;
 
     setDeleteLoading(true);
-    const { error } = await versionService.delete(versionToDelete.id);
+    const { error } = await versionService.delete(versionToDelete.id, true); // force = true
 
     if (error) {
       addToast({
@@ -141,13 +158,14 @@ const fetchPrograms = useCallback(async () => {
     } else {
       addToast({
         type: 'success',
-        message: 'Curriculum version deleted successfully'
+        message: `Curriculum version and ${deleteSubjectCount} subject${deleteSubjectCount !== 1 ? 's' : ''} deleted successfully`
       });
       fetchVersions();
     }
 
     setDeleteLoading(false);
     setVersionToDelete(null);
+    setDeleteSubjectCount(0);
   };
 
   const handleSubmit = async (formData) => {
@@ -230,17 +248,19 @@ const fetchPrograms = useCallback(async () => {
         loading={formLoading}
       />
 
-      <ConfirmDialog
+      <DeleteVersionDialog
         isOpen={!!versionToDelete}
-        onClose={() => setVersionToDelete(null)}
+        onClose={() => {
+          setVersionToDelete(null);
+          setDeleteSubjectCount(0);
+        }}
         onConfirm={confirmDelete}
-        title="Delete Curriculum Version"
-        message={`Are you sure you want to delete "${versionToDelete?.curriculum_name}"? This action cannot be undone.`}
-        confirmText="Delete"
+        version={versionToDelete}
+        subjectCount={deleteSubjectCount}
         loading={deleteLoading}
       />
 
-<ToastContainer toasts={toasts} onDismiss={removeToast} />
+      <ToastContainer toasts={toasts} onDismiss={removeToast} />
     </div>
   );
 }

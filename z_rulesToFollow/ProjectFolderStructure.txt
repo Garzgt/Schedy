@@ -26,6 +26,8 @@ schedy/
 ┃ ┃ ┃ ┃ ┗ page.module.css
 ┃ ┃ ┃ ┣ subjects/
 ┃ ┃ ┃ ┃ ┣ components/
+┃ ┃ ┃ ┃ ┃ ┣ DeleteSubjectDialog.jsx
+┃ ┃ ┃ ┃ ┃ ┣ DeleteSubjectDialog.module.css
 ┃ ┃ ┃ ┃ ┃ ┣ PrerequisiteSelector.jsx
 ┃ ┃ ┃ ┃ ┃ ┣ PrerequisiteSelector.module.css
 ┃ ┃ ┃ ┃ ┃ ┣ SubjectColorPicker.jsx
@@ -42,6 +44,8 @@ schedy/
 ┃ ┃ ┃ ┃ ┗ page.module.css
 ┃ ┃ ┃ ┣ versions/
 ┃ ┃ ┃ ┃ ┣ components/
+┃ ┃ ┃ ┃ ┃ ┣ DeleteVersionDialog.jsx
+┃ ┃ ┃ ┃ ┃ ┣ DeleteVersionDialog.module.css
 ┃ ┃ ┃ ┃ ┃ ┣ VersionForm.jsx
 ┃ ┃ ┃ ┃ ┃ ┣ VersionForm.module.css
 ┃ ┃ ┃ ┃ ┃ ┣ VersionList.jsx

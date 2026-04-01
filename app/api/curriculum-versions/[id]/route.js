@@ -107,19 +107,26 @@ export async function PUT(request, { params }) {
 export async function DELETE(request, { params }) {
   try {
     const { id } = await params;
+    const { searchParams } = new URL(request.url);
+    const force = searchParams.get('force') === 'true';
 
     // Check if version has subjects
     const { data: subjects, error: checkError } = await supabaseAdmin
       .from('subjects')
       .select('id')
-      .eq('curriculum_version_id', id)
-      .limit(1);
+      .eq('curriculum_version_id', id);
 
     if (checkError) throw checkError;
 
-    if (subjects && subjects.length > 0) {
+    const subjectCount = subjects?.length || 0;
+
+    // If has subjects and not force delete, return conflict with count
+    if (subjectCount > 0 && !force) {
       return NextResponse.json(
-        { error: 'Cannot delete curriculum version with existing subjects' },
+        { 
+          error: 'Cannot delete curriculum version with existing subjects',
+          subjectCount 
+        },
         { status: 409 }
       );
     }
@@ -140,7 +147,36 @@ export async function DELETE(request, { params }) {
       );
     }
 
-    // Delete version
+    // If force delete, delete subjects first
+    if (force && subjectCount > 0) {
+      // Delete subject prerequisites first (due to foreign key)
+      const subjectIds = subjects.map(s => s.id);
+      
+      const { error: prereqDeleteError } = await supabaseAdmin
+        .from('subject_prerequisites')
+        .delete()
+        .in('subject_id', subjectIds);
+
+      if (prereqDeleteError) throw prereqDeleteError;
+
+      // Delete teacher subject assignments
+      const { error: assignmentDeleteError } = await supabaseAdmin
+        .from('teacher_subject_assignments')
+        .delete()
+        .in('subject_id', subjectIds);
+
+      if (assignmentDeleteError) throw assignmentDeleteError;
+
+      // Now delete subjects
+      const { error: subjectDeleteError } = await supabaseAdmin
+        .from('subjects')
+        .delete()
+        .eq('curriculum_version_id', id);
+
+      if (subjectDeleteError) throw subjectDeleteError;
+    }
+
+    // Delete curriculum version
     const { error: deleteError } = await supabaseAdmin
       .from('curriculum_versions')
       .delete()
@@ -148,7 +184,10 @@ export async function DELETE(request, { params }) {
 
     if (deleteError) throw deleteError;
 
-    return NextResponse.json({ message: 'Curriculum version deleted successfully' });
+    return NextResponse.json({ 
+      message: 'Curriculum version deleted successfully',
+      deletedSubjects: force ? subjectCount : 0
+    });
   } catch (error) {
     console.error('Error deleting curriculum version:', error);
     return NextResponse.json(

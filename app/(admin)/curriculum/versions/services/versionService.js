@@ -73,22 +73,28 @@ export const versionService = {
     }
   },
 
-  async delete(id) {
-    try {
-      const response = await fetch(`/api/curriculum-versions/${id}`, {
-        method: 'DELETE'
-      });
+async delete(id, force = false) {
+  try {
+    const url = `/api/curriculum-versions/${id}${force ? '?force=true' : ''}`;
+    
+    const response = await fetch(url, {
+      method: 'DELETE'
+    });
 
-      const result = await response.json();
+    const result = await response.json();
 
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to delete curriculum version');
+    if (!response.ok) {
+      // If conflict, return subject count too
+      if (response.status === 409 && result.subjectCount) {
+        throw new Error(result.error);
       }
-
-      return { data: result, error: null };
-    } catch (error) {
-      console.error('Version service error:', error);
-      return { data: null, error: error.message };
+      throw new Error(result.error || 'Failed to delete curriculum version');
     }
+
+    return { data: result, error: null };
+  } catch (error) {
+    console.error('Version service error:', error);
+    return { data: null, error: error.message };
   }
+}
 };
