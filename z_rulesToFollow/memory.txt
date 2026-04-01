@@ -18,12 +18,12 @@ Pampanga State University - Sto. Tomas Campus.
 Admin manages:
   - Academic Terms ✅ DONE
   - Curriculum (Programs, Versions, Subjects) ✅ DONE
-  - Sections ⏳ PENDING
+  - Sections ✅ DONE
   - Teachers (List, Availability, Subject Assignments) ✅ DONE
-  - Rooms & Venues ⏳ NEXT TO BUILD
-  - Scheduling (Setup, Generate, Manage, Conflicts) ⏳ PENDING
-  - Reports (Section, Teacher, Venue, Print/Export) ⏳ PENDING
-  - Profile ⏳ PENDING
+  - Rooms & Venues ✅ DONE
+  - Scheduling ⏳ PENDING (intentionally skipped for now)
+  - Reports ⏳ PENDING
+  - Profile ⏳ NEXT TO BUILD
 
 ================================================================================
 [ TECH STACK ]
@@ -56,6 +56,9 @@ Storage Buckets:
   - teacher-avatars (public: ON, 2MB limit, jpg/png/webp)
   - admin-avatars (public: ON, 2MB limit, jpg/png/webp)
 
+IDE:
+  - Any (VS Code recommended)
+
 ================================================================================
 [ CURRENT STATE & LATEST CODE ]
 ================================================================================
@@ -63,73 +66,125 @@ Storage Buckets:
 COMPLETED THIS SESSION:
 --------------------------------------------------------------------------------
 
-[1] TEACHER AVAILABILITY - COMPLETE REDESIGN ✅
-    - Removed "Add Availability" button from header
-    - Shows ALL teachers based on filters (search + department)
-    - Each teacher shown as a card with 6-column day grid
-    - Empty day slots show [+ Add] button
-    - Click empty day → opens modal with teacher + day pre-selected
-    - Added max_teaching_days validation (prevents exceeding limit)
-    - "Limit reached" shown when max days exceeded
-    - Added "Fill X Days" button for bulk availability
-    - Bulk modal allows selecting multiple days at once
-    - Quick presets: "Weekdays Only" / "Full Week"
-    - Removed NSTP tag from Saturday column (misleading)
-    - Search box + department filter in filter bar
-    - Stats bar shows records, teachers set, full days, not yet set
+[1] ROOMS & VENUES - COMPLETE ✅
+    - Full CRUD with 21 pre-populated venues
+    - API routes: /api/venues, /api/venues/[id]
+    - Service: venueService.js
+    - Components: VenueCard, VenueList, VenueForm, VenueTypeTag
+    - Color-coded type badges (Lecture=blue, Lab=purple, Open Area=green, Off Campus=orange)
+    - Stats bar (7 stats: Total, Lecture, Lab, Open Area, Off Campus, Active, Inactive)
+    - Filter by type + status, search by name
+    - Pagination (10, 25, 50 per page)
+    - Card-based grid layout (3 → 2 → 1 responsive)
+    - Delete checks schedule_entries references
+    - Realtime updates
+
+    Files Created/Updated:
+      - app/api/venues/route.js
+      - app/api/venues/[id]/route.js
+      - app/(admin)/rooms-venues/services/venueService.js
+      - app/(admin)/rooms-venues/components/VenueCard.jsx + CSS
+      - app/(admin)/rooms-venues/components/VenueList.jsx + CSS
+      - app/(admin)/rooms-venues/components/VenueForm.jsx + CSS
+      - app/(admin)/rooms-venues/components/VenueTypeTag.jsx + CSS
+      - app/(admin)/rooms-venues/page.jsx + CSS
+
+[2] PE SUBJECT SUPPORT - COMPLETE ✅
+    - Updated SubjectForm.jsx to handle PE subjects
+    - Auto-set when subject_type = 'pe':
+      * delivery_pattern = 'single_day' (locked, disabled)
+      * lec_units = 0 (auto-reset, disabled)
+      * lab_units = 0 (auto-reset, disabled)
+      * credit_units = 2 (auto-set, manual input allowed)
+      * required_venue_type = 'Open Area' (auto-set, disabled)
+      * required_venue_subtype = 'PE' (auto-set, disabled)
+    - Info boxes explain PE scheduling:
+      * 2 hours per session, once per week
+      * Primary venue: PE AREA
+      * Fallback venue: CONFERENCE HALL
+      * Time assigned during generation
+    - Placeholder text updated for PE inputs
 
     Files Updated:
-      - app/api/teachers/availability/route.js (search, dept, max_teaching_days validation)
-      - app/api/teachers/availability/bulk/route.js (NEW - bulk create)
-      - services/availabilityService.js (added search, dept, bulkCreateAvailability)
-      - page.jsx (removed header button, added handleAddFromGrid, handleBulkAdd)
-      - page.module.css (added search box styles)
-      - AvailabilityGrid.jsx (shows all teachers, [+ Add] on empty days, [Fill X Days] button)
-      - AvailabilityGrid.module.css (added addBtn, limitReached, bulkFillBtn)
-      - AvailabilityForm.jsx (preSelectedTeacher + preSelectedDay support)
-      - BulkAvailabilityForm.jsx (NEW - multi-day selection)
-      - BulkAvailabilityForm.module.css (NEW)
+      - app/(admin)/curriculum/subjects/components/SubjectForm.jsx
 
-[2] TEACHER SUBJECT ASSIGNMENTS - COMPLETE REDESIGN ✅
-    - Removed "Assign Subject" button from header
-    - Shows ALL teachers based on filters (search + department)
-    - Each teacher shown as a card with assigned subjects as color chips
-    - Subjects grouped by program (BSIT, BSBA, BEED, BSHM)
-    - Subject chips use subject.color from database
-    - Delete button on each subject chip (appears on hover)
-    - Click "Add Subject" on teacher card → opens modal
-    - Modal shows teacher preview with departments
-    - MULTI-SUBJECT SELECTION: checkbox list instead of dropdown
-    - Can select subjects from DIFFERENT programs/years/semesters
-    - "Selected (X)" summary shows all selected subjects as chips
-    - Can remove individual subject from summary
-    - "Clear All" button to reset selection
-    - "Select All" / "Deselect All" for current visible subjects
-    - Selection PERSISTS across filter changes (won't clear when changing program/year/sem)
-    - Program filter in modal shows ALL 4 programs (teachers can teach any program)
-    - Year Level + Semester filters to narrow subject list
-    - API handles bulk insert of multiple subject_ids
-    - Skips duplicates and shows warning toast
+    LATEST CODE BLOCK (SubjectForm.jsx PE auto-set logic):
+    ```jsx
+    // Auto-set delivery_pattern, venue, and units for NSTP and PE
+    useEffect(() => {
+      if (formData.subject_type === 'nstp') {
+        setFormData((prev) => ({
+          ...prev,
+          lec_units: 0,
+          lab_units: 0,
+          credit_units: 3,
+          delivery_pattern: 'single_day',
+          required_venue_type: '',
+          required_venue_subtype: ''
+        }));
+      }
 
-    Files Updated:
-      - app/api/teachers/assignments/route.js (search, dept, bulk subject_ids array)
-      - app/api/subjects/route.js (FIXED: added program_code filter support)
-      - services/assignmentService.js (updated createAssignment for bulk)
-      - page.jsx (removed header button, search + dept filter, handleAddFromCard)
-      - page.module.css (added search box styles)
-      - AssignmentList.jsx (shows all teachers, subject chips by program)
-      - AssignmentList.module.css (complete redesign with chips)
-      - AssignmentForm.jsx (multi-select checkboxes, selection persists)
-      - AssignmentForm.module.css (checkbox list, selected summary styles)
+      if (formData.subject_type === 'pe') {
+        setFormData((prev) => ({
+          ...prev,
+          lec_units: 0,
+          lab_units: 0,
+          credit_units: 2,
+          delivery_pattern: 'single_day',
+          required_venue_type: 'Open Area',
+          required_venue_subtype: 'PE'
+        }));
+      }
+    }, [formData.subject_type]);
+    ```
 
-[3] SUBJECTS API FIX ✅
-    - Added program_code filter support
-    - Filters via curriculum_version → program → code
-    - Client-side filtering after fetch (Supabase limitation)
+[3] PROJECT DOCUMENTATION UPDATED ✅
+    - Updated Dev Rules & Guidelines with:
+      * Hardcoded color rule (#ef4444, #dc2626, #b91c1c)
+      * DO NOT use CSS variables (they don't resolve)
+      * PE venue fallback rule (PE AREA → CONFERENCE HALL)
+      * Pagination patterns
+      * Force delete patterns
+      * Subject input guidelines for PE and NSTP
+    - Updated Project Memory with:
+      * PE subject rules
+      * PE venue fallback logic
+      * BSHM 1st Semester data status (MISSING)
+      * Completed features list
+      * Teachers can teach ANY program rule
+      * All latest gotchas and decisions
 
 NOTHING CURRENTLY BROKEN:
 --------------------------------------------------------------------------------
 All completed features working. Ready to proceed to next feature.
+
+NEXT IMMEDIATE TASK:
+--------------------------------------------------------------------------------
+BUILD PROFILE PAGE
+
+Plan Summary:
+  - Admin can view/edit profile (full_name, email, avatar)
+  - Admin can change password (current + new + confirm)
+  - Uses admin_profile table (already in DB)
+  - Avatar upload to admin-avatars bucket
+  - Two main components: ProfileForm + ChangePasswordForm
+  - No realtime needed (user-specific)
+
+Files to Create:
+  1. app/api/profile/route.js (GET, PUT)
+  2. app/api/profile/password/route.js (PUT)
+  3. app/(admin)/profile/services/profileService.js
+  4. app/(admin)/profile/components/ProfileForm.jsx + CSS
+  5. app/(admin)/profile/components/ChangePasswordForm.jsx + CSS
+  6. app/(admin)/profile/page.jsx + CSS
+
+Build Order:
+  1. API Routes (profile GET/PUT, password PUT)
+  2. Service layer (profileService.js)
+  3. ProfileForm component
+  4. ChangePasswordForm component
+  5. Main page.jsx
+  6. Styling
 
 ================================================================================
 [ ARCHITECTURE & DESIGN CONSTRAINTS ]
@@ -146,10 +201,9 @@ CRITICAL IMPORT RULES:
                      prop = "actions" NOT "action"
   ConfirmDialog    : import ConfirmDialog from '@/components/shared/ConfirmDialog'
   Skeleton         : import Skeleton from '@/components/ui/Skeleton'
-                     import { SkeletonText, SkeletonCard, SkeletonTable }
-                     from '@/components/ui/Skeleton'
   Select           : Uses options={[{value, label}]} array prop
                      NOT <option> children
+  AvatarUpload     : import AvatarUpload from '@/components/ui/AvatarUpload'
 
 NEXT.JS 15+ CRITICAL RULE:
 --------------------------------------------------------------------------------
@@ -160,7 +214,7 @@ NEXT.JS 15+ CRITICAL RULE:
 
 MANDATORY DEVELOPMENT RULES:
 --------------------------------------------------------------------------------
-  [1]  Realtime subscriptions on ALL data hooks
+  [1]  Realtime subscriptions on ALL data hooks (except Profile - user-specific)
   [2]  Skeleton loading on ALL pages and components
   [3]  Mobile-first responsive (Tailwind breakpoints)
   [4]  Try-catch on ALL async operations
@@ -175,42 +229,66 @@ MANDATORY DEVELOPMENT RULES:
        DO NOT use var(--primary-500) - it doesn't resolve properly
   [12] Tailwind for layout, CSS Modules for custom styles
   [13] All animations from styles/animations.css only
+  [14] Pagination default: 10, 25, 50, 100 options
+
+COLOR SCHEME (CRITICAL):
+--------------------------------------------------------------------------------
+  Primary Red (hardcoded):
+    #ef4444  → main red (buttons, accents)
+    #dc2626  → hover red
+    #b91c1c  → active red
+    #7f1d1d  → sidebar dark red
+
+  Supporting colors (hardcoded):
+    #16a34a  → success green
+    #f59e0b  → warning amber
+    #3b82f6  → info blue
+    #dc2626  → error red
+
+  Venue Type Colors (intentional differentiation):
+    #3b82f6  → Lecture (blue)
+    #a855f7  → Lab (purple)
+    #22c55e  → Open Area (green)
+    #f97316  → Off Campus (orange)
 
 UI COMPONENT PATTERNS (ESTABLISHED):
 --------------------------------------------------------------------------------
-1. TeacherCard Style (Cards with top banner):
-   - Department-colored gradient banner (72px)
-   - Avatar overlapping banner (margin-top: -40px)
-   - Department badges below name
-   - Stats grid (2 columns)
-   - Split action buttons at bottom
+1. Card-based layouts with gradient top banner
+   - Department/type colored banner (72px-80px)
+   - Avatar/icon overlapping banner (margin-top: -40px)
+   - Stats grid below
+   - Action buttons at bottom
 
-2. Availability/Assignment Grid Pattern (SAME):
-   - Teacher cards showing ALL teachers (filtered)
-   - Grid of day cards OR subject chips inside
-   - [+ Add] button on empty slots
-   - "Fill X Days" / "Add Subject" bulk button in header
-   - Stats chip in header ("X / Y days set" or "X subjects")
+2. Grid Patterns:
+   - Desktop: 3 columns
+   - Tablet: 2 columns
+   - Mobile: 1 column
 
-3. Filter Bar Pattern (consistent):
+3. Filter Bar Pattern:
    - Search box on left (with FiSearch icon)
    - Filter icon + dropdowns in middle
    - Clear button when filters active
-   - Count badge on right (red gradient)
-   - Debounced search (500ms)
+   - "Showing X-Y of Z" badge on right (red gradient)
 
-4. Multi-Select Form Pattern:
-   - Checkbox list (not dropdown) for selecting multiple items
-   - Select All / Deselect All button
-   - "Selected (X)" summary section with removable chips
-   - Selection persists across filter changes
-   - Button shows "Assign X Items"
+4. Pagination Pattern:
+   - "Show: [10/25/50/100] per page" on left
+   - Page numbers in center with ellipsis
+   - "Page X of Y" on right
+   - Red gradient active page button
 
 5. Stats Bar Pattern:
-   - 4-column grid (responsive: 4 → 2 → 1)
+   - 4-7 column grid (responsive: 4 → 2 → 1)
    - Emoji icon + Value + Label
    - Red top border accent (4px)
    - Hover lift effect
+
+6. Form Patterns:
+   - Labels above inputs
+   - Required field indicator (*)
+   - Field-level error messages below input
+   - Focus state with red border (#ef4444)
+   - Disabled state with reduced opacity
+   - Loading state on submit button
 
 NSTP BUSINESS RULES:
 --------------------------------------------------------------------------------
@@ -222,16 +300,75 @@ NSTP BUSINESS RULES:
   - saturday_blocked = true auto-set for Year 1 sections
   - Regular Year 1 subjects = Monday to Friday ONLY
 
+PE BUSINESS RULES:
+--------------------------------------------------------------------------------
+  - subject_type = 'pe'
+  - Lec: 0, Lab: 0, Credit: 2 (manual input)
+  - delivery_pattern = 'single_day' (auto-set, locked)
+  - Duration: 2 hours per session, once per week
+  - Primary venue: PE AREA (Open Area / PE)
+  - Fallback venue: CONFERENCE HALL (Open Area / Shared Activity)
+  - Time is flexible (assigned during generation)
+
+VENUE MATCHING RULES:
+--------------------------------------------------------------------------------
+  - SCI LAB = Lecture type (NOT Lab type)
+  - OLD CANTEEN = active lecture venue
+  - BSIT lab subjects → CL 1 or CL 2
+  - BSHM lab subjects → KITCHEN or FUNCTION HALL
+  - PE subjects → PE AREA (primary), CONFERENCE HALL (fallback)
+  - Scheduler uses venue_type + venue_subtype for matching
+
 TEACHER ASSIGNMENT RULES:
 --------------------------------------------------------------------------------
   - Teachers can teach ANY program (not locked to departments)
   - departments field is for FILTERING/DISPLAY only
   - Same teacher can be assigned to BSIT, BSBA, BEED, BSHM subjects
   - Assignments are term-based (per academic term)
+  - max_teaching_days validation before adding availability
+
+SUBJECT INPUT PATTERNS:
+--------------------------------------------------------------------------------
+  NSTP:
+    - Type: nstp, Pattern: single_day (auto)
+    - Lec: 0, Lab: 0, Credit: 3 (manual)
+    - Venue: N/A (Saturday only)
+
+  PE / PATHFit:
+    - Type: pe, Pattern: single_day (auto)
+    - Lec: 0, Lab: 0, Credit: 2 (manual)
+    - Venue: Open Area / PE (auto)
+
+  Practicum / OJT / Internship / Field Study:
+    - Type: practicum/ojt/internship/field_study
+    - Pattern: single_day
+    - Lec: 0, Lab: 0, Credit: varies
+    - Venue: Off Campus / External
+
+  Lecture-Only (3 units):
+    - Type: lecture_only
+    - Pattern: flexible (3h single day OR 1.5h x 2 days)
+    - Lec: 3, Lab: 0, Credit: 3
+
+  BSIT Lecture-Lab (2+1):
+    - Type: lecture_lab, Pattern: split_lec_lab
+    - Lec: 2, Lab: 1, Credit: 3
+    - Duration: 2h lec + 3h lab (separate days)
+    - Venue: Lecture/General + Lab/Computer Lab
+
+  BSHM Combined (2+1):
+    - Type: lecture_lab, Pattern: combined_lec_lab
+    - Lec: 2, Lab: 1, Credit: 3
+    - Duration: 5h continuous (single day)
+    - Venue: Lab/Kitchen or Lab/Function Hall
 
 ================================================================================
 [ DATABASE SCHEMA (KEY TABLES) ]
 ================================================================================
+
+admin_profile:
+  id (uuid, FK to auth.users), full_name, email, avatar_url, updated_at
+  RLS: auth.uid() = id
 
 teachers:
   id, name, employment_type, status, max_teaching_days (1-6),
@@ -248,13 +385,8 @@ teacher_subject_assignments:
 subjects:
   id, curriculum_version_id, subject_code, title,
   lec_units, lab_units, credit_units, year_level, semester,
-  subject_type, delivery_pattern, color, text_color
-
-curriculum_versions:
-  id, program_id, curriculum_name, version_code, effective_year, is_active
-
-programs:
-  id, code (BSIT|BSBA|BEED|BSHM), name
+  subject_type, delivery_pattern, required_venue_type,
+  required_venue_subtype, color, text_color, notes
 
 venues:
   id, name (unique), venue_type, venue_subtype, status, notes
@@ -264,8 +396,36 @@ sections:
   id, term_id, program_id, curriculum_version_id,
   year_level, section_name, status, saturday_blocked
 
+academic_terms:
+  id, academic_year, semester, status
+  UNIQUE one active term constraint
+
+curriculum_versions:
+  id, program_id, curriculum_name, version_code,
+  effective_year, is_active
+
+programs:
+  id, code (BSIT|BSBA|BEED|BSHM), name
+
+schedule_entries:
+  id, term_id, section_id, subject_id, teacher_id, venue_id,
+  day, start_time, end_time, session_part, status, notes
+
+schedule_conflicts:
+  id, term_id, entry_a_id, entry_b_id, conflict_type,
+  description, is_resolved, resolved_at
+
+schedule_generation_logs:
+  id, term_id, scope, regeneration_mode, scope_target (jsonb),
+  total_entries_generated, total_conflicts_detected,
+  total_unassigned, generation_notes, generated_at
+
+Storage Buckets:
+  - teacher-avatars
+  - admin-avatars
+
 ================================================================================
-[ FOLDER STRUCTURE (UPDATED) ]
+[ FOLDER STRUCTURE (CURRENT) ]
 ================================================================================
 
 schedy/
@@ -277,15 +437,15 @@ schedy/
 ┃ ┃ ┃ ┣ subjects/                  ← DONE ✅
 ┃ ┃ ┃ ┗ versions/                  ← DONE ✅
 ┃ ┃ ┣ dashboard/                   ← DONE ✅
-┃ ┃ ┣ profile/                     ← PENDING
+┃ ┃ ┣ profile/                     ← 🎯 NEXT TO BUILD
 ┃ ┃ ┣ reports/                     ← PENDING
-┃ ┃ ┣ rooms-venues/                ← 🎯 NEXT TO BUILD
-┃ ┃ ┣ scheduling/                  ← PENDING
-┃ ┃ ┣ sections/                    ← PENDING (after venues)
+┃ ┃ ┣ rooms-venues/                ← DONE ✅
+┃ ┃ ┣ scheduling/                  ← PENDING (skipped intentionally)
+┃ ┃ ┣ sections/                    ← DONE ✅
 ┃ ┃ ┣ teachers/
-┃ ┃ ┃ ┣ availability/              ← DONE ✅ (redesigned)
+┃ ┃ ┃ ┣ availability/              ← DONE ✅
 ┃ ┃ ┃ ┣ list/                      ← DONE ✅
-┃ ┃ ┃ ┗ subject-assignments/       ← DONE ✅ (redesigned)
+┃ ┃ ┃ ┗ subject-assignments/       ← DONE ✅
 ┃ ┃ ┗ layout.jsx
 ┃ ┣ (auth)/login/                  ← DONE ✅
 ┃ ┗ api/
@@ -293,21 +453,26 @@ schedy/
 ┃   ┣ auth/                        ← DONE ✅
 ┃   ┣ curriculum-versions/         ← DONE ✅
 ┃   ┣ programs/                    ← DONE ✅
-┃   ┣ subjects/                    ← DONE ✅ (with program_code filter)
+┃   ┣ subjects/                    ← DONE ✅
 ┃   ┣ teachers/                    ← DONE ✅
 ┃   ┃ ┣ route.js
 ┃   ┃ ┣ [id]/route.js
 ┃   ┃ ┣ availability/
 ┃   ┃ ┃ ┣ route.js
-┃   ┃ ┃ ┣ bulk/route.js            ← NEW ✨
+┃   ┃ ┃ ┣ bulk/route.js
 ┃   ┃ ┃ ┗ [id]/route.js
 ┃   ┃ ┗ assignments/
-┃   ┃   ┣ route.js                 ← UPDATED (bulk insert)
+┃   ┃   ┣ route.js
 ┃   ┃   ┗ [id]/route.js
-┃   ┣ sections/                    ← PENDING
-┃   ┗ venues/                      ← PENDING
+┃   ┣ sections/                    ← DONE ✅
+┃   ┣ venues/                      ← DONE ✅
+┃   ┃ ┣ route.js
+┃   ┃ ┗ [id]/route.js
+┃   ┗ profile/                     ← TO CREATE
+┃     ┣ route.js                   ← TO CREATE
+┃     ┗ password/route.js          ← TO CREATE
 ┣ components/
-┃ ┣ layout/ (AdminHeader, AdminSidebar, SidebarNavGroup, SidebarNavItem)
+┃ ┣ layout/ (AdminHeader, AdminSidebar, nav components)
 ┃ ┣ shared/ (ConfirmDialog, FilterBar, PageHeader, StatusBadge)
 ┃ ┗ ui/ (AvatarUpload, Button, Card, Input, Modal, Select,
 ┃        Skeleton, Toast, Textarea, ColorPicker, etc.)
@@ -320,106 +485,141 @@ schedy/
 [ UPCOMING ROADMAP ]
 ================================================================================
 
-PRIORITY 1 - BUILD ROOMS & VENUES (NEXT): 🎯
+IMMEDIATE NEXT STEPS (PRIORITY ORDER):
 --------------------------------------------------------------------------------
-Build order:
-  1. app/api/venues/route.js (GET with filters, POST)
-  2. app/api/venues/[id]/route.js (GET, PUT, DELETE with ref check)
-  3. app/(admin)/rooms-venues/services/venueService.js
-  4. VenueCard.jsx + CSS (similar card style pattern)
-  5. VenueList.jsx + CSS (grid layout with all venues)
-  6. VenueForm.jsx + CSS (name, type, subtype, status, notes)
-  7. VenueTypeTag.jsx + CSS (color-coded type badges)
-  8. page.jsx + CSS (stats, filters, search, CRUD)
 
-  Venue Types:
-    Lecture → Blue
-    Lab → Purple
-    Open Area → Green
-    Off Campus → Orange
-
-  Special Rules:
-    - SCI LAB = Lecture type (NOT Lab type)
-    - OLD CANTEEN = active lecture venue
-    - 21 venues pre-populated in database
-    - Delete only if not in schedule_entries
-
-  Pre-populated venues in database:
-    RM 1-8, RM 103-105, OLD CANTEEN, SCI LAB, LIBRARY,
-    CL 1, CL 2, KITCHEN, FUNCTION HALL, PE AREA,
-    CONFERENCE HALL, OFF CAMPUS
-
-PRIORITY 2 - BUILD SECTIONS:
+PRIORITY 1 - BUILD PROFILE PAGE (NEXT): 🎯
 --------------------------------------------------------------------------------
-  - Full CRUD with teacher-card-style UI
-  - Filter by term, program, year level
-  - saturday_blocked auto-set for Year 1
-  - Curriculum version selector per program
-  - Realtime + skeleton loading
+Files to Create:
+  1. app/api/profile/route.js
+     - GET: Fetch admin profile by auth.uid()
+     - PUT: Update profile (name, email, avatar)
+     - Handle avatar upload to admin-avatars bucket
 
-PRIORITY 3 - SCHEDULING ENGINE:
+  2. app/api/profile/password/route.js
+     - PUT: Change password using Supabase auth.updateUser()
+     - Validate current password
+     - Update to new password
+
+  3. app/(admin)/profile/services/profileService.js
+     - getProfile()
+     - updateProfile(data)
+     - changePassword(currentPassword, newPassword)
+
+  4. app/(admin)/profile/components/ProfileForm.jsx + CSS
+     - Avatar preview and upload
+     - Full name input
+     - Email input
+     - Save Changes button
+     - Loading state
+     - Toast notifications
+
+  5. app/(admin)/profile/components/ChangePasswordForm.jsx + CSS
+     - Current password field
+     - New password field
+     - Confirm new password field
+     - Password validation (min 8 chars, match)
+     - Change Password button
+     - Loading state
+     - Clear form on success
+
+  6. app/(admin)/profile/page.jsx + CSS
+     - Layout with two sections:
+       * Profile Info Card (ProfileForm)
+       * Change Password Card (ChangePasswordForm)
+     - Skeleton loading on initial load
+     - Toast container
+     - No realtime needed (user-specific)
+
+Build Order:
+  Step 1: Create API routes (profile GET/PUT, password PUT)
+  Step 2: Create service layer (profileService.js)
+  Step 3: Create ProfileForm component
+  Step 4: Create ChangePasswordForm component
+  Step 5: Create main page.jsx
+  Step 6: Add styling
+
+Design Pattern:
+  - Single column layout
+  - Large centered avatar (120px circle)
+  - Upload button below avatar
+  - Clean form inputs with labels
+  - Separated sections (Profile vs Password)
+  - Red accent buttons (#ef4444)
+  - Skeleton loading
+  - Toast feedback
+
+PRIORITY 2 - BUILD REPORTS UI SKELETON:
 --------------------------------------------------------------------------------
-  - lib/scheduling/engine.js
-  - lib/scheduling/restrictions.js
-  - lib/scheduling/conflictChecker.js
-  - lib/scheduling/venueMapper.js
-  - lib/scheduling/loadBalancer.js
-  - lib/scheduling/timeSlotUtils.js
-  - lib/scheduling/patternResolver.js
+  - Section Schedules page (empty state / placeholder)
+  - Teacher Schedules page (empty state / placeholder)
+  - Room & Venue Schedules page (empty state / placeholder)
+  - Print / Export page (disabled until schedules exist)
+  - All show "No schedules generated yet" with CTA to Scheduling
 
-PRIORITY 4 - SCHEDULING UI:
+PRIORITY 3 - BUILD SCHEDULING ENGINE & UI:
 --------------------------------------------------------------------------------
-  - Schedule Setup
-  - Generate Schedule
-  - Manage Schedules
-  - Conflicts
+  Scheduling Engine (lib/scheduling/):
+    - engine.js (main generation logic)
+    - conflictChecker.js (detect conflicts)
+    - restrictions.js (NSTP Saturday, Year 1 Mon-Fri, etc.)
+    - venueMapper.js (PE AREA → CONFERENCE HALL fallback)
+    - loadBalancer.js (distribute teacher loads)
+    - timeSlotUtils.js (time slot helpers)
+    - patternResolver.js (split/combined/flexible patterns)
 
-PRIORITY 5 - REPORTS:
+  Scheduling UI:
+    - Schedule Setup page
+    - Generate Schedule page (with progress indicator)
+    - Manage Schedules page (edit/delete entries)
+    - Conflicts page (list and resolve conflicts)
+
+PRIORITY 4 - COMPLETE REPORTS:
 --------------------------------------------------------------------------------
-  - Section Schedules
-  - Teacher Schedules
-  - Room & Venue Schedules
-  - Print / Export
-
-PRIORITY 6 - PROFILE PAGE
+  - Populate Section Schedules with actual data
+  - Populate Teacher Schedules with actual data
+  - Populate Room & Venue Schedules with actual data
+  - Add Print functionality
+  - Add Export functionality (PDF, Excel)
 
 ================================================================================
-[ KEY REMINDERS FOR NEXT AI ]
+[ KNOWN DATA GAPS ]
 ================================================================================
 
-1.  Always ask user to paste existing file before editing
-2.  Never write code without seeing the current file first
-3.  Follow import patterns exactly as documented above
-4.  Use HARDCODED red colors (#ef4444, #dc2626, #b91c1c)
-    DO NOT use CSS variables var(--primary-500) - doesn't work
-5.  Select component uses options={[{value,label}]} NOT <option> children
-6.  params must be awaited in Next.js 15+ API routes
-7.  supabaseAdmin for API routes only
-8.  supabase client for browser/realtime only
-9.  PageHeader prop is "actions" not "action"
-10. Toast has named exports only (no default export)
-11. Teacher departments field is text[] (array) - for filtering only
-12. Teachers can teach ANY program regardless of their departments
-13. Availability: shows ALL teachers, click empty day to add
-14. Assignments: shows ALL teachers, multi-select subjects
-15. Selection persists across filter changes in multi-select forms
-16. max_teaching_days validated before adding availability
-17. Subjects API now supports program_code filter
-18. Bulk availability: POST /api/teachers/availability/bulk
-19. Bulk assignments: POST /api/teachers/assignments with subject_ids array
+BSHM SUBJECTS:
+  ✅ BSHM 2nd Semester (all year levels) - COMPLETE
+  ❌ BSHM 1st Semester (all year levels) - MISSING
+  Note: User is collecting this data
+
+OTHER PROGRAMS:
+  ✅ BSIT - All semesters COMPLETE
+  ✅ BSBA - All semesters COMPLETE
+  ✅ BEED - All semesters COMPLETE
 
 ================================================================================
-[ IMMEDIATE NEXT STEPS ]
+[ CRITICAL GOTCHAS & REMINDERS ]
 ================================================================================
 
-1. Start building Rooms & Venues page
-2. Create /api/venues/route.js with GET + POST
-3. Create /api/venues/[id]/route.js with GET + PUT + DELETE
-4. Create venueService.js
-5. Create VenueList.jsx showing all 21 venues as cards
-6. Add VenueForm.jsx for CRUD operations
-7. Add VenueTypeTag.jsx for color-coded badges
-8. Add search + type filter to page
+1.  PageHeader prop is "actions" not "action"
+2.  Toast uses named exports only (no default export)
+3.  params must be awaited in API routes (Next.js 15+)
+4.  supabaseAdmin for API routes, supabase for client/realtime
+5.  CSS variables (var(--primary-500)) do NOT resolve, use hardcoded hex
+6.  Teachers can teach ANY program (not locked to departments)
+7.  PE venue: PE AREA primary, CONFERENCE HALL fallback
+8.  NSTP: Saturday only, time flexible, Year 1 only
+9.  PE: 0 lec + 0 lab = 2 credits (correct and intentional)
+10. NSTP: 0 lec + 0 lab = 3 credits (correct and intentional)
+11. saturday_blocked auto-set true for Year 1 sections
+12. Curriculum version delete requires typed "DELETE" confirmation
+13. Force delete cascades to subjects, prerequisites, assignments
+14. SCI LAB = Lecture type (not Lab type)
+15. Select component uses options={[]} NOT <option> children
+16. Multi-subject assignment selection persists across filters
+17. max_teaching_days validated before adding availability
+18. Pagination default: 10 per page, options: 10/25/50/100
+19. Subject type auto-sets delivery pattern (NSTP/PE = single_day)
+20. Profile page needs NO realtime (user-specific data)
 
 ================================================================================
                       END OF PROJECT HANDOFF STATE
