@@ -67,6 +67,7 @@ export default function ScheduleTable({
   entries,
   sectionName,
   showSection = false,
+  extraSubjects = [],
   onEdit,
   onDelete,
 }) {
@@ -216,12 +217,12 @@ export default function ScheduleTable({
       </div>
 
       {/* Subject List Table (like PSU template) */}
-      <SubjectListTable entries={entries} />
+      <SubjectListTable entries={entries} extraSubjects={extraSubjects} />
     </div>
   );
 }
 
-function SubjectListTable({ entries }) {
+function SubjectListTable({ entries, extraSubjects = [] }) {
   // Get unique subjects
   const uniqueSubjects = useMemo(() => {
     const map = new Map();
@@ -230,13 +231,18 @@ function SubjectListTable({ entries }) {
         map.set(entry.subject.id, entry.subject);
       }
     });
+    extraSubjects.forEach((subject) => {
+      if (subject && !map.has(subject.id)) {
+        map.set(subject.id, subject);
+      }
+    });
     return Array.from(map.values());
-  }, [entries]);
+  }, [entries, extraSubjects]);
 
   if (uniqueSubjects.length === 0) return null;
 
   const totalUnits = uniqueSubjects.reduce(
-    (sum, s) => sum + Number(s.credit_units || 0),
+    (sum, subject) => sum + getSubjectUnits(subject),
     0
   );
 
@@ -301,10 +307,21 @@ function SubjectListTable({ entries }) {
 
 function formatUnits(subject) {
   const lec = Number(subject.credit_units || 0);
+  if (subject.subject_type === 'nstp') {
+    const units = Number(subject.credit_units || 3);
+    return String(units);
+  }
   if (subject.subject_type === 'lecture_lab') {
     const lecU = Number(subject.lec_units || 0);
     const labU = Number(subject.lab_units || 0);
     return `${lecU} (${labU})`;
   }
   return String(lec);
+}
+
+function getSubjectUnits(subject) {
+  if (subject.subject_type === 'nstp') {
+    return Number(subject.credit_units || 3);
+  }
+  return Number(subject.credit_units || 0);
 }

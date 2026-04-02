@@ -20,6 +20,7 @@ import styles from './page.module.css';
 export default function ManageSchedulesPage() {
   const [loading, setLoading] = useState(true);
   const [entries, setEntries] = useState([]);
+  const [extraSubjects, setExtraSubjects] = useState([]);
   const [filters, setFilters] = useState({
     termId: '',
     programId: '',
@@ -63,9 +64,65 @@ export default function ManageSchedulesPage() {
     }
   }, [filters, addToast]);
 
+  const fetchNstpSubjects = useCallback(async () => {
+    if (!filters.termId || !filters.sectionId) {
+      setExtraSubjects([]);
+      return;
+    }
+
+    try {
+      const [sectionRes, termRes] = await Promise.all([
+        fetch(`/api/sections/${filters.sectionId}`),
+        fetch(`/api/academic-terms/${filters.termId}`),
+      ]);
+
+      const [sectionJson, termJson] = await Promise.all([
+        sectionRes.json(),
+        termRes.json(),
+      ]);
+
+      if (!sectionRes.ok) throw new Error(sectionJson.error || 'Failed to fetch section.');
+      if (!termRes.ok) throw new Error(termJson.error || 'Failed to fetch term.');
+
+      const section = sectionJson.data;
+      const term = termJson.data;
+
+      if (!section || String(section.year_level) !== '1') {
+        setExtraSubjects([]);
+        return;
+      }
+
+      const subjectUrl = new URL('/api/subjects', window.location.origin);
+      subjectUrl.searchParams.set('curriculum_version_id', section.curriculum_version_id);
+      subjectUrl.searchParams.set('year_level', '1');
+      subjectUrl.searchParams.set('semester', term.semester);
+
+      const subjectsRes = await fetch(subjectUrl.toString());
+      const subjectsJson = await subjectsRes.json();
+
+      if (!subjectsRes.ok) {
+        throw new Error(subjectsJson.error || 'Failed to fetch subjects.');
+      }
+
+      const nstpSubjects = (subjectsJson.data || []).filter(
+        (subject) => subject.subject_type === 'nstp'
+      );
+
+      setExtraSubjects(nstpSubjects);
+    } catch (err) {
+      console.error('[ManageSchedules] NSTP fetch error:', err);
+      setExtraSubjects([]);
+      addToast('Failed to load NSTP subject list.', 'error');
+    }
+  }, [filters.sectionId, filters.termId, addToast]);
+
   useEffect(() => {
     fetchEntries();
   }, [fetchEntries]);
+
+  useEffect(() => {
+    fetchNstpSubjects();
+  }, [fetchNstpSubjects]);
 
   // Realtime subscription
   useEffect(() => {
@@ -164,6 +221,7 @@ export default function ManageSchedulesPage() {
           entries={entries}
           sectionName={getSelectedSectionName()}
           showSection={!!filters.teacherId}
+          extraSubjects={extraSubjects}
           onEdit={handleEdit}
           onDelete={handleDelete}
         />
