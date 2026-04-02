@@ -7,6 +7,7 @@ import styles from './SubjectList.module.css';
 const DELIVERY_LABELS = {
   split_lec_lab: 'Split Lec/Lab',
   combined_lec_lab: 'Combined',
+  split_lecture_only: 'Split Lecture (1.5h x 2 days)',
   flexible: 'Flexible',
   single_day: 'Single Day',
 };

@@ -52,6 +52,7 @@ export const SUBJECT_TYPES = [
 export const DELIVERY_PATTERNS = [
   { value: 'split_lec_lab',    label: 'Split Lecture + Lab' },
   { value: 'combined_lec_lab', label: 'Combined Lecture + Lab' },
+  { value: 'split_lecture_only', label: 'Split Lecture (1.5h x 2 days)' },
   { value: 'flexible',         label: 'Flexible' },
   { value: 'single_day',       label: 'Single Day' },
 ];

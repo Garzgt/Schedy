@@ -47,8 +47,10 @@ create type delivery_pattern as enum (
   'split_lec_lab',
   'combined_lec_lab',
   'flexible',
-  'single_day'
+  'single_day',
+  'split_lecture_only'
 );
+
 
 create type day_of_week as enum (
   'Monday',

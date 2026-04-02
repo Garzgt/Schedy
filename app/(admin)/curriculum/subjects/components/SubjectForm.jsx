@@ -24,6 +24,7 @@ const SUBJECT_TYPES = [
 const DELIVERY_PATTERNS = [
   { value: 'split_lec_lab', label: 'Split Lecture + Lab' },
   { value: 'combined_lec_lab', label: 'Combined Lecture + Lab' },
+  { value: 'split_lecture_only', label: 'Split Lecture (1.5h x 2 days)' },
   { value: 'flexible', label: 'Flexible (1 or 2 days)' },
   { value: 'single_day', label: 'Single Day' },
 ];
@@ -159,6 +160,26 @@ useEffect(() => {
   }
 }, [formData.subject_type]);
 
+  useEffect(() => {
+    if (!formData.subject_type || !formData.delivery_pattern) return;
+
+    const allowedByType = {
+      lecture_only: ['single_day', 'flexible', 'split_lecture_only'],
+      lecture_lab: ['split_lec_lab', 'combined_lec_lab'],
+      pe: ['single_day'],
+      practicum: ['single_day'],
+      ojt: ['single_day'],
+      internship: ['single_day'],
+      field_study: ['single_day'],
+      nstp: ['single_day'],
+    };
+
+    const allowed = allowedByType[formData.subject_type] || [];
+    if (!allowed.includes(formData.delivery_pattern)) {
+      setFormData((prev) => ({ ...prev, delivery_pattern: '' }));
+    }
+  }, [formData.subject_type, formData.delivery_pattern]);
+
   const validateForm = () => {
     const newErrors = {};
 
@@ -231,6 +252,27 @@ useEffect(() => {
   const isNSTP = formData.subject_type === 'nstp';
   const isPE = formData.subject_type === 'pe';
   const isSpecialType = isNSTP || isPE;
+  const isSplitLectureOnly = formData.delivery_pattern === 'split_lecture_only';
+
+  const getDeliveryPatternOptions = (subjectType) => {
+    if (!subjectType) return DELIVERY_PATTERNS;
+
+    if (subjectType === 'lecture_only') {
+      return DELIVERY_PATTERNS.filter((pattern) =>
+        ['single_day', 'flexible', 'split_lecture_only'].includes(pattern.value)
+      );
+    }
+
+    if (subjectType === 'lecture_lab') {
+      return DELIVERY_PATTERNS.filter((pattern) =>
+        ['split_lec_lab', 'combined_lec_lab'].includes(pattern.value)
+      );
+    }
+
+    return DELIVERY_PATTERNS.filter((pattern) => pattern.value === 'single_day');
+  };
+
+  const deliveryPatternOptions = getDeliveryPatternOptions(formData.subject_type);
 
   return (
     <Modal
@@ -417,17 +459,25 @@ useEffect(() => {
               onChange={handleChange}
               error={errors.delivery_pattern}
               placeholder="Select Pattern"
-              options={DELIVERY_PATTERNS}
+              options={deliveryPatternOptions}
               required
               disabled={isSpecialType}
             />
           </div>
 
+          {formData.subject_type === 'lecture_only' && isSplitLectureOnly && (
+            <div className={styles.infoBox}>
+              <p className={styles.infoText}>
+                📘 <strong>Split Lecture:</strong> Schedules this subject as <strong>1.5 hours</strong> per day for <strong>2 different days</strong> per week (total 3 hours). Uses the <strong>same teacher</strong> for both meetings.
+              </p>
+            </div>
+          )}
+
           {/* NSTP Info */}
           {isNSTP && (
             <div className={styles.infoBox}>
               <p className={styles.infoText}>
-                📅 <strong>NSTP Scheduling:</strong> Automatically scheduled on <strong>Saturday only</strong> for Year 1 sections. Time will be assigned during schedule generation. Delivery pattern is locked to "Single Day".
+                📅 <strong>NSTP Scheduling:</strong> Automatically scheduled on <strong>Saturday only</strong> for Year 1 sections. Time will be assigned during schedule generation. Delivery pattern is locked to &quot;Single Day&quot;.
               </p>
             </div>
           )}
@@ -436,7 +486,7 @@ useEffect(() => {
           {isPE && (
             <div className={styles.infoBox}>
               <p className={styles.infoText}>
-                🏃 <strong>PE Scheduling:</strong> 2 hours per session, once per week. Primary venue: <strong>PE AREA</strong>. Fallback venue: <strong>CONFERENCE HALL</strong>. Time will be assigned during schedule generation. Delivery pattern is locked to "Single Day".
+                🏃 <strong>PE Scheduling:</strong> 2 hours per session, once per week. Primary venue: <strong>PE AREA</strong>. Fallback venue: <strong>CONFERENCE HALL</strong>. Time will be assigned during schedule generation. Delivery pattern is locked to &quot;Single Day&quot;.
               </p>
             </div>
           )}
