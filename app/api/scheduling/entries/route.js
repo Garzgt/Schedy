@@ -111,3 +111,114 @@ export async function GET(request) {
     );
   }
 }
+
+/**
+ * DELETE /api/scheduling/entries
+ * Query params:
+ *   - term_id (required)
+ *   - scope: program | section | year_level (required)
+ *   - program_id (required if scope=program)
+ *   - section_id (required if scope=section)
+ *   - year_level (required if scope=year_level)
+ */
+export async function DELETE(request) {
+  try {
+    const { searchParams } = new URL(request.url);
+
+    const termId = searchParams.get('term_id');
+    const scope = searchParams.get('scope');
+    const programId = searchParams.get('program_id');
+    const sectionId = searchParams.get('section_id');
+    const yearLevel = searchParams.get('year_level');
+
+    if (!termId) {
+      return NextResponse.json(
+        { error: 'term_id is required.' },
+        { status: 400 }
+      );
+    }
+
+    if (!scope) {
+      return NextResponse.json(
+        { error: 'scope is required.' },
+        { status: 400 }
+      );
+    }
+
+    if (scope === 'program' && !programId) {
+      return NextResponse.json(
+        { error: 'program_id is required for program scope.' },
+        { status: 400 }
+      );
+    }
+
+    if (scope === 'section' && !sectionId) {
+      return NextResponse.json(
+        { error: 'section_id is required for section scope.' },
+        { status: 400 }
+      );
+    }
+
+    if (scope === 'year_level' && !yearLevel) {
+      return NextResponse.json(
+        { error: 'year_level is required for year_level scope.' },
+        { status: 400 }
+      );
+    }
+
+    let targetSectionIds = [];
+
+    if (scope === 'section') {
+      targetSectionIds = [sectionId];
+    } else {
+      let sectionQuery = supabaseAdmin
+        .from('sections')
+        .select('id')
+        .eq('term_id', termId);
+
+      if (scope === 'program') {
+        sectionQuery = sectionQuery.eq('program_id', programId);
+      }
+
+      if (scope === 'year_level') {
+        sectionQuery = sectionQuery.eq('year_level', yearLevel);
+      }
+
+      const { data: sections, error: sectionError } = await sectionQuery;
+
+      if (sectionError) throw sectionError;
+
+      targetSectionIds = (sections || []).map((section) => section.id);
+    }
+
+    if (targetSectionIds.length === 0) {
+      return NextResponse.json(
+        { message: 'No schedule entries matched the selection.', deletedCount: 0 },
+        { status: 200 }
+      );
+    }
+
+    const { data: deletedEntries, error: deleteError } = await supabaseAdmin
+      .from('schedule_entries')
+      .delete()
+      .eq('term_id', termId)
+      .in('section_id', targetSectionIds)
+      .select('id');
+
+    if (deleteError) throw deleteError;
+
+    return NextResponse.json(
+      {
+        message: 'Schedule entries deleted successfully.',
+        deletedCount: deletedEntries?.length || 0,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error('[DELETE /api/scheduling/entries] Error:', error);
+    return NextResponse.json(
+      { error: 'Failed to delete schedule entries.' },
+      { status: 500 }
+    );
+  }
+}

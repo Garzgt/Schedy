@@ -6,7 +6,9 @@ import PageHeader from '@/components/shared/PageHeader';
 import ScheduleFilterBar from './components/ScheduleFilterBar';
 import ScheduleTable from './components/ScheduleTable';
 import ScheduleEditModal from './components/ScheduleEditModal';
+import ScheduleBulkDeleteModal from './components/ScheduleBulkDeleteModal';
 import Skeleton from '@/components/ui/Skeleton';
+import Button from '@/components/ui/Button';
 import { ToastContainer } from '@/components/ui/Toast';
 import { supabase } from '@/lib/supabaseClient';
 import {
@@ -29,6 +31,7 @@ export default function ManageSchedulesPage() {
 
   const [editEntry, setEditEntry] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
 
   const addToast = useCallback((message, type = 'success') => {
@@ -142,6 +145,16 @@ export default function ManageSchedulesPage() {
         entriesCount={entries.length}
       />
 
+      <div className={styles.actionsRow}>
+        <Button
+          variant="danger"
+          onClick={() => setBulkDeleteOpen(true)}
+          disabled={!filters.termId}
+        >
+          Delete Schedules
+        </Button>
+      </div>
+
       {loading ? (
         <div className={styles.skeletonWrapper}>
           <Skeleton height={600} />
@@ -162,6 +175,17 @@ export default function ManageSchedulesPage() {
           onClose={() => setEditEntry(null)}
           onSuccess={handleUpdateSuccess}
           addToast={addToast}
+        />
+      )}
+
+      {bulkDeleteOpen && (
+        <ScheduleBulkDeleteModal
+          isOpen={bulkDeleteOpen}
+          onClose={() => setBulkDeleteOpen(false)}
+          termId={filters.termId}
+          filters={filters}
+          addToast={addToast}
+          onSuccess={fetchEntries}
         />
       )}
 

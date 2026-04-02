@@ -9,6 +9,12 @@
   margin-top: 2rem;
 }
 
+.actionsRow {
+  display: flex;
+  justify-content: flex-end;
+  margin: 1rem 0 0.5rem;
+}
+
 .overlay {
   position: fixed;
   top: 0;

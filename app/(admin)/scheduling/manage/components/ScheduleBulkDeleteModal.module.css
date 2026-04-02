@@ -1,0 +1,56 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.warningBox {
+  display: flex;
+  gap: 12px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: #991b1b;
+  align-items: flex-start;
+}
+
+.warningIcon {
+  font-size: 1.25rem;
+  margin-top: 2px;
+}
+
+.warningTitle {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.warningText {
+  font-size: 0.9rem;
+  color: #7f1d1d;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .actions {
+    flex-direction: column;
+  }
+}

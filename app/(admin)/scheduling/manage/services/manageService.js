@@ -138,3 +138,42 @@ export async function getFilterOptions(termId = null) {
     };
   }
 }
+
+/**
+ * Bulk delete schedule entries by scope
+ */
+export async function deleteScheduleEntriesByScope({
+  term_id,
+  scope,
+  program_id,
+  section_id,
+  year_level,
+}) {
+  try {
+    const params = new URLSearchParams();
+    if (term_id) params.append('term_id', term_id);
+    if (scope) params.append('scope', scope);
+    if (program_id) params.append('program_id', program_id);
+    if (section_id) params.append('section_id', section_id);
+    if (year_level) params.append('year_level', year_level);
+
+    const res = await fetch(`/api/scheduling/entries?${params.toString()}`, {
+      method: 'DELETE',
+    });
+
+    const json = await res.json();
+
+    if (!res.ok) throw new Error(json.error);
+
+    return {
+      data: json,
+      error: null,
+    };
+  } catch (error) {
+    console.error('[manageService.deleteScheduleEntriesByScope]', error);
+    return {
+      data: null,
+      error: error.message,
+    };
+  }
+}
