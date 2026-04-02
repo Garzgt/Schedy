@@ -63,7 +63,13 @@ function adjustBrightness(hex, percent) {
   return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
 }
 
-export default function ScheduleTable({ entries, sectionName, onEdit, onDelete }) {
+export default function ScheduleTable({
+  entries,
+  sectionName,
+  showSection = false,
+  onEdit,
+  onDelete,
+}) {
   // Build a grid map: gridMap[timeIndex][dayIndex] = entry | null | 'spanned'
   const gridMap = useMemo(() => {
     const map = {};
@@ -171,6 +177,11 @@ export default function ScheduleTable({ entries, sectionName, onEdit, onDelete }
                             <span className={styles.sessionTag}>{sessionLabel}</span>
                           )}
                         </div>
+                        {showSection && (
+                          <div className={styles.entryInfo}>
+                            {entry.section?.section_name || 'N/A'}
+                          </div>
+                        )}
                         <div className={styles.entryInfo}>
                           {entry.teacher?.name || 'N/A'}
                         </div>

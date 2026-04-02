@@ -160,12 +160,13 @@ export default function ManageSchedulesPage() {
           <Skeleton height={600} />
         </div>
       ) : (
-<ScheduleTable
-  entries={entries}
-  sectionName={getSelectedSectionName()}
-  onEdit={handleEdit}
-  onDelete={handleDelete}
-/>
+        <ScheduleTable
+          entries={entries}
+          sectionName={getSelectedSectionName()}
+          showSection={!!filters.teacherId}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+        />
       )}
 
       {/* Edit Modal */}

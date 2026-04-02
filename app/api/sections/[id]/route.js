@@ -3,6 +3,9 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
 const SECTION_SELECT = `
   id,
+  term_id,
+  program_id,
+  curriculum_version_id,
   section_name,
   year_level,
   status,

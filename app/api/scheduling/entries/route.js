@@ -42,6 +42,8 @@ export async function GET(request) {
           id,
           subject_code,
           title,
+          lec_units,
+          lab_units,
           credit_units,
           subject_type,
           delivery_pattern,

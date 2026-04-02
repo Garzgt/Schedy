@@ -530,6 +530,10 @@ SCHEDULE-SPECIFIC RULES
    - Show conflicts immediately
    - Allow manual adjustment after generation
    - Save logs for audit trail
+  - Generation strategies:
+    * Auto Best (default) tries multiple strategies and keeps the best result
+    * Strategy results are included in the generation notes for comparison
+    * Manual strategy selection is available in Scheduling Setup
 
    NSTP Rules during generation:
      - Detect subjects with subject_type = 'nstp'
@@ -847,8 +851,8 @@ SUBJECT INPUT GUIDELINES
      Lab Units         : 1
      Credit Units      : 3
      Duration          : 2h lecture + 3h lab (separate days)
-     Venue Type (Lec)  : Lecture / General
-     Venue Type (Lab)  : Lab / Computer Lab (CL 1 or CL 2)
+  Venue Type (Lec)  : Lecture / General (lecture sessions must NOT use labs)
+  Venue Type (Lab)  : Lab / Computer Lab (CL 1 or CL 2)
 
    BSHM Pattern (Combined - CONFIRMED):
      Subject Type      : lecture_lab

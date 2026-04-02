@@ -3,6 +3,9 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
 const SECTION_SELECT = `
   id,
+  term_id,
+  program_id,
+  curriculum_version_id,
   section_name,
   year_level,
   status,
@@ -18,16 +21,19 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const termId = searchParams.get('term_id');
+    const programId = searchParams.get('program_id');
+    const yearLevel = searchParams.get('year_level');
+    const status = searchParams.get('status');
 
     let query = supabaseAdmin
       .from('sections')
-      .select(`
-        *,
-        programs:program_id (code, name)
-      `)
+      .select(SECTION_SELECT)
       .order('section_name', { ascending: true });
 
     if (termId) query = query.eq('term_id', termId);
+    if (programId) query = query.eq('program_id', programId);
+    if (yearLevel) query = query.eq('year_level', yearLevel);
+    if (status) query = query.eq('status', status);
 
     const { data, error } = await query;
     if (error) throw error;

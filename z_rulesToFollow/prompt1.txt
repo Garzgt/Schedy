@@ -190,6 +190,7 @@ BSIT 2(1) Pattern:
   - Split lecture and lab (split_lec_lab)
   - 2 hours lecture + 3 hours lab (separate days)
   - Total: 5 hours per week
+  - Lecture sessions use Lecture / General rooms only (no labs)
   Examples: CC 123(C), CSS 123, CPC 223(A), CPC 223(B),
             IT 223, HCI 323, MS 323, SIA 323, ITELEC 4
 
@@ -263,6 +264,12 @@ I. DELIVERY PATTERNS SUPPORTED
   combined_lec_lab -> BSHM combined subjects (5-hour block)
   flexible         -> 3-unit lecture (1 or 2 days)
   single_day       -> PE, NSTP, practicum, combined
+
+SCHEDULING ENGINE STRATEGIES
+--------------------------------------------------------------------------------
+  - Auto Best (default) runs multiple strategies and keeps the best result
+  - Manual strategy selection is available in Scheduling Setup
+  - Strategy results are included in generation notes
 
 J. SUBJECT COLORS
 --------------------------------------------------------------------------------
