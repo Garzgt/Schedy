@@ -7,7 +7,8 @@
  *   termId,
  *   scope,
  *   scopeTarget,
- *   regenerationMode
+ *   regenerationMode,
+ *   strategy
  * }
  * @returns {Object} - { data, error }
  */

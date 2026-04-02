@@ -129,3 +129,9 @@
     justify-content: center;
   }
 }
+
+.helperText {
+  font-size: 0.875rem;
+  color: #64748b;
+  margin-top: 0.75rem;
+}

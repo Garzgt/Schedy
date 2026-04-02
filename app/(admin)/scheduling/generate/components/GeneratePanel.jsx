@@ -49,6 +49,23 @@ export default function GeneratePanel({ config, onGenerate }) {
     }
   };
 
+  const getStrategyLabel = () => {
+    switch (config.strategy) {
+      case 'auto_best':
+        return 'Auto Best';
+      case 'year_desc_constraints':
+        return 'Year 4 -> 1 (Constrained)';
+      case 'constraints_only':
+        return 'Most Constrained First';
+      case 'year_asc_constraints':
+        return 'Year 1 -> 4 (Constrained)';
+      case 'year_desc_reverse_subjects':
+        return 'Year 4 -> 1 (Reverse Subjects)';
+      default:
+        return config.strategy || 'Auto Best';
+    }
+  };
+
   return (
     <div className={styles.container}>
       <div className={styles.header}>
@@ -80,6 +97,11 @@ export default function GeneratePanel({ config, onGenerate }) {
             >
               {getModeLabel()}
             </span>
+          </div>
+
+          <div className={styles.configItem}>
+            <span className={styles.configLabel}>Strategy</span>
+            <span className={styles.configValue}>{getStrategyLabel()}</span>
           </div>
         </div>
 

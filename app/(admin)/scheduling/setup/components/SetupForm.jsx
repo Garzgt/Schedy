@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { FiZap, FiChevronRight } from 'react-icons/fi';
 import Button from '@/components/ui/Button';
+import Select from '@/components/ui/Select';
 import ScopeSelector from './ScopeSelector';
 import RegenerationModeSelector from './RegenerationModeSelector';
 import styles from './SetupForm.module.css';
@@ -18,6 +19,15 @@ export default function SetupForm({
   const [scope, setScope] = useState('program');
   const [scopeTarget, setScopeTarget] = useState({});
   const [regenerationMode, setRegenerationMode] = useState('generate_unscheduled');
+  const [strategy, setStrategy] = useState('auto_best');
+
+  const strategyOptions = [
+    { value: 'auto_best', label: 'Auto Best (Recommended)' },
+    { value: 'year_desc_constraints', label: 'Year 4 -> 1 (Constrained)' },
+    { value: 'constraints_only', label: 'Most Constrained First' },
+    { value: 'year_asc_constraints', label: 'Year 1 -> 4 (Constrained)' },
+    { value: 'year_desc_reverse_subjects', label: 'Year 4 -> 1 (Reverse Subjects)' },
+  ];
 
   const handleProceed = () => {
     // Validate scope target
@@ -46,6 +56,7 @@ export default function SetupForm({
       scope,
       scopeTarget,
       regenerationMode,
+      strategy,
     };
 
     onProceed(config);
@@ -89,6 +100,22 @@ export default function SetupForm({
           mode={regenerationMode}
           onChange={setRegenerationMode}
         />
+      </div>
+
+      {/* Strategy Selector */}
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>
+          <span className={styles.stepNumber}>3</span>
+          Select Generation Strategy
+        </h3>
+        <Select
+          value={strategy}
+          onChange={(e) => setStrategy(e.target.value)}
+          options={strategyOptions}
+        />
+        <p className={styles.helperText}>
+          Auto Best runs multiple strategies and keeps the best result.
+        </p>
       </div>
 
       {/* Proceed Button */}

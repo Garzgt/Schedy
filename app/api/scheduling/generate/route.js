@@ -14,7 +14,8 @@ import { generateSchedule } from '@/lib/scheduling/engine';
  *   termId           : string,
  *   scope            : string,
  *   scopeTarget      : object,
- *   regenerationMode : string
+ *   regenerationMode : string,
+ *   strategy         : string
  * }
  */
 export async function POST(request) {
@@ -26,6 +27,7 @@ export async function POST(request) {
       scope             = 'program',
       scopeTarget       = {},
       regenerationMode  = 'generate_unscheduled',
+      strategy          = 'auto_best',
     } = body;
 
     // ── Validate Input ────────────────────────────────────────
@@ -60,6 +62,21 @@ export async function POST(request) {
     if (!validModes.includes(regenerationMode)) {
       return NextResponse.json(
         { error: `Invalid regenerationMode. Must be one of: ${validModes.join(', ')}` },
+        { status: 400 }
+      );
+    }
+
+    const validStrategies = [
+      'auto_best',
+      'year_desc_constraints',
+      'constraints_only',
+      'year_asc_constraints',
+      'year_desc_reverse_subjects',
+    ];
+
+    if (!validStrategies.includes(strategy)) {
+      return NextResponse.json(
+        { error: `Invalid strategy. Must be one of: ${validStrategies.join(', ')}` },
         { status: 400 }
       );
     }
@@ -113,12 +130,14 @@ export async function POST(request) {
     console.log('  Scope:', scope);
     console.log('  Scope Target:', scopeTarget);
     console.log('  Regeneration Mode:', regenerationMode);
+    console.log('  Strategy:', strategy);
 
     const result = await generateSchedule({
       termId,
       scope,
       scopeTarget,
       regenerationMode,
+      strategy,
     });
 
     console.log('[POST /api/scheduling/generate] Generation complete.');
