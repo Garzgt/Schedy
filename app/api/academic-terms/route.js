@@ -1,13 +1,22 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { NextResponse } from 'next/server';
 
-export async function GET() {
+export async function GET(request) {
   try {
-    const { data, error } = await supabaseAdmin
+    const { searchParams } = new URL(request.url);
+    const status = searchParams.get('status');
+
+    let query = supabaseAdmin
       .from('academic_terms')
       .select('id, academic_year, semester, status, created_at, updated_at')
       .order('academic_year', { ascending: false })
       .order('semester', { ascending: true });
+
+    if (status) {
+      query = query.eq('status', status);
+    }
+
+    const { data, error } = await query;
 
     if (error) throw error;
 
