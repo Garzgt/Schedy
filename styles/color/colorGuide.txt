@@ -1,0 +1,7 @@
+Foundation,#2D2D2D,Deep Charcoal,Sidebar background and primary text.
+
+Identity,#A72121,Active Red,"Navigation headers, active states, and brand accents.
+
+Interaction,#EFCE1D,Vivid Gold,Call-to-action (CTA) buttons and critical alerts.
+
+Canvas,#FFFFFF,Pure White,Main workspace and content card backgrounds.
