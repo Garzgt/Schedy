@@ -56,7 +56,7 @@ lecture_lab BSHM      2 lec+1 lab  5h combined    1          1
   (combined_lec_lab)
 lecture_lab BSHM      2 lec+1 lab  2h lec         2          2
   (split_lec_lab)                  3h lab
-ojt (BSIT)            6 credit     3h             2          2
+ojt (BSIT)            6 credit     6h             1          1
 practicum (HPRAC)     9 credit     3h             3          3
 internship (BEED)     6 credit     3h             2          2
 field_study (BEED)    6 credit     3h             2          2
@@ -129,11 +129,17 @@ Hours by credit units:
     - Total: 9 hours per week
     - 3 blocks on schedule
 
-  6 units (OJT, internship, field_study):
+  6 units (internship, field_study):
     - 3 hours per session
     - 2 meetings per week (2 different days)
     - Total: 6 hours per week
     - 2 blocks on schedule
+
+  6 units (OJT - CURRENT ENGINE):
+    - 6 hours in one continuous session
+    - 1 meeting per week (single day)
+    - Total: 6 hours per week
+    - 1 block on schedule
 
 Venue: OFF CAMPUS (Off Campus / External) for all types
 Delivery pattern: single_day per block
@@ -229,7 +235,7 @@ GENERATION SCOPE OPTIONS:
 
 REGENERATION MODES:
   generate_unscheduled → only fill unscheduled subjects
-  replace_section      → replace one section's schedule
+  replace_section      → replace schedules for selected scope sections
   full_regeneration    → wipe and regenerate everything
 
 CONFLICT CHECK SCOPE:
@@ -267,7 +273,8 @@ split_lec_lab (BSIT):
     Entry 1: lecture, 2 hours, Lecture/General room
     Entry 2: lab, 3 hours, Lab/Computer Lab room
   - Must be on different days
-  - Same teacher for both (unless co-teaching)
+  - Same teacher preferred; engine can fallback to co-teach placement
+    when strict same-teacher split placement fails
   - Same section for both
 
 combined_lec_lab (BSHM confirmed):
@@ -291,7 +298,7 @@ single_day (PE):
   - PE AREA primary, CONFERENCE HALL fallback
 
 single_day (OJT - 6 units):
-  - 2 entries: 3 hours each, 2 different days
+  - CURRENT ENGINE: 1 entry, 6 hours continuous, 1 day
   - OFF CAMPUS venue
 
 single_day (HPRAC - 9 units):
@@ -308,9 +315,13 @@ CONFIRMED COMBINED (combined_lec_lab):
 CONFIRMED SPLIT (split_lec_lab):
   HPRESEARCH
 
-NEEDS CONFIRMATION (treat as combined until confirmed):
+NEEDS CONFIRMATION (DO NOT hardcode fallback):
   HPLODGING, HEFNB, THEFRONTOP, HEDESIGN,
   HEASIAN, HPRMICE, HPBUSTECH, HPERGONOMICS, HECATMA
+
+Current behavior note:
+  - Engine follows the subject's stored delivery_pattern value.
+  - Unconfirmed subjects should be explicitly set in subject data.
 
 ================================================================================
 TECH STACK REMINDERS
@@ -327,7 +338,7 @@ TECH STACK REMINDERS
   - PageHeader prop: "actions" NOT "action"
 
 ================================================================================
-FILES TO BUILD (SCHEDULING ENGINE)
+FILES IN USE (SCHEDULING ENGINE)
 ================================================================================
 
 lib/scheduling/
