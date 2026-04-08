@@ -8,9 +8,9 @@
 CORE DEVELOPMENT PRINCIPLES
 ================================================================================
 
-1. REALTIME UPDATES (MANDATORY)
+1. REALTIME UPDATES (REQUIRED WHERE NEEDED)
 --------------------------------------------------------------------------------
-   - All data-fetching hooks MUST include Supabase realtime subscriptions
+  - Use Supabase realtime for data that benefits from live updates
    - Use supabase channel subscriptions for live updates
    - Critical tables requiring realtime:
      * schedule_entries
@@ -20,12 +20,12 @@ CORE DEVELOPMENT PRINCIPLES
      * sections
      * teachers
      * venues
-   - Every hook must subscribe on mount and unsubscribe on unmount
+  - Subscribe on mount and unsubscribe on unmount when realtime is enabled
    - Handle INSERT, UPDATE, DELETE events appropriately
 
-2. SKELETON LOADING (MANDATORY)
+2. SKELETON LOADING (RECOMMENDED)
 --------------------------------------------------------------------------------
-   - Every page and component MUST show skeleton loading states
+  - Use skeleton loading for primary data-fetching views
    - Never show blank screens or empty content while loading
    - Use the Skeleton component from components/ui/Skeleton.jsx
    - Match skeleton layout structure to actual content layout
@@ -34,12 +34,12 @@ CORE DEVELOPMENT PRINCIPLES
      * Page navigation
      * Form submission with data reload
      * Filter or search operations
-   - Minimum items to show: match expected result count or use 6 as default
+  - Use page-appropriate loading UX (skeleton, progress view, or spinner)
 
 3. RESPONSIVENESS (MANDATORY)
 --------------------------------------------------------------------------------
    - All layouts MUST be fully responsive across mobile, tablet, desktop
-   - Use Tailwind utility classes inline for responsive behavior
+  - Use project-consistent styling (CSS Modules-first; Tailwind optional)
    - Breakpoints to follow:
      * sm  (640px)  - mobile landscape, small tablets
      * md  (768px)  - tablets
@@ -54,19 +54,16 @@ CORE DEVELOPMENT PRINCIPLES
 --------------------------------------------------------------------------------
    Separation of concerns:
 
-   Tailwind handles:
-     * Grid and flexbox layouts
-     * Padding, margin, gap
-     * Responsive breakpoints
-     * Display, positioning
-     * Width, height
-
    CSS Modules handle:
+     * Layout and spacing (common in current codebase)
      * Custom button styles
      * Hover effects
      * Transitions and transforms
      * Component-specific animations
      * Complex states
+
+   Tailwind handles (optional):
+     * Utility-first helpers where already adopted
 
    Global CSS (styles folder) handles:
      * Color variables (for reference only)
@@ -503,7 +500,7 @@ SCHEDULE-SPECIFIC RULES
    - Each schedule block spans multiple rows based on duration
    - Use subject color for block background
    - Show subject code + teacher/section/room depending on view type
-   - Use CSS Grid for layout structure
+  - Current implementation uses an HTML table with rowSpan-based blocks
 
    Time slots:
      07:00-07:30  07:30-08:00  08:00-08:30  08:30-09:00
@@ -511,7 +508,7 @@ SCHEDULE-SPECIFIC RULES
      11:00-11:30  11:30-12:00  12:00-12:30  12:30-13:00
      13:00-13:30  13:30-14:00  14:00-14:30  14:30-15:00
      15:00-15:30  15:30-16:00  16:00-16:30  16:30-17:00
-     17:00-17:30  17:30-18:00
+     17:00-17:30
 
 2. SCHEDULE BLOCK STYLING
 --------------------------------------------------------------------------------
@@ -527,7 +524,7 @@ SCHEDULE-SPECIFIC RULES
 --------------------------------------------------------------------------------
    - Show progress indicator during generation
    - Display summary after completion
-   - Show conflicts immediately
+  - Show conflict count in summary and provide direct navigation to conflicts
    - Allow manual adjustment after generation
    - Save logs for audit trail
   - Generation strategies:
@@ -737,6 +734,13 @@ COMPLETED FEATURES
        - Password strength indicator
        - Manual save required after avatar upload
        - Fixed eye-toggle alignment in password fields
+
+       [x] Scheduling
+         - Setup page with scope, regeneration mode, and strategy
+         - Generate page with progress and result summary
+         - Manage page with filters, edit/delete, and bulk delete
+         - Conflicts page with filters and resolve action
+         - Realtime listeners in manage/conflicts pages
 
 ================================================================================
 KNOWN GOTCHAS

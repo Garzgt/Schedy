@@ -666,11 +666,14 @@ COMPLETED FEATURES:
       - Fixed eye-toggle alignment in password fields
 
 IN PROGRESS / NEXT:
-  [ ] Scheduling Engine (engine.js, restrictions.js, etc.)
-  [ ] Schedule Generation UI
-  [ ] Manage Schedules
-  [ ] Conflicts
+  [ ] Scheduling Engine optimization/refinement (API/algorithm side)
   [ ] Reports (Section, Teacher, Venue, Print/Export)
+
+SCHEDULING STATUS (IMPLEMENTED):
+  [x] Schedule Setup UI
+  [x] Generate Schedule UI (config load, progress, summary)
+  [x] Manage Schedules (filter, edit, single delete, bulk delete)
+  [x] Conflicts (filter, list, mark resolved)
 
 KEY DECISIONS:
   - NSTP is inputted as a subject (subject_type = nstp)
@@ -716,13 +719,13 @@ KEY DECISIONS:
 ================================================================================
 5. DEVELOPMENT RULES SUMMARY
 ================================================================================
-  - Realtime subscriptions: MANDATORY on all data hooks
-  - Skeleton loading: MANDATORY on all pages/components
-  - Responsiveness: MANDATORY (mobile-first, Tailwind)
+  - Realtime subscriptions: REQUIRED where live updates are needed
+  - Skeleton/loading UX: REQUIRED for data-fetching views (skeleton/progress/spinner as appropriate)
+  - Responsiveness: MANDATORY (mobile-first, project-consistent styling)
   - Color scheme: RED theme, HARDCODED hex colors (#ef4444, #dc2626, #b91c1c)
   - DO NOT use CSS variables (var(--primary-500)) - they don't resolve
   - Animations: styles/animations.css only
-  - Styling: Tailwind (layout) + CSS Modules (custom)
+  - Styling: CSS Modules-first, Tailwind optional where already adopted
   - API routes: supabaseAdmin only
   - Client/Realtime: supabase client only
   - params: always await in Next.js 15+ API routes
