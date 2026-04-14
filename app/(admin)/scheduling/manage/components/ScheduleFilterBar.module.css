@@ -1,84 +1,267 @@
 /* app/(admin)/scheduling/manage/components/ScheduleFilterBar.module.css */
 
 .container {
-  background: white;
-  border: 2px solid #f1f5f9;
-  border-radius: 12px;
-  padding: 1.25rem;
+  background: #ffffff;
+  border: 1px solid #fecaca;
+  border-radius: 14px;
+  padding: 1rem;
   margin-top: 1.5rem;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
 }
 
 .header {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  align-items: flex-start;
+  gap: 0.85rem;
   margin-bottom: 1rem;
+  flex-wrap: wrap;
 }
 
 .icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
   background: linear-gradient(135deg, #ef4444, #dc2626);
-  color: white;
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.875rem;
+  font-size: 0.95rem;
+}
+
+.titleBlock {
+  flex: 1;
+  min-width: 240px;
 }
 
 .title {
-  font-size: 0.9375rem;
+  margin: 0;
+  font-size: 1rem;
   font-weight: 700;
   color: #0f172a;
-  flex: 1;
+}
+
+.subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
 }
 
 .badge {
-  padding: 0.375rem 0.75rem;
+  padding: 0.35rem 0.65rem;
   background: linear-gradient(135deg, #ef4444, #dc2626);
-  color: white;
-  border-radius: 6px;
+  color: #ffffff;
+  border-radius: 7px;
   font-size: 0.75rem;
   font-weight: 700;
 }
 
-.grid {
+.errorBanner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 0.78rem;
+}
+
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.statusDone {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.statusPending {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #64748b;
+}
+
+.group {
+  border: 1px solid #fee2e2;
+  border-radius: 12px;
+  background: #fffafa;
+  padding: 0.85rem;
+}
+
+.group + .group {
+  margin-top: 0.75rem;
+}
+
+.groupHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-bottom: 0.7rem;
+}
+
+.groupIcon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #b91c1c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #7f1d1d;
+}
+
+.groupDescription {
+  margin: 0.12rem 0 0;
+  font-size: 0.75rem;
+  color: #6b7280;
+  line-height: 1.45;
+}
+
+.groupGridPrimary {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.groupGridSecondary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: 0.35rem;
 }
 
 .label {
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   color: #475569;
 }
 
 .required {
-  color: #ef4444;
+  color: #dc2626;
+}
+
+.fieldHint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.fieldHintWarning {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.activeFiltersWrap {
+  margin-top: 0.85rem;
+  border-top: 1px dashed #fecaca;
+  padding-top: 0.75rem;
+}
+
+.activeFiltersLabel {
+  margin: 0 0 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #7f1d1d;
+}
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.filterChip {
+  border: 1px solid #fca5a5;
+  background: #fff1f2;
+  color: #9f1239;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.25rem 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.filterChip:hover {
+  background: #ffe4e6;
+  border-color: #fb7185;
 }
 
 @media (max-width: 1200px) {
-  .grid {
+  .groupGridPrimary {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .groupGridSecondary {
     grid-template-columns: repeat(3, 1fr);
   }
 }
 
 @media (max-width: 768px) {
-  .grid {
+  .groupGridPrimary,
+  .groupGridSecondary {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .header {
+    margin-bottom: 0.8rem;
+  }
+
+  .headerActions {
+    width: 100%;
+    justify-content: flex-start;
   }
 }
 
 @media (max-width: 480px) {
-  .grid {
+  .groupGridPrimary,
+  .groupGridSecondary {
     grid-template-columns: 1fr;
+  }
+
+  .container {
+    padding: 0.85rem;
   }
 }
