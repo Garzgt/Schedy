@@ -327,7 +327,7 @@ Current behavior note:
 TECH STACK REMINDERS
 ================================================================================
 
-  - Next.js 15+ (App Router)//
+  - Next.js 15+ (App Router)
   - Supabase PostgreSQL
   - API routes use supabaseAdmin ONLY
   - Client components use supabase client ONLY
