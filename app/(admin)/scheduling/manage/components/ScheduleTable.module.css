@@ -5,6 +5,36 @@
   animation: fadeIn 0.3s ease-in-out;
 }
 
+.dragHint {
+  margin: 0 0 0.75rem;
+  font-size: 0.8125rem;
+  color: #475569;
+}
+
+.dropWarning {
+  margin-bottom: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #fca5a5;
+  background: #fee2e2;
+  color: #991b1b;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: pre-line;
+  line-height: 1.45;
+}
+
+.dragStatus {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #fecaca;
+  background: #fff1f2;
+  color: #9f1239;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
 /* Section Banner */
 .sectionBanner {
   background: white;
@@ -103,6 +133,23 @@
 .emptyCell {
   border: 1px solid #f1f5f9;
   padding: 0;
+  transition: background-color 0.15s ease, outline-color 0.15s ease;
+}
+
+.dropTargetIdle {
+  background: #fff;
+}
+
+.dropTargetValid {
+  background: #dcfce7;
+  outline: 2px solid #16a34a;
+  outline-offset: -2px;
+}
+
+.dropTargetInvalid {
+  background: #fee2e2;
+  outline: 2px solid #dc2626;
+  outline-offset: -2px;
 }
 
 /* Entry Cell (schedule block) */
@@ -117,6 +164,18 @@
 
 .entryCell:hover {
   opacity: 0.9;
+}
+
+.entryCellDraggable {
+  cursor: grab;
+}
+
+.entryCellDraggable:active {
+  cursor: grabbing;
+}
+
+.draggingEntry {
+  opacity: 0.55;
 }
 
 .entryContent {

@@ -14,6 +14,7 @@ import { supabase } from '@/lib/supabaseClient';
 import {
   getScheduleEntries,
   deleteScheduleEntry,
+  updateScheduleEntry,
 } from './services/manageService';
 import styles from './page.module.css';
 
@@ -179,6 +180,72 @@ export default function ManageSchedulesPage() {
     fetchEntries();
   };
 
+  const toTimeLabel = (timeValue) => String(timeValue || '').slice(0, 5);
+
+  const buildMoveConflictMessage = (entry, errorData, fallbackMessage) => {
+    if (!errorData) {
+      return fallbackMessage || 'Move blocked due to a scheduling conflict.';
+    }
+
+    const lines = [];
+    const subjectCode = entry?.subject?.subject_code || 'This subject';
+    const baseMessage =
+      errorData.user_message ||
+      fallbackMessage ||
+      'Move blocked due to a scheduling conflict.';
+
+    lines.push(`${subjectCode}: ${baseMessage}`);
+
+    if (Array.isArray(errorData.conflict_details) && errorData.conflict_details.length > 0) {
+      lines.push('');
+      lines.push('Why it was blocked:');
+      errorData.conflict_details.slice(0, 3).forEach((item) => {
+        lines.push(`- ${item.title}: ${item.description}`);
+      });
+    }
+
+    if (Array.isArray(errorData.suggestions) && errorData.suggestions.length > 0) {
+      lines.push('');
+      lines.push('Try this:');
+      errorData.suggestions.slice(0, 3).forEach((suggestion) => {
+        lines.push(`- ${suggestion}`);
+      });
+    }
+
+    return lines.join('\n');
+  };
+
+  const handleMoveEntry = async ({ entry, day, start_time, end_time }) => {
+    try {
+      const { error, errorData } = await updateScheduleEntry(entry.id, {
+        day,
+        start_time,
+        end_time,
+      });
+
+      if (error) {
+        const detailedMessage = buildMoveConflictMessage(entry, errorData, error);
+        const toastMessage = errorData?.user_message || error;
+        addToast(toastMessage, 'error');
+        return { ok: false, message: detailedMessage };
+      }
+
+      addToast(
+        `Moved ${entry.subject?.subject_code || 'subject'} to ${day} ` +
+          `${toTimeLabel(start_time)}-${toTimeLabel(end_time)}.`,
+        'success'
+      );
+
+      await fetchEntries();
+      return { ok: true };
+    } catch (err) {
+      console.error('[ManageSchedules] Move error:', err);
+      const message = err.message || 'Move blocked due to a scheduling conflict.';
+      addToast(message, 'error');
+      return { ok: false, message };
+    }
+  };
+
 
   // Get selected section name for table header
   const getSelectedSectionName = () => {
@@ -224,6 +291,7 @@ export default function ManageSchedulesPage() {
           extraSubjects={extraSubjects}
           onEdit={handleEdit}
           onDelete={handleDelete}
+          onMoveEntry={handleMoveEntry}
         />
       )}
 

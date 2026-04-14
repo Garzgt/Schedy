@@ -1,7 +1,7 @@
 // app/(admin)/scheduling/manage/components/ScheduleTable.jsx
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { FiEdit3, FiTrash2 } from 'react-icons/fi';
 import EmptyState from '@/components/ui/EmptyState';
 import styles from './ScheduleTable.module.css';
@@ -24,20 +24,37 @@ const TIME_LABELS = [
   '5:00 - 5:30',
 ];
 
+function normalizeTimeShort(time) {
+  return String(time || '').substring(0, 5);
+}
+
+function timeToMinutesValue(time) {
+  const short = normalizeTimeShort(time);
+  const [hours, minutes] = short.split(':').map(Number);
+  return (Number(hours) || 0) * 60 + (Number(minutes) || 0);
+}
+
+function minutesToTime(minutes) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
 function timeToIndex(time) {
   const idx = TIME_SLOTS.indexOf(time);
   if (idx !== -1) return idx;
 
   // Handle times like "07:00:00" from DB
-  const short = time?.substring(0, 5);
+  const short = normalizeTimeShort(time);
   return TIME_SLOTS.indexOf(short);
 }
 
 function getRowSpan(startTime, endTime) {
-  const startIdx = timeToIndex(startTime);
-  const endIdx = timeToIndex(endTime);
-  if (startIdx === -1 || endIdx === -1) return 1;
-  return endIdx - startIdx;
+  const startMins = timeToMinutesValue(startTime);
+  const endMins = timeToMinutesValue(endTime);
+  const diff = endMins - startMins;
+  if (diff <= 0) return 1;
+  return Math.max(1, Math.round(diff / 30));
 }
 
 function formatSessionPart(part) {
@@ -51,6 +68,16 @@ function formatSessionPart(part) {
     field_study: 'Field Study',
   };
   return labels[part] || '';
+}
+
+function formatDurationLabel(startTime, endTime) {
+  const minutes = timeToMinutesValue(endTime) - timeToMinutesValue(startTime);
+  if (minutes <= 0) return '';
+  const hours = minutes / 60;
+  if (Number.isInteger(hours)) {
+    return `${hours}h`;
+  }
+  return `${hours.toFixed(1)}h`;
 }
 
 function adjustBrightness(hex, percent) {
@@ -70,16 +97,31 @@ export default function ScheduleTable({
   extraSubjects = [],
   onEdit,
   onDelete,
+  onMoveEntry,
 }) {
-  // Build a grid map: gridMap[timeIndex][dayIndex] = entry | null | 'spanned'
-  const gridMap = useMemo(() => {
+  const [dragState, setDragState] = useState({
+    entryId: null,
+    overKey: null,
+    isValid: true,
+    reason: '',
+  });
+  const [dropWarning, setDropWarning] = useState('');
+  const [isMoving, setIsMoving] = useState(false);
+
+  // Build render and occupancy maps:
+  // renderMap[row][col] = null | 'spanned' | { entry, span }
+  // occupancyMap[row][col] = entryId | null
+  const gridData = useMemo(() => {
     const map = {};
+    const occupancyMap = {};
 
     // Initialize all cells as null
     TIME_SLOTS.forEach((_, rowIdx) => {
       map[rowIdx] = {};
+      occupancyMap[rowIdx] = {};
       DAYS.forEach((_, colIdx) => {
         map[rowIdx][colIdx] = null;
+        occupancyMap[rowIdx][colIdx] = null;
       });
     });
 
@@ -93,19 +135,207 @@ export default function ScheduleTable({
 
       if (startIdx === -1) return;
 
-      // Place entry at start position
-      map[startIdx][dayIdx] = { entry, span };
+      const boundedSpan = Math.min(span, TIME_SLOTS.length - startIdx);
+      if (boundedSpan <= 0) return;
 
-      // Mark spanned cells
-      for (let i = 1; i < span; i++) {
+      // Place entry at start position
+      map[startIdx][dayIdx] = { entry, span: boundedSpan };
+
+      // Mark occupied and spanned cells
+      for (let i = 0; i < boundedSpan; i++) {
+        occupancyMap[startIdx + i][dayIdx] = entry.id;
+
+        if (i === 0) continue;
         if (map[startIdx + i]) {
           map[startIdx + i][dayIdx] = 'spanned';
         }
       }
     });
 
+    return { renderMap: map, occupancyMap };
+  }, [entries]);
+
+  const entriesById = useMemo(() => {
+    const map = new Map();
+    entries.forEach((entry) => map.set(entry.id, entry));
     return map;
   }, [entries]);
+
+  const draggingEntry = dragState.entryId
+    ? entriesById.get(dragState.entryId)
+    : null;
+
+  const canPlaceEntryAt = useCallback((entry, rowIdx, colIdx) => {
+    if (!entry) {
+      return {
+        valid: false,
+        reason: 'Selected schedule block could not be found.',
+      };
+    }
+
+    const span = getRowSpan(entry.start_time, entry.end_time);
+    if (rowIdx + span > TIME_SLOTS.length) {
+      return {
+        valid: false,
+        reason: 'Block exceeds schedule end time.',
+      };
+    }
+
+    for (let i = 0; i < span; i++) {
+      const occupiedId = gridData.occupancyMap[rowIdx + i]?.[colIdx];
+      if (occupiedId && occupiedId !== entry.id) {
+        return {
+          valid: false,
+          reason: 'Target slot is already occupied.',
+        };
+      }
+    }
+
+    return { valid: true, reason: '' };
+  }, [gridData.occupancyMap]);
+
+  const resetDragState = useCallback(() => {
+    setDragState({
+      entryId: null,
+      overKey: null,
+      isValid: true,
+      reason: '',
+    });
+  }, []);
+
+  const handleDragStart = useCallback((event, entry) => {
+    if (isMoving) {
+      event.preventDefault();
+      return;
+    }
+
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', String(entry.id));
+    setDropWarning('');
+    setDragState({
+      entryId: entry.id,
+      overKey: null,
+      isValid: true,
+      reason: '',
+    });
+  }, [isMoving]);
+
+  const handleCellDragOver = useCallback((event, rowIdx, colIdx) => {
+    if (!dragState.entryId) return;
+
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+
+    const movingEntry = entriesById.get(dragState.entryId);
+    if (!movingEntry) return;
+
+    const validation = canPlaceEntryAt(movingEntry, rowIdx, colIdx);
+    const overKey = `${rowIdx}-${colIdx}`;
+
+    setDragState((prev) => {
+      if (
+        prev.overKey === overKey &&
+        prev.isValid === validation.valid &&
+        prev.reason === validation.reason
+      ) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        overKey,
+        isValid: validation.valid,
+        reason: validation.reason,
+      };
+    });
+  }, [canPlaceEntryAt, dragState.entryId, entriesById]);
+
+  const handleCellDragLeave = useCallback((rowIdx, colIdx) => {
+    const overKey = `${rowIdx}-${colIdx}`;
+    setDragState((prev) => {
+      if (prev.overKey !== overKey) return prev;
+      return { ...prev, overKey: null };
+    });
+  }, []);
+
+  const handleCellDrop = useCallback(async (event, rowIdx, colIdx) => {
+    event.preventDefault();
+
+    if (!dragState.entryId || isMoving) {
+      resetDragState();
+      return;
+    }
+
+    const movingEntry = entriesById.get(dragState.entryId);
+    if (!movingEntry) {
+      resetDragState();
+      setDropWarning('Unable to move schedule block. Please try again.');
+      return;
+    }
+
+    const validation = canPlaceEntryAt(movingEntry, rowIdx, colIdx);
+    if (!validation.valid) {
+      setDropWarning(
+        `Cannot move ${movingEntry.subject?.subject_code || 'subject'}: ` +
+        `${validation.reason}`
+      );
+      setDragState((prev) => ({
+        ...prev,
+        overKey: `${rowIdx}-${colIdx}`,
+        isValid: false,
+        reason: validation.reason,
+      }));
+      return;
+    }
+
+    const newDay = DAYS[colIdx];
+    const newStart = TIME_SLOTS[rowIdx];
+    const span = getRowSpan(movingEntry.start_time, movingEntry.end_time);
+    const durationMins = span * 30;
+    const newEnd = minutesToTime(timeToMinutesValue(newStart) + durationMins);
+
+    const samePlacement =
+      movingEntry.day === newDay &&
+      normalizeTimeShort(movingEntry.start_time) === newStart &&
+      normalizeTimeShort(movingEntry.end_time) === newEnd;
+
+    if (samePlacement) {
+      resetDragState();
+      return;
+    }
+
+    if (!onMoveEntry) {
+      setDropWarning('Moving schedule blocks is not available right now.');
+      resetDragState();
+      return;
+    }
+
+    setIsMoving(true);
+    setDropWarning('');
+
+    try {
+      const result = await onMoveEntry({
+        entry: movingEntry,
+        day: newDay,
+        start_time: newStart,
+        end_time: newEnd,
+      });
+
+      if (result?.ok === false) {
+        setDropWarning(result.message || 'Move blocked due to schedule conflict.');
+      }
+    } finally {
+      setIsMoving(false);
+      resetDragState();
+    }
+  }, [
+    canPlaceEntryAt,
+    dragState.entryId,
+    entriesById,
+    isMoving,
+    onMoveEntry,
+    resetDragState,
+  ]);
 
   if (!entries || entries.length === 0) {
     return (
@@ -122,6 +352,26 @@ export default function ScheduleTable({
         <div className={styles.sectionBanner}>
           <span className={styles.sectionLabel}>Section:</span>
           <span className={styles.sectionName}>{sectionName}</span>
+        </div>
+      )}
+
+      {onMoveEntry && (
+        <p className={styles.dragHint}>
+          Drag a subject block into an empty slot to move it. Conflicting drops are blocked automatically.
+        </p>
+      )}
+
+      {draggingEntry && (
+        <div className={styles.dragStatus}>
+          Moving {draggingEntry.subject?.subject_code || 'subject'} ({formatDurationLabel(draggingEntry.start_time, draggingEntry.end_time)})
+          {dragState.overKey && dragState.isValid ? ' - Drop to apply move.' : ''}
+          {dragState.overKey && !dragState.isValid ? ` - ${dragState.reason}` : ''}
+        </div>
+      )}
+
+      {dropWarning && (
+        <div className={styles.dropWarning}>
+          {dropWarning}
         </div>
       )}
 
@@ -143,14 +393,37 @@ export default function ScheduleTable({
                 <td className={styles.timeCell}>{TIME_LABELS[rowIdx]}</td>
 
                 {DAYS.map((day, colIdx) => {
-                  const cell = gridMap[rowIdx]?.[colIdx];
+                  const cell = gridData.renderMap[rowIdx]?.[colIdx];
+                  const cellKey = `${rowIdx}-${colIdx}`;
 
                   // Skip spanned cells
                   if (cell === 'spanned') return null;
 
                   // Empty cell
                   if (!cell) {
-                    return <td key={`${rowIdx}-${colIdx}`} className={styles.emptyCell}></td>;
+                    const emptyClasses = [styles.emptyCell];
+
+                    if (dragState.entryId) {
+                      emptyClasses.push(styles.dropTargetIdle);
+
+                      if (dragState.overKey === cellKey) {
+                        emptyClasses.push(
+                          dragState.isValid
+                            ? styles.dropTargetValid
+                            : styles.dropTargetInvalid
+                        );
+                      }
+                    }
+
+                    return (
+                      <td
+                        key={cellKey}
+                        className={emptyClasses.join(' ')}
+                        onDragOver={(event) => handleCellDragOver(event, rowIdx, colIdx)}
+                        onDragLeave={() => handleCellDragLeave(rowIdx, colIdx)}
+                        onDrop={(event) => handleCellDrop(event, rowIdx, colIdx)}
+                      />
+                    );
                   }
 
                   // Entry cell
@@ -159,12 +432,24 @@ export default function ScheduleTable({
                   const textColor = entry.subject?.text_color || '#ffffff';
                   const borderColor = adjustBrightness(bgColor, -30);
                   const sessionLabel = formatSessionPart(entry.session_part);
+                  const entryClasses = [styles.entryCell];
+
+                  if (onMoveEntry) {
+                    entryClasses.push(styles.entryCellDraggable);
+                  }
+
+                  if (dragState.entryId === entry.id) {
+                    entryClasses.push(styles.draggingEntry);
+                  }
 
                   return (
                     <td
-                      key={`${rowIdx}-${colIdx}`}
-                      className={styles.entryCell}
+                      key={cellKey}
+                      className={entryClasses.join(' ')}
                       rowSpan={span}
+                      draggable={Boolean(onMoveEntry) && !isMoving}
+                      onDragStart={(event) => handleDragStart(event, entry)}
+                      onDragEnd={resetDragState}
                       style={{
                         backgroundColor: bgColor,
                         color: textColor,

@@ -54,7 +54,7 @@ export default function ScheduleEditModal({ entry, onClose, onSuccess, addToast 
       onSuccess();
     } catch (err) {
       console.error('[ScheduleEditModal] Error:', err);
-      addToast('Failed to update entry.', 'error');
+      addToast(err.message || 'Failed to update entry.', 'error');
     } finally {
       setLoading(false);
     }

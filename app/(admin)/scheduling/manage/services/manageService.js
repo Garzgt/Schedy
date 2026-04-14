@@ -45,17 +45,32 @@ export async function updateScheduleEntry(entryId, updates) {
 
     const json = await res.json();
 
-    if (!res.ok) throw new Error(json.error);
+    if (!res.ok) {
+      return {
+        data: null,
+        error:
+          json.user_message ||
+          json.conflict_summary ||
+          json.error ||
+          'Failed to update schedule entry.',
+        errorData: json,
+        status: res.status,
+      };
+    }
 
     return {
       data: json.data,
       error: null,
+      errorData: null,
+      status: res.status,
     };
   } catch (error) {
     console.error('[manageService.updateScheduleEntry]', error);
     return {
       data: null,
       error: error.message,
+      errorData: null,
+      status: 0,
     };
   }
 }
