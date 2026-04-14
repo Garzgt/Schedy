@@ -35,6 +35,7 @@ export default function ScheduleFilterBar({
             onFilterChange({
               termId: activeTerm.id,
               programId: '',
+              yearLevel: '',
               sectionId: '',
               teacherId: '',
               venueId: '',
@@ -72,12 +73,16 @@ export default function ScheduleFilterBar({
       sects = sects.filter((s) => s.program_id === filters.programId);
     }
 
+    if (filters.yearLevel) {
+      sects = sects.filter((s) => String(s.year_level) === String(filters.yearLevel));
+    }
+
     return sects.sort((a, b) => {
       const nameA = a.section_name || '';
       const nameB = b.section_name || '';
       return nameA.localeCompare(nameB);
     });
-  }, [filters.programId, options.sections]);
+  }, [filters.programId, filters.yearLevel, options.sections]);
 
   const termOptions = [
     { value: '', label: '— Select Term —' },
@@ -99,8 +104,16 @@ export default function ScheduleFilterBar({
     { value: '', label: 'All Sections' },
     ...filteredSections.map((s) => ({
       value: s.id,
-      label: s.section_name,
+      label: `${s.section_name} (Y${s.year_level})`,
     })),
+  ];
+
+  const yearLevelOptions = [
+    { value: '', label: 'All Year Levels' },
+    { value: '1', label: 'Year 1' },
+    { value: '2', label: 'Year 2' },
+    { value: '3', label: 'Year 3' },
+    { value: '4', label: 'Year 4' },
   ];
 
   const teacherOptions = [
@@ -134,6 +147,7 @@ export default function ScheduleFilterBar({
       onFilterChange({
         termId: value,
         programId: '',
+        yearLevel: '',
         sectionId: '',
         teacherId: '',
         venueId: '',
@@ -141,6 +155,8 @@ export default function ScheduleFilterBar({
       });
     } else if (key === 'programId') {
       onFilterChange({ ...filters, programId: value, sectionId: '' });
+    } else if (key === 'yearLevel') {
+      onFilterChange({ ...filters, yearLevel: value, sectionId: '' });
     } else {
       onFilterChange({ ...filters, [key]: value });
     }
@@ -150,6 +166,7 @@ export default function ScheduleFilterBar({
     onFilterChange({
       termId: filters.termId,
       programId: '',
+      yearLevel: '',
       sectionId: '',
       teacherId: '',
       venueId: '',
@@ -159,6 +176,7 @@ export default function ScheduleFilterBar({
 
   const hasActiveFilters =
     filters.programId ||
+    filters.yearLevel ||
     filters.sectionId ||
     filters.teacherId ||
     filters.venueId ||
@@ -216,6 +234,16 @@ export default function ScheduleFilterBar({
             value={filters.sectionId}
             onChange={(e) => handleChange('sectionId', e.target.value)}
             options={sectionOptions}
+            disabled={!filters.termId}
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label}>Year Level</label>
+          <Select
+            value={filters.yearLevel || ''}
+            onChange={(e) => handleChange('yearLevel', e.target.value)}
+            options={yearLevelOptions}
             disabled={!filters.termId}
           />
         </div>

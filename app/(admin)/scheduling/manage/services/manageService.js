@@ -13,6 +13,7 @@ export async function getScheduleEntries(filters) {
     if (filters.venueId) params.append('venue_id', filters.venueId);
     if (filters.day) params.append('day', filters.day);
     if (filters.programId) params.append('program_id', filters.programId);
+    if (filters.yearLevel) params.append('year_level', filters.yearLevel);
 
     const res = await fetch(`/api/scheduling/entries?${params.toString()}`);
     const json = await res.json();
@@ -189,6 +190,76 @@ export async function deleteScheduleEntriesByScope({
     return {
       data: null,
       error: error.message,
+    };
+  }
+}
+
+/**
+ * Get unscheduled manual subject blocks for a section
+ */
+export async function getManualSubjectBlocks({ termId, sectionId }) {
+  try {
+    const params = new URLSearchParams();
+    if (termId) params.append('term_id', termId);
+    if (sectionId) params.append('section_id', sectionId);
+
+    const res = await fetch(`/api/scheduling/manual-subjects?${params.toString()}`);
+    const json = await res.json();
+
+    if (!res.ok) throw new Error(json.error || 'Failed to load manual subjects.');
+
+    return {
+      data: json.data,
+      error: null,
+    };
+  } catch (error) {
+    console.error('[manageService.getManualSubjectBlocks]', error);
+    return {
+      data: null,
+      error: error.message,
+    };
+  }
+}
+
+/**
+ * Create a manual schedule entry from a dragged subject block
+ */
+export async function createManualScheduleEntry(payload) {
+  try {
+    const res = await fetch('/api/scheduling/entries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    const json = await res.json();
+
+    if (!res.ok) {
+      return {
+        data: null,
+        error:
+          json.user_message ||
+          json.conflict_summary ||
+          json.error ||
+          'Failed to create schedule entry.',
+        errorData: json,
+        status: res.status,
+      };
+    }
+
+    return {
+      data: json.data,
+      error: null,
+      errorData: null,
+      status: res.status,
+    };
+  } catch (error) {
+    console.error('[manageService.createManualScheduleEntry]', error);
+    return {
+      data: null,
+      error: error.message,
+      errorData: null,
+      status: 0,
     };
   }
 }

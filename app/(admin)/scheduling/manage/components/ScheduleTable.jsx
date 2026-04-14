@@ -1,8 +1,8 @@
 // app/(admin)/scheduling/manage/components/ScheduleTable.jsx
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
-import { FiEdit3, FiTrash2 } from 'react-icons/fi';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FiTrash2 } from 'react-icons/fi';
 import EmptyState from '@/components/ui/EmptyState';
 import styles from './ScheduleTable.module.css';
 
@@ -95,12 +95,18 @@ export default function ScheduleTable({
   sectionName,
   showSection = false,
   extraSubjects = [],
-  onEdit,
   onDelete,
   onMoveEntry,
+  manualMode = false,
+  manualTemplates = [],
+  externalDragTemplate = null,
+  clickPlacementMode = false,
+  onCreateEntryFromTemplate,
 }) {
   const [dragState, setDragState] = useState({
+    kind: null,
     entryId: null,
+    templateId: null,
     overKey: null,
     isValid: true,
     reason: '',
@@ -161,19 +167,33 @@ export default function ScheduleTable({
     return map;
   }, [entries]);
 
+  const templatesById = useMemo(() => {
+    const map = new Map();
+    (manualTemplates || []).forEach((template) => map.set(template.id, template));
+    return map;
+  }, [manualTemplates]);
+
   const draggingEntry = dragState.entryId
     ? entriesById.get(dragState.entryId)
     : null;
 
-  const canPlaceEntryAt = useCallback((entry, rowIdx, colIdx) => {
-    if (!entry) {
-      return {
-        valid: false,
-        reason: 'Selected schedule block could not be found.',
-      };
-    }
+  const draggingTemplate = dragState.templateId
+    ? templatesById.get(dragState.templateId)
+    : externalDragTemplate;
 
-    const span = getRowSpan(entry.start_time, entry.end_time);
+  const hasActiveDrag = Boolean(
+    dragState.entryId ||
+    dragState.templateId ||
+    externalDragTemplate
+  );
+
+  const isClickTemplateMode = Boolean(
+    clickPlacementMode &&
+    externalDragTemplate &&
+    !dragState.entryId
+  );
+
+  const canPlaceSpanAt = useCallback((span, rowIdx, colIdx, ignoreEntryId = null) => {
     if (rowIdx + span > TIME_SLOTS.length) {
       return {
         valid: false,
@@ -183,7 +203,7 @@ export default function ScheduleTable({
 
     for (let i = 0; i < span; i++) {
       const occupiedId = gridData.occupancyMap[rowIdx + i]?.[colIdx];
-      if (occupiedId && occupiedId !== entry.id) {
+      if (occupiedId && occupiedId !== ignoreEntryId) {
         return {
           valid: false,
           reason: 'Target slot is already occupied.',
@@ -194,14 +214,54 @@ export default function ScheduleTable({
     return { valid: true, reason: '' };
   }, [gridData.occupancyMap]);
 
+  const canPlaceEntryAt = useCallback((entry, rowIdx, colIdx) => {
+    if (!entry) {
+      return {
+        valid: false,
+        reason: 'Selected schedule block could not be found.',
+      };
+    }
+
+    const span = getRowSpan(entry.start_time, entry.end_time);
+    return canPlaceSpanAt(span, rowIdx, colIdx, entry.id);
+  }, [canPlaceSpanAt]);
+
+  const canPlaceTemplateAt = useCallback((template, rowIdx, colIdx) => {
+    if (!template) {
+      return {
+        valid: false,
+        reason: 'Selected subject block is not available.',
+      };
+    }
+
+    const durationHours = Number(template.duration_hours || 0);
+    if (!Number.isFinite(durationHours) || durationHours <= 0) {
+      return {
+        valid: false,
+        reason: 'Subject block duration is invalid.',
+      };
+    }
+
+    const span = Math.max(1, Math.round(durationHours * 2));
+    return canPlaceSpanAt(span, rowIdx, colIdx);
+  }, [canPlaceSpanAt]);
+
   const resetDragState = useCallback(() => {
     setDragState({
+      kind: null,
       entryId: null,
+      templateId: null,
       overKey: null,
       isValid: true,
       reason: '',
     });
   }, []);
+
+  useEffect(() => {
+    if (!externalDragTemplate && dragState.kind === 'template' && !isMoving) {
+      resetDragState();
+    }
+  }, [dragState.kind, externalDragTemplate, isMoving, resetDragState]);
 
   const handleDragStart = useCallback((event, entry) => {
     if (isMoving) {
@@ -213,7 +273,9 @@ export default function ScheduleTable({
     event.dataTransfer.setData('text/plain', String(entry.id));
     setDropWarning('');
     setDragState({
+      kind: 'entry',
       entryId: entry.id,
+      templateId: null,
       overKey: null,
       isValid: true,
       reason: '',
@@ -221,34 +283,72 @@ export default function ScheduleTable({
   }, [isMoving]);
 
   const handleCellDragOver = useCallback((event, rowIdx, colIdx) => {
-    if (!dragState.entryId) return;
+    const activeTemplate = externalDragTemplate;
+    const activeEntryId = dragState.entryId;
+
+    if (!activeEntryId && !activeTemplate) return;
 
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
 
-    const movingEntry = entriesById.get(dragState.entryId);
-    if (!movingEntry) return;
-
-    const validation = canPlaceEntryAt(movingEntry, rowIdx, colIdx);
     const overKey = `${rowIdx}-${colIdx}`;
+
+    if (activeEntryId) {
+      const movingEntry = entriesById.get(activeEntryId);
+      if (!movingEntry) return;
+
+      const validation = canPlaceEntryAt(movingEntry, rowIdx, colIdx);
+
+      setDragState((prev) => {
+        if (
+          prev.overKey === overKey &&
+          prev.isValid === validation.valid &&
+          prev.reason === validation.reason &&
+          prev.kind === 'entry'
+        ) {
+          return prev;
+        }
+
+        return {
+          ...prev,
+          kind: 'entry',
+          overKey,
+          isValid: validation.valid,
+          reason: validation.reason,
+        };
+      });
+      return;
+    }
+
+    const validation = canPlaceTemplateAt(activeTemplate, rowIdx, colIdx);
 
     setDragState((prev) => {
       if (
         prev.overKey === overKey &&
         prev.isValid === validation.valid &&
-        prev.reason === validation.reason
+        prev.reason === validation.reason &&
+        prev.kind === 'template' &&
+        prev.templateId === activeTemplate?.id
       ) {
         return prev;
       }
 
       return {
         ...prev,
+        kind: 'template',
+        templateId: activeTemplate?.id || null,
         overKey,
         isValid: validation.valid,
         reason: validation.reason,
       };
     });
-  }, [canPlaceEntryAt, dragState.entryId, entriesById]);
+  }, [
+    canPlaceEntryAt,
+    canPlaceTemplateAt,
+    dragState.entryId,
+    entriesById,
+    externalDragTemplate,
+  ]);
 
   const handleCellDragLeave = useCallback((rowIdx, colIdx) => {
     const overKey = `${rowIdx}-${colIdx}`;
@@ -258,29 +358,23 @@ export default function ScheduleTable({
     });
   }, []);
 
-  const handleCellDrop = useCallback(async (event, rowIdx, colIdx) => {
-    event.preventDefault();
-
-    if (!dragState.entryId || isMoving) {
+  const placeTemplateAt = useCallback(async (template, rowIdx, colIdx) => {
+    if (!template) {
+      setDropWarning('Selected subject block is not available.');
       resetDragState();
       return;
     }
 
-    const movingEntry = entriesById.get(dragState.entryId);
-    if (!movingEntry) {
-      resetDragState();
-      setDropWarning('Unable to move schedule block. Please try again.');
-      return;
-    }
+    const validation = canPlaceTemplateAt(template, rowIdx, colIdx);
 
-    const validation = canPlaceEntryAt(movingEntry, rowIdx, colIdx);
     if (!validation.valid) {
       setDropWarning(
-        `Cannot move ${movingEntry.subject?.subject_code || 'subject'}: ` +
-        `${validation.reason}`
+        `Cannot place ${template.subject_code || 'subject'}: ${validation.reason}`
       );
       setDragState((prev) => ({
         ...prev,
+        kind: 'template',
+        templateId: template.id,
         overKey: `${rowIdx}-${colIdx}`,
         isValid: false,
         reason: validation.reason,
@@ -288,56 +382,191 @@ export default function ScheduleTable({
       return;
     }
 
+    if (!onCreateEntryFromTemplate) {
+      setDropWarning('Manual subject creation is not available right now.');
+      resetDragState();
+      return;
+    }
+
     const newDay = DAYS[colIdx];
     const newStart = TIME_SLOTS[rowIdx];
-    const span = getRowSpan(movingEntry.start_time, movingEntry.end_time);
-    const durationMins = span * 30;
+    const durationMins = Math.round(Number(template.duration_hours || 0) * 60);
     const newEnd = minutesToTime(timeToMinutesValue(newStart) + durationMins);
-
-    const samePlacement =
-      movingEntry.day === newDay &&
-      normalizeTimeShort(movingEntry.start_time) === newStart &&
-      normalizeTimeShort(movingEntry.end_time) === newEnd;
-
-    if (samePlacement) {
-      resetDragState();
-      return;
-    }
-
-    if (!onMoveEntry) {
-      setDropWarning('Moving schedule blocks is not available right now.');
-      resetDragState();
-      return;
-    }
 
     setIsMoving(true);
     setDropWarning('');
 
     try {
-      const result = await onMoveEntry({
-        entry: movingEntry,
+      const result = await onCreateEntryFromTemplate({
+        template,
         day: newDay,
         start_time: newStart,
         end_time: newEnd,
       });
 
       if (result?.ok === false) {
-        setDropWarning(result.message || 'Move blocked due to schedule conflict.');
+        setDropWarning(result.message || 'Creation blocked due to schedule conflict.');
       }
     } finally {
       setIsMoving(false);
       resetDragState();
     }
   }, [
-    canPlaceEntryAt,
-    dragState.entryId,
-    entriesById,
-    isMoving,
-    onMoveEntry,
+    canPlaceTemplateAt,
+    onCreateEntryFromTemplate,
     resetDragState,
   ]);
 
-  if (!entries || entries.length === 0) {
+  const handleCellDrop = useCallback(async (event, rowIdx, colIdx) => {
+    event.preventDefault();
+
+    if (isMoving) {
+      resetDragState();
+      return;
+    }
+
+    const activeKind = dragState.kind || (externalDragTemplate ? 'template' : null);
+
+    if (activeKind === 'entry' && dragState.entryId) {
+      const movingEntry = entriesById.get(dragState.entryId);
+      if (!movingEntry) {
+        resetDragState();
+        setDropWarning('Unable to move schedule block. Please try again.');
+        return;
+      }
+
+      const validation = canPlaceEntryAt(movingEntry, rowIdx, colIdx);
+      if (!validation.valid) {
+        setDropWarning(
+          `Cannot move ${movingEntry.subject?.subject_code || 'subject'}: ` +
+          `${validation.reason}`
+        );
+        setDragState((prev) => ({
+          ...prev,
+          overKey: `${rowIdx}-${colIdx}`,
+          isValid: false,
+          reason: validation.reason,
+        }));
+        return;
+      }
+
+      const newDay = DAYS[colIdx];
+      const newStart = TIME_SLOTS[rowIdx];
+      const span = getRowSpan(movingEntry.start_time, movingEntry.end_time);
+      const durationMins = span * 30;
+      const newEnd = minutesToTime(timeToMinutesValue(newStart) + durationMins);
+
+      const samePlacement =
+        movingEntry.day === newDay &&
+        normalizeTimeShort(movingEntry.start_time) === newStart &&
+        normalizeTimeShort(movingEntry.end_time) === newEnd;
+
+      if (samePlacement) {
+        resetDragState();
+        return;
+      }
+
+      if (!onMoveEntry) {
+        setDropWarning('Moving schedule blocks is not available right now.');
+        resetDragState();
+        return;
+      }
+
+      setIsMoving(true);
+      setDropWarning('');
+
+      try {
+        const result = await onMoveEntry({
+          entry: movingEntry,
+          day: newDay,
+          start_time: newStart,
+          end_time: newEnd,
+        });
+
+        if (result?.ok === false) {
+          setDropWarning(result.message || 'Move blocked due to schedule conflict.');
+        }
+      } finally {
+        setIsMoving(false);
+        resetDragState();
+      }
+
+      return;
+    }
+
+    if (activeKind === 'template' && externalDragTemplate) {
+      await placeTemplateAt(externalDragTemplate, rowIdx, colIdx);
+
+      return;
+    }
+
+    resetDragState();
+  }, [
+    canPlaceEntryAt,
+    dragState.entryId,
+    dragState.kind,
+    entriesById,
+    externalDragTemplate,
+    isMoving,
+    onMoveEntry,
+    placeTemplateAt,
+    resetDragState,
+  ]);
+
+  const handleCellMouseEnter = useCallback((rowIdx, colIdx) => {
+    if (!isClickTemplateMode || isMoving || !externalDragTemplate) return;
+
+    const validation = canPlaceTemplateAt(externalDragTemplate, rowIdx, colIdx);
+    const overKey = `${rowIdx}-${colIdx}`;
+
+    setDragState((prev) => {
+      if (
+        prev.overKey === overKey &&
+        prev.isValid === validation.valid &&
+        prev.reason === validation.reason &&
+        prev.kind === 'template' &&
+        prev.templateId === externalDragTemplate.id
+      ) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        kind: 'template',
+        templateId: externalDragTemplate.id,
+        overKey,
+        isValid: validation.valid,
+        reason: validation.reason,
+      };
+    });
+  }, [
+    canPlaceTemplateAt,
+    externalDragTemplate,
+    isClickTemplateMode,
+    isMoving,
+  ]);
+
+  const handleCellMouseLeave = useCallback((rowIdx, colIdx) => {
+    if (!isClickTemplateMode) return;
+
+    const overKey = `${rowIdx}-${colIdx}`;
+    setDragState((prev) => {
+      if (prev.overKey !== overKey) return prev;
+      return { ...prev, overKey: null };
+    });
+  }, [isClickTemplateMode]);
+
+  const handleCellClick = useCallback(async (rowIdx, colIdx) => {
+    if (!isClickTemplateMode || isMoving || !externalDragTemplate) return;
+    await placeTemplateAt(externalDragTemplate, rowIdx, colIdx);
+  }, [
+    externalDragTemplate,
+    isClickTemplateMode,
+    isMoving,
+    placeTemplateAt,
+  ]);
+
+  if ((!entries || entries.length === 0) && !manualMode) {
     return (
       <EmptyState
         title="No Schedule Entries"
@@ -361,10 +590,26 @@ export default function ScheduleTable({
         </p>
       )}
 
+      {manualMode && onCreateEntryFromTemplate && (
+        <p className={styles.dragHint}>
+          Manual mode is active. Drag a subject card from the panel above into an empty slot to create a schedule entry.
+        </p>
+      )}
+
       {draggingEntry && (
         <div className={styles.dragStatus}>
           Moving {draggingEntry.subject?.subject_code || 'subject'} ({formatDurationLabel(draggingEntry.start_time, draggingEntry.end_time)})
           {dragState.overKey && dragState.isValid ? ' - Drop to apply move.' : ''}
+          {dragState.overKey && !dragState.isValid ? ` - ${dragState.reason}` : ''}
+        </div>
+      )}
+
+      {!draggingEntry && draggingTemplate && (
+        <div className={styles.dragStatus}>
+          {isClickTemplateMode ? 'Selected' : 'Creating'} {draggingTemplate.subject_code || 'subject'} ({Number(draggingTemplate.duration_hours || 0)}h)
+          {isClickTemplateMode && !dragState.overKey ? ' - Hover an empty slot, then click to place. Press Esc to cancel.' : ''}
+          {isClickTemplateMode && dragState.overKey && dragState.isValid ? ' - Click this slot to place the session.' : ''}
+          {!isClickTemplateMode && dragState.overKey && dragState.isValid ? ' - Drop to add this session.' : ''}
           {dragState.overKey && !dragState.isValid ? ` - ${dragState.reason}` : ''}
         </div>
       )}
@@ -403,8 +648,12 @@ export default function ScheduleTable({
                   if (!cell) {
                     const emptyClasses = [styles.emptyCell];
 
-                    if (dragState.entryId) {
+                    if (hasActiveDrag) {
                       emptyClasses.push(styles.dropTargetIdle);
+
+                       if (isClickTemplateMode) {
+                        emptyClasses.push(styles.dropTargetSelectable);
+                      }
 
                       if (dragState.overKey === cellKey) {
                         emptyClasses.push(
@@ -419,6 +668,9 @@ export default function ScheduleTable({
                       <td
                         key={cellKey}
                         className={emptyClasses.join(' ')}
+                        onMouseEnter={() => handleCellMouseEnter(rowIdx, colIdx)}
+                        onMouseLeave={() => handleCellMouseLeave(rowIdx, colIdx)}
+                        onClick={() => handleCellClick(rowIdx, colIdx)}
                         onDragOver={(event) => handleCellDragOver(event, rowIdx, colIdx)}
                         onDragLeave={() => handleCellDragLeave(rowIdx, colIdx)}
                         onDrop={(event) => handleCellDrop(event, rowIdx, colIdx)}
@@ -477,13 +729,6 @@ export default function ScheduleTable({
                       </div>
 
                       <div className={styles.entryActions}>
-                        <button
-                          className={styles.actionBtn}
-                          onClick={() => onEdit(entry)}
-                          title="Edit"
-                        >
-                          <FiEdit3 />
-                        </button>
                         <button
                           className={styles.actionBtn}
                           onClick={() => onDelete(entry)}

@@ -1,0 +1,244 @@
+/* app/(admin)/scheduling/manage/components/ManualSubjectPool.module.css */
+
+.container {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  border: 2px solid #fecaca;
+  border-radius: 12px;
+  background: #fff7f7;
+  padding: 1rem;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #7f1d1d;
+}
+
+.subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: #6b7280;
+  line-height: 1.45;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.countBadge {
+  background: #b91c1c;
+  color: #ffffff;
+  border-radius: 9999px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: #374151;
+  margin-bottom: 0.75rem;
+}
+
+.metaIcon {
+  color: #dc2626;
+}
+
+.modeHint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  background: #ffffff;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 0.6rem 0.7rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.78rem;
+  color: #7f1d1d;
+  line-height: 1.45;
+}
+
+.modeHintIcon {
+  color: #dc2626;
+  margin-top: 0.05rem;
+  flex-shrink: 0;
+}
+
+.placeholder {
+  background: #ffffff;
+  border: 1px dashed #fca5a5;
+  border-radius: 8px;
+  padding: 0.75rem;
+  font-size: 0.8125rem;
+  color: #6b7280;
+}
+
+.errorBox {
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+  border-radius: 8px;
+  padding: 0.75rem;
+  font-size: 0.8125rem;
+  white-space: pre-line;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.625rem;
+  max-height: 20rem;
+  overflow-y: auto;
+  align-content: start;
+  padding-right: 0.25rem;
+  scrollbar-gutter: stable;
+}
+
+.card {
+  border-radius: 10px;
+  padding: 0.625rem;
+  background: var(--subject-bg);
+  color: var(--subject-text);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  cursor: grab;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, outline-color 0.16s ease;
+}
+
+.card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+}
+
+.cardActive {
+  outline: 3px solid #ffffff;
+  outline-offset: -3px;
+  box-shadow: 0 0 0 3px #b91c1c, 0 12px 24px rgba(15, 23, 42, 0.24);
+}
+
+.card:active {
+  cursor: grabbing;
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.subjectCode {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.partTag {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 9999px;
+  padding: 0.15rem 0.45rem;
+}
+
+.subjectTitle {
+  margin-top: 0.3rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  opacity: 0.98;
+}
+
+.cardMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  margin-top: 0.5rem;
+  opacity: 0.96;
+}
+
+.patternTag {
+  margin-top: 0.4rem;
+  width: fit-content;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  background: rgba(0, 0, 0, 0.22);
+  border-radius: 9999px;
+  padding: 0.12rem 0.42rem;
+}
+
+.dragHint {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-top: 0.55rem;
+  opacity: 0.97;
+}
+
+.dragPreviewGhost {
+  position: fixed;
+  top: -1000px;
+  left: -1000px;
+  background: #b91c1c;
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.78);
+  border-radius: 9px;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+@media (max-width: 1200px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .headerActions {
+    justify-content: space-between;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 16rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .grid {
+    grid-template-columns: 1fr;
+    max-height: 14rem;
+  }
+}

@@ -5,16 +5,19 @@ import { useState, useEffect, useCallback } from 'react';
 import PageHeader from '@/components/shared/PageHeader';
 import ScheduleFilterBar from './components/ScheduleFilterBar';
 import ScheduleTable from './components/ScheduleTable';
-import ScheduleEditModal from './components/ScheduleEditModal';
+import ManualSubjectPool from './components/ManualSubjectPool';
 import ScheduleBulkDeleteModal from './components/ScheduleBulkDeleteModal';
 import Skeleton from '@/components/ui/Skeleton';
 import Button from '@/components/ui/Button';
 import { ToastContainer } from '@/components/ui/Toast';
+import { FiPlusSquare } from 'react-icons/fi';
 import { supabase } from '@/lib/supabaseClient';
 import {
   getScheduleEntries,
   deleteScheduleEntry,
   updateScheduleEntry,
+  getManualSubjectBlocks,
+  createManualScheduleEntry,
 } from './services/manageService';
 import styles from './page.module.css';
 
@@ -25,16 +28,28 @@ export default function ManageSchedulesPage() {
   const [filters, setFilters] = useState({
     termId: '',
     programId: '',
+    yearLevel: '',
     sectionId: '',
     teacherId: '',
     venueId: '',
     day: '',
   });
 
-  const [editEntry, setEditEntry] = useState(null);
+  const [manualMode, setManualMode] = useState(false);
+  const [manualBlocks, setManualBlocks] = useState([]);
+  const [manualSectionName, setManualSectionName] = useState('');
+  const [manualLoading, setManualLoading] = useState(false);
+  const [manualError, setManualError] = useState('');
+  const [dragTemplate, setDragTemplate] = useState(null);
+  const [pickedTemplate, setPickedTemplate] = useState(null);
+  const [cursorPosition, setCursorPosition] = useState({ x: 0, y: 0 });
+
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
+
+  const activeTemplate = dragTemplate || pickedTemplate;
+  const clickPlacementMode = Boolean(pickedTemplate && !dragTemplate);
 
   const addToast = useCallback((message, type = 'success') => {
     const id = Date.now();
@@ -64,6 +79,49 @@ export default function ManageSchedulesPage() {
       setLoading(false);
     }
   }, [filters, addToast]);
+
+  const loadManualBlocks = useCallback(async () => {
+    if (!manualMode) {
+      setManualBlocks([]);
+      setManualError('');
+      return;
+    }
+
+    if (!filters.termId || !filters.programId || !filters.yearLevel || !filters.sectionId) {
+      setManualBlocks([]);
+      setManualSectionName('');
+      setManualError('Select Program, Year Level, and Section to load manual subject blocks.');
+      return;
+    }
+
+    try {
+      setManualLoading(true);
+      setManualError('');
+
+      const { data, error } = await getManualSubjectBlocks({
+        termId: filters.termId,
+        sectionId: filters.sectionId,
+      });
+
+      if (error) throw new Error(error);
+
+      setManualBlocks(data?.blocks || []);
+      setManualSectionName(data?.section?.section_name || '');
+    } catch (err) {
+      console.error('[ManageSchedules] Manual blocks load error:', err);
+      setManualBlocks([]);
+      setManualSectionName('');
+      setManualError(err.message || 'Failed to load manual subject blocks.');
+    } finally {
+      setManualLoading(false);
+    }
+  }, [
+    filters.programId,
+    filters.sectionId,
+    filters.termId,
+    filters.yearLevel,
+    manualMode,
+  ]);
 
   const fetchNstpSubjects = useCallback(async () => {
     if (!filters.termId || !filters.sectionId) {
@@ -125,6 +183,122 @@ export default function ManageSchedulesPage() {
     fetchNstpSubjects();
   }, [fetchNstpSubjects]);
 
+  useEffect(() => {
+    loadManualBlocks();
+  }, [loadManualBlocks]);
+
+  useEffect(() => {
+    if (!pickedTemplate) return;
+
+    const stillAvailable = manualBlocks.some((block) => block.id === pickedTemplate.id);
+    if (!stillAvailable) {
+      setPickedTemplate(null);
+    }
+  }, [manualBlocks, pickedTemplate]);
+
+  useEffect(() => {
+    if (!manualMode || !dragTemplate) return undefined;
+
+    const edgePx = 120;
+    const maxStep = 28;
+    let pointerY = null;
+    let frameId = 0;
+
+    const stopAutoScroll = () => {
+      pointerY = null;
+      if (frameId) {
+        window.cancelAnimationFrame(frameId);
+        frameId = 0;
+      }
+    };
+
+    const tick = () => {
+      frameId = 0;
+      if (pointerY === null) return;
+
+      const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+      let delta = 0;
+
+      if (pointerY < edgePx) {
+        const intensity = (edgePx - pointerY) / edgePx;
+        delta = -Math.ceil(intensity * maxStep);
+      } else if (pointerY > viewportHeight - edgePx) {
+        const intensity = (pointerY - (viewportHeight - edgePx)) / edgePx;
+        delta = Math.ceil(intensity * maxStep);
+      }
+
+      if (delta !== 0) {
+        const before = window.scrollY;
+        window.scrollBy({ top: delta, behavior: 'auto' });
+        const after = window.scrollY;
+
+        if (after !== before) {
+          frameId = window.requestAnimationFrame(tick);
+        }
+      }
+    };
+
+    const handleDragOver = (event) => {
+      pointerY = event.clientY;
+      if (!frameId) {
+        frameId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    window.addEventListener('dragover', handleDragOver);
+    window.addEventListener('dragend', stopAutoScroll);
+    window.addEventListener('drop', stopAutoScroll);
+
+    return () => {
+      window.removeEventListener('dragover', handleDragOver);
+      window.removeEventListener('dragend', stopAutoScroll);
+      window.removeEventListener('drop', stopAutoScroll);
+      stopAutoScroll();
+    };
+  }, [dragTemplate, manualMode]);
+
+  useEffect(() => {
+    if (!manualMode || !pickedTemplate || dragTemplate) return undefined;
+
+    const handleMouseMove = (event) => {
+      setCursorPosition({ x: event.clientX, y: event.clientY });
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setPickedTemplate(null);
+      }
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [dragTemplate, manualMode, pickedTemplate]);
+
+  const refreshEntriesAndManual = useCallback(async () => {
+    await fetchEntries();
+    if (manualMode) {
+      await loadManualBlocks();
+    }
+  }, [fetchEntries, loadManualBlocks, manualMode]);
+
+  const handlePickTemplate = useCallback((template, event) => {
+    setDragTemplate(null);
+    setPickedTemplate(template);
+
+    if (event && typeof event.clientX === 'number' && typeof event.clientY === 'number') {
+      setCursorPosition({ x: event.clientX, y: event.clientY });
+    }
+  }, []);
+
+  const clearPickedTemplate = useCallback(() => {
+    setPickedTemplate(null);
+  }, []);
+
   // Realtime subscription
   useEffect(() => {
     if (!filters.termId) return;
@@ -141,7 +315,7 @@ export default function ManageSchedulesPage() {
         },
         () => {
           console.log('[Realtime] schedule_entries changed');
-          fetchEntries();
+          refreshEntriesAndManual();
         }
       )
       .subscribe();
@@ -149,11 +323,7 @@ export default function ManageSchedulesPage() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [filters.termId, fetchEntries]);
-
-  const handleEdit = (entry) => {
-    setEditEntry(entry);
-  };
+  }, [filters.termId, refreshEntriesAndManual]);
 
   const handleDelete = async (entry) => {
     setDeleteConfirm(entry);
@@ -167,18 +337,19 @@ export default function ManageSchedulesPage() {
       if (error) throw new Error(error);
       addToast('Schedule entry deleted successfully.', 'success');
       setDeleteConfirm(null);
-      fetchEntries();
+      await refreshEntriesAndManual();
     } catch (err) {
       console.error('[ManageSchedules] Delete error:', err);
       addToast('Failed to delete entry.', 'error');
     }
   };
 
-  const handleUpdateSuccess = () => {
-    addToast('Schedule entry updated successfully.', 'success');
-    setEditEntry(null);
-    fetchEntries();
-  };
+  const canUseManualMode = Boolean(
+    filters.termId &&
+    filters.programId &&
+    filters.yearLevel &&
+    filters.sectionId
+  );
 
   const toTimeLabel = (timeValue) => String(timeValue || '').slice(0, 5);
 
@@ -246,6 +417,79 @@ export default function ManageSchedulesPage() {
     }
   };
 
+  const handleCreateFromTemplate = async ({ template, day, start_time, end_time }) => {
+    try {
+      const { error, errorData } = await createManualScheduleEntry({
+        term_id: filters.termId,
+        section_id: template.section_id,
+        subject_id: template.subject_id,
+        session_part: template.session_part,
+        day,
+        start_time,
+        end_time,
+      });
+
+      if (error) {
+        const detailedMessage = buildMoveConflictMessage(
+          { subject: { subject_code: template.subject_code } },
+          errorData,
+          error
+        );
+        addToast(errorData?.user_message || error, 'error');
+        return { ok: false, message: detailedMessage };
+      }
+
+      addToast(
+        `Added ${template.subject_code} (${template.session_part}) on ${day} ${toTimeLabel(start_time)}-${toTimeLabel(end_time)}.`,
+        'success'
+      );
+
+      setDragTemplate(null);
+      setPickedTemplate(null);
+      await refreshEntriesAndManual();
+      return { ok: true };
+    } catch (err) {
+      console.error('[ManageSchedules] Manual create error:', err);
+      const message = err.message || 'Failed to create manual schedule entry.';
+      addToast(message, 'error');
+      return { ok: false, message };
+    }
+  };
+
+  const toggleManualMode = () => {
+    if (!manualMode && !canUseManualMode) {
+      addToast(
+        'Select Program, Year Level, and Section first before enabling manual drag-add mode.',
+        'warning'
+      );
+      return;
+    }
+
+    setManualMode((prev) => !prev);
+    setDragTemplate(null);
+    setPickedTemplate(null);
+  };
+
+  const formatSessionPart = (part) => {
+    const labels = {
+      lecture: 'Lecture',
+      lab: 'Lab',
+      combined: 'Combined',
+      ojt: 'OJT',
+      practicum: 'Practicum',
+      internship: 'Internship',
+      field_study: 'Field Study',
+    };
+    return labels[part] || part;
+  };
+
+  const formatTemplateDuration = (hours) => {
+    const value = Number(hours || 0);
+    if (!Number.isFinite(value) || value <= 0) return '';
+    if (Number.isInteger(value)) return `${value}h`;
+    return `${value.toFixed(1)}h`;
+  };
+
 
   // Get selected section name for table header
   const getSelectedSectionName = () => {
@@ -271,6 +515,14 @@ export default function ManageSchedulesPage() {
 
       <div className={styles.actionsRow}>
         <Button
+          variant={manualMode ? 'secondary' : 'primary'}
+          onClick={toggleManualMode}
+          disabled={!filters.termId}
+        >
+          <FiPlusSquare /> {manualMode ? 'Disable Manual Mode' : 'Enable Manual Mode'}
+        </Button>
+
+        <Button
           variant="danger"
           onClick={() => setBulkDeleteOpen(true)}
           disabled={!filters.termId}
@@ -284,25 +536,56 @@ export default function ManageSchedulesPage() {
           <Skeleton height={600} />
         </div>
       ) : (
-        <ScheduleTable
-          entries={entries}
-          sectionName={getSelectedSectionName()}
-          showSection={!!filters.teacherId}
-          extraSubjects={extraSubjects}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-          onMoveEntry={handleMoveEntry}
-        />
+        <>
+          <ManualSubjectPool
+            isOpen={manualMode}
+            loading={manualLoading}
+            error={manualError}
+            blocks={manualBlocks}
+            sectionName={getSelectedSectionName() || manualSectionName}
+            onRefresh={loadManualBlocks}
+            activeTemplateId={activeTemplate?.id || null}
+            onPickTemplate={handlePickTemplate}
+            onClearTemplateSelection={clearPickedTemplate}
+            onStartTemplateDrag={(template) => {
+              setPickedTemplate(null);
+              setDragTemplate(template);
+            }}
+            onEndTemplateDrag={() => setDragTemplate(null)}
+          />
+
+          <ScheduleTable
+            entries={entries}
+            sectionName={getSelectedSectionName() || manualSectionName}
+            showSection={!!filters.teacherId}
+            extraSubjects={extraSubjects}
+            onDelete={handleDelete}
+            onMoveEntry={handleMoveEntry}
+            manualMode={manualMode}
+            manualTemplates={manualBlocks}
+            externalDragTemplate={activeTemplate}
+            clickPlacementMode={clickPlacementMode}
+            onCreateEntryFromTemplate={manualMode ? handleCreateFromTemplate : null}
+          />
+        </>
       )}
 
-      {/* Edit Modal */}
-      {editEntry && (
-        <ScheduleEditModal
-          entry={editEntry}
-          onClose={() => setEditEntry(null)}
-          onSuccess={handleUpdateSuccess}
-          addToast={addToast}
-        />
+      {manualMode && clickPlacementMode && pickedTemplate && (
+        <div
+          className={styles.cursorTemplateChip}
+          style={{
+            left: cursorPosition.x + 16,
+            top: cursorPosition.y + 16,
+            '--chip-bg': pickedTemplate.color || '#b91c1c',
+            '--chip-text': pickedTemplate.text_color || '#ffffff',
+          }}
+        >
+          <span className={styles.cursorTemplateCode}>{pickedTemplate.subject_code}</span>
+          <span className={styles.cursorTemplateMeta}>
+            {formatSessionPart(pickedTemplate.session_part)} {formatTemplateDuration(pickedTemplate.duration_hours)}
+          </span>
+          <span className={styles.cursorTemplateHint}>Click empty slot to place</span>
+        </div>
       )}
 
       {bulkDeleteOpen && (
@@ -312,7 +595,7 @@ export default function ManageSchedulesPage() {
           termId={filters.termId}
           filters={filters}
           addToast={addToast}
-          onSuccess={fetchEntries}
+          onSuccess={refreshEntriesAndManual}
         />
       )}
 
