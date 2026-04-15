@@ -33,6 +33,71 @@ function isTransientDatabaseConnectionError(error) {
   );
 }
 
+function normalizeSectionDayCapRules(rawRules = []) {
+  if (rawRules == null) {
+    return { rules: [], error: null };
+  }
+
+  if (!Array.isArray(rawRules)) {
+    return {
+      rules: [],
+      error: 'sectionDayCapRules must be an array when provided.',
+    };
+  }
+
+  const deduped = new Map();
+
+  for (let index = 0; index < rawRules.length; index += 1) {
+    const rule = rawRules[index] || {};
+    const programId = String(rule.program_id || rule.programId || '').trim();
+    const programCode = String(rule.program_code || rule.programCode || '').trim();
+    const yearLevel = Number(rule.year_level ?? rule.yearLevel);
+    const maxDays = Number(rule.max_days_per_week ?? rule.maxDaysPerWeek);
+
+    if (!programId) {
+      return {
+        rules: [],
+        error: `sectionDayCapRules[${index}] requires program_id.`,
+      };
+    }
+
+    if (!Number.isFinite(yearLevel) || !Number.isInteger(yearLevel) || yearLevel < 1) {
+      return {
+        rules: [],
+        error: `sectionDayCapRules[${index}] year_level must be a positive integer.`,
+      };
+    }
+
+    if (
+      !Number.isFinite(maxDays) ||
+      !Number.isInteger(maxDays) ||
+      maxDays < 1 ||
+      maxDays > 6
+    ) {
+      return {
+        rules: [],
+        error:
+          `sectionDayCapRules[${index}] max_days_per_week must be an integer ` +
+          'between 1 and 6.',
+      };
+    }
+
+    const key = `${programId}|${yearLevel}`;
+
+    deduped.set(key, {
+      program_id: programId,
+      program_code: programCode || null,
+      year_level: String(yearLevel),
+      max_days_per_week: maxDays,
+    });
+  }
+
+  return {
+    rules: [...deduped.values()],
+    error: null,
+  };
+}
+
 /**
  * POST /api/scheduling/generate
  * Body: {
@@ -43,6 +108,7 @@ function isTransientDatabaseConnectionError(error) {
  *   strategy         : string,
  *   executionProfile : 'standard' | 'fast_auto_retry',
  *   variationIteration: number,
+ *   sectionDayCapRules: Array<{ program_id, year_level, max_days_per_week }>,
  *   generationRunId  : string
  * }
  */
@@ -60,6 +126,7 @@ export async function POST(request) {
       strategy          = 'auto_best',
       executionProfile  = 'standard',
       variationIteration: rawVariationIteration = 0,
+      sectionDayCapRules: rawSectionDayCapRules = [],
       generationRunId: rawGenerationRunId,
     } = body;
 
@@ -123,6 +190,8 @@ export async function POST(request) {
       'year_asc_constraints',
       'year_asc_reverse_subjects',
       'year_desc_reverse_subjects',
+      'day_cap_tightest_first',
+      'bottleneck_rescue',
     ];
 
     if (!validStrategies.includes(strategy)) {
@@ -159,6 +228,18 @@ export async function POST(request) {
       );
     }
 
+    const {
+      rules: sectionDayCapRules,
+      error: sectionDayCapRuleError,
+    } = normalizeSectionDayCapRules(rawSectionDayCapRules);
+
+    if (sectionDayCapRuleError) {
+      return NextResponse.json(
+        { error: sectionDayCapRuleError },
+        { status: 400 }
+      );
+    }
+
     registerGenerationRun(generationRunId, {
       termId,
       scope,
@@ -166,6 +247,7 @@ export async function POST(request) {
       strategy,
       executionProfile,
       variationIteration,
+      sectionDayCapRulesCount: sectionDayCapRules.length,
     });
 
     if (isGenerationRunCancelRequested(generationRunId)) {
@@ -235,6 +317,7 @@ export async function POST(request) {
     console.log('  Strategy:', strategy);
     console.log('  Execution Profile:', executionProfile);
     console.log('  Variation Iteration:', variationIteration);
+    console.log('  Section Day Cap Rules:', sectionDayCapRules.length);
     console.log('  Generation Run ID:', generationRunId);
 
     const result = await generateSchedule({
@@ -245,6 +328,7 @@ export async function POST(request) {
       strategy,
       executionProfile,
       variationIteration,
+      sectionDayCapRules,
       cancellation: {
         jobId: generationRunId,
         checkCancelled: async () => isGenerationRunCancelRequested(generationRunId),

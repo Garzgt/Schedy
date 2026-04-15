@@ -144,6 +144,30 @@
   line-height: 1.6;
 }
 
+.dayCapInfoBox {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1rem 1.5rem;
+  background: #fff1f2;
+  border-left: 4px solid #ef4444;
+  border-radius: 8px;
+}
+
+.dayCapInfoIcon {
+  width: 24px;
+  height: 24px;
+  color: #dc2626;
+  flex-shrink: 0;
+}
+
+.dayCapInfoText {
+  font-size: 0.9375rem;
+  color: #7f1d1d;
+  margin: 0;
+  line-height: 1.6;
+}
+
 .footer {
   padding: 2rem;
   border-top: 2px solid #f1f5f9;

@@ -6,11 +6,15 @@ import Button from '@/components/ui/Button';
 import styles from './GeneratePanel.module.css';
 
 export default function GeneratePanel({ config, onGenerate }) {
+  const dayCapRuleCount = Array.isArray(config.sectionDayCapRules)
+    ? config.sectionDayCapRules.length
+    : 0;
   const showScopedConstraintHint =
     config.scope !== 'whole_term' &&
     config.regenerationMode !== 'full_regeneration';
   const showGenerateUnscheduledHint =
     config.regenerationMode === 'generate_unscheduled';
+  const showDayCapHint = dayCapRuleCount > 0;
 
   const getScopeLabel = () => {
     switch (config.scope) {
@@ -59,6 +63,10 @@ export default function GeneratePanel({ config, onGenerate }) {
     switch (config.strategy) {
       case 'auto_best':
         return 'Auto Best';
+      case 'day_cap_tightest_first':
+        return 'Day Cap Tightest First';
+      case 'bottleneck_rescue':
+        return 'Bottleneck Rescue (Long Block + Split)';
       case 'venue_pressure_constraints':
         return 'Venue Pressure First';
       case 'year_desc_constraints':
@@ -115,6 +123,15 @@ export default function GeneratePanel({ config, onGenerate }) {
             <span className={styles.configLabel}>Strategy</span>
             <span className={styles.configValue}>{getStrategyLabel()}</span>
           </div>
+
+          <div className={styles.configItem}>
+            <span className={styles.configLabel}>Program-Year Exact Day Rules</span>
+            <span className={styles.configValue}>
+              {dayCapRuleCount > 0
+                ? `${dayCapRuleCount} rule(s)`
+                : 'None'}
+            </span>
+          </div>
         </div>
 
         {config.regenerationMode === 'full_regeneration' && (
@@ -140,6 +157,16 @@ export default function GeneratePanel({ config, onGenerate }) {
                   automatically retry with <strong>Replace Section Schedules</strong> when issues remain.
                 </>
               )}
+            </p>
+          </div>
+        )}
+
+        {showDayCapHint && (
+          <div className={styles.dayCapInfoBox}>
+            <FiInfo className={styles.dayCapInfoIcon} />
+            <p className={styles.dayCapInfoText}>
+              Section day-cap rules are active. The engine will keep each configured
+              Program + Year cohort within its weekly class-day limit.
             </p>
           </div>
         )}
