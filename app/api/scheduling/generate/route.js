@@ -26,6 +26,7 @@ import {
  *   regenerationMode : string,
  *   strategy         : string,
  *   executionProfile : 'standard' | 'fast_auto_retry',
+ *   variationIteration: number,
  *   generationRunId  : string
  * }
  */
@@ -42,8 +43,11 @@ export async function POST(request) {
       regenerationMode  = 'generate_unscheduled',
       strategy          = 'auto_best',
       executionProfile  = 'standard',
+      variationIteration: rawVariationIteration = 0,
       generationRunId: rawGenerationRunId,
     } = body;
+
+    const variationIteration = Number(rawVariationIteration);
 
     generationRunId = String(rawGenerationRunId || '').trim() || randomUUID();
 
@@ -125,12 +129,24 @@ export async function POST(request) {
       );
     }
 
+    if (
+      !Number.isFinite(variationIteration) ||
+      !Number.isInteger(variationIteration) ||
+      variationIteration < 0
+    ) {
+      return NextResponse.json(
+        { error: 'variationIteration must be a non-negative integer.' },
+        { status: 400 }
+      );
+    }
+
     registerGenerationRun(generationRunId, {
       termId,
       scope,
       regenerationMode,
       strategy,
       executionProfile,
+      variationIteration,
     });
 
     if (isGenerationRunCancelRequested(generationRunId)) {
@@ -199,6 +215,7 @@ export async function POST(request) {
     console.log('  Regeneration Mode:', regenerationMode);
     console.log('  Strategy:', strategy);
     console.log('  Execution Profile:', executionProfile);
+    console.log('  Variation Iteration:', variationIteration);
     console.log('  Generation Run ID:', generationRunId);
 
     const result = await generateSchedule({
@@ -208,6 +225,7 @@ export async function POST(request) {
       regenerationMode,
       strategy,
       executionProfile,
+      variationIteration,
       cancellation: {
         jobId: generationRunId,
         checkCancelled: async () => isGenerationRunCancelRequested(generationRunId),

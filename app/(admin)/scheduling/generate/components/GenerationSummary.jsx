@@ -1,7 +1,13 @@
 // app/(admin)/scheduling/generate/components/GenerationSummary.jsx
 'use client';
 
-import { FiCheckCircle, FiAlertTriangle, FiEye, FiRefreshCw } from 'react-icons/fi';
+import {
+  FiCheckCircle,
+  FiAlertTriangle,
+  FiEye,
+  FiRefreshCw,
+  FiShuffle,
+} from 'react-icons/fi';
 import Button from '@/components/ui/Button';
 import styles from './GenerationSummary.module.css';
 
@@ -11,17 +17,23 @@ export default function GenerationSummary({
   onViewSchedules,
   onViewConflicts,
   onRetryWithReplaceSection,
+  onRerollAlternative,
   onBackToSetup,
 }) {
   const hasConflicts = result.total_conflicts_detected > 0;
   const hasUnassigned = result.total_unassigned > 0;
   const hasIssues = hasConflicts || hasUnassigned;
   const autoRetryApplied = Boolean(result.auto_retry_with_replace_section);
+  const rerollIteration = Number(result.variation_iteration_used || 0);
   const canRetryWithReplaceSection =
     Boolean(onRetryWithReplaceSection) &&
     hasUnassigned &&
     config?.regenerationMode === 'generate_unscheduled' &&
     config?.scope !== 'whole_term';
+  const canRerollAlternative =
+    Boolean(onRerollAlternative) &&
+    config?.scope === 'whole_term' &&
+    config?.regenerationMode === 'full_regeneration';
 
   return (
     <div className={styles.container}>
@@ -38,6 +50,11 @@ export default function GenerationSummary({
           {autoRetryApplied && (
             <p className={styles.autoRetryNote}>
               Auto fallback applied: retried this scope with Replace Section.
+            </p>
+          )}
+          {rerollIteration > 0 && (
+            <p className={styles.rerollNote}>
+              Alternative variation #{rerollIteration} was used for this result.
             </p>
           )}
         </div>
@@ -141,6 +158,19 @@ export default function GenerationSummary({
             icon={<FiRefreshCw />}
           >
             Retry with Replace Section
+          </Button>
+        )}
+
+        {canRerollAlternative && (
+          <Button
+            variant="secondary"
+            size="lg"
+            onClick={onRerollAlternative}
+            icon={<FiShuffle />}
+          >
+            {rerollIteration > 0
+              ? `Reroll Alternative (#${rerollIteration + 1})`
+              : 'Reroll Alternative'}
           </Button>
         )}
 

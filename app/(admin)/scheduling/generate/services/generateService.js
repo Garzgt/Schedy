@@ -8,7 +8,8 @@
  *   scope,
  *   scopeTarget,
  *   regenerationMode,
- *   strategy
+ *   strategy,
+ *   variationIteration
  * }
  * @param {Object} options - {
  *   signal: AbortSignal

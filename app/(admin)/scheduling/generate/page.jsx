@@ -124,6 +124,10 @@ export default function GenerateSchedulePage() {
     return hasGenerationIssues(generationResult);
   };
 
+  const isWholeTermFullRegeneration = (generationConfig) =>
+    generationConfig?.scope === 'whole_term' &&
+    generationConfig?.regenerationMode === 'full_regeneration';
+
   const handleStopGeneration = useCallback(() => {
     const activeRunId = activeGenerationRunIdRef.current;
 
@@ -325,7 +329,14 @@ export default function GenerateSchedulePage() {
   };
 
   const handleGenerate = async () => {
-    await executeGeneration(config, {
+    const initialConfig = {
+      ...config,
+      variationIteration: 0,
+    };
+
+    setConfig(initialConfig);
+
+    await executeGeneration(initialConfig, {
       successMessage: 'Schedule generated successfully!',
       autoRetryWithReplaceSection: true,
     });
@@ -343,6 +354,35 @@ export default function GenerateSchedulePage() {
     setConfig(retryConfig);
     await executeGeneration(retryConfig, {
       successMessage: 'Re-generated with Replace Section mode.',
+      autoRetryWithReplaceSection: false,
+    });
+  };
+
+  const handleRerollAlternative = async () => {
+    if (!config) return;
+
+    if (!isWholeTermFullRegeneration(config)) {
+      addToast(
+        'Reroll is available for Whole Term + Full Regeneration only.',
+        'warning'
+      );
+      return;
+    }
+
+    const currentIteration = Number(result?.variation_iteration_used || 0);
+    const nextIteration = Math.max(currentIteration, 0) + 1;
+
+    const rerollConfig = {
+      ...config,
+      variationIteration: nextIteration,
+      executionProfile: 'standard',
+    };
+
+    setConfig(rerollConfig);
+    addToast(`Generating reroll alternative #${nextIteration}...`, 'info');
+
+    await executeGeneration(rerollConfig, {
+      successMessage: `Alternative schedule #${nextIteration} generated.`,
       autoRetryWithReplaceSection: false,
     });
   };
@@ -410,6 +450,7 @@ export default function GenerateSchedulePage() {
             onViewSchedules={handleViewSchedules}
             onViewConflicts={handleViewConflicts}
             onRetryWithReplaceSection={handleRetryWithReplaceSection}
+            onRerollAlternative={handleRerollAlternative}
             onBackToSetup={handleBackToSetup}
           />
         )}
