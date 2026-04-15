@@ -49,9 +49,12 @@ export default function SetupForm({
 
   const strategyOptions = [
     { value: 'auto_best', label: 'Auto Best (Recommended)' },
+    { value: 'venue_pressure_constraints', label: 'Venue Pressure First' },
     { value: 'year_desc_constraints', label: 'Year 4 -> 1 (Constrained)' },
     { value: 'constraints_only', label: 'Most Constrained First' },
+    { value: 'constraints_reverse_subjects', label: 'Most Constrained First (Reverse Subjects)' },
     { value: 'year_asc_constraints', label: 'Year 1 -> 4 (Constrained)' },
+    { value: 'year_asc_reverse_subjects', label: 'Year 1 -> 4 (Reverse Subjects)' },
     { value: 'year_desc_reverse_subjects', label: 'Year 4 -> 1 (Reverse Subjects)' },
   ];
 
@@ -141,7 +144,7 @@ export default function SetupForm({
           options={strategyOptions}
         />
         <p className={styles.helperText}>
-          Auto Best runs multiple strategies and keeps the best result.
+          Auto Best adapts strategy order to your term constraints and keeps the best result.
         </p>
       </div>
 

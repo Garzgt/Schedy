@@ -59,12 +59,18 @@ export default function GeneratePanel({ config, onGenerate }) {
     switch (config.strategy) {
       case 'auto_best':
         return 'Auto Best';
+      case 'venue_pressure_constraints':
+        return 'Venue Pressure First';
       case 'year_desc_constraints':
         return 'Year 4 -> 1 (Constrained)';
       case 'constraints_only':
         return 'Most Constrained First';
+      case 'constraints_reverse_subjects':
+        return 'Most Constrained First (Reverse Subjects)';
       case 'year_asc_constraints':
         return 'Year 1 -> 4 (Constrained)';
+      case 'year_asc_reverse_subjects':
+        return 'Year 1 -> 4 (Reverse Subjects)';
       case 'year_desc_reverse_subjects':
         return 'Year 4 -> 1 (Reverse Subjects)';
       default:

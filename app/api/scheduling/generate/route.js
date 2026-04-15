@@ -17,6 +17,22 @@ import {
   completeGenerationRun,
 } from '@/lib/scheduling/generationCancellation';
 
+function isTransientDatabaseConnectionError(error) {
+  const message = String(error?.message || '').toLowerCase();
+  const details = String(error?.details || '').toLowerCase();
+  const causeMessage = String(error?.cause?.message || '').toLowerCase();
+  const fullText = `${message} ${details} ${causeMessage}`;
+
+  return (
+    fullText.includes('fetch failed') ||
+    fullText.includes('und_err_socket') ||
+    fullText.includes('socketerror') ||
+    fullText.includes('other side closed') ||
+    fullText.includes('econnreset') ||
+    fullText.includes('etimedout')
+  );
+}
+
 /**
  * POST /api/scheduling/generate
  * Body: {
@@ -100,9 +116,12 @@ export async function POST(request) {
 
     const validStrategies = [
       'auto_best',
+      'venue_pressure_constraints',
       'year_desc_constraints',
       'constraints_only',
+      'constraints_reverse_subjects',
       'year_asc_constraints',
+      'year_asc_reverse_subjects',
       'year_desc_reverse_subjects',
     ];
 
@@ -274,6 +293,23 @@ export async function POST(request) {
       completeGenerationRun(generationRunId, 'failed', {
         error: error?.message || 'Unknown generation error',
       });
+    }
+
+    if (isTransientDatabaseConnectionError(error)) {
+      console.error(
+        '[POST /api/scheduling/generate] Transient DB connection error:',
+        error
+      );
+
+      return NextResponse.json(
+        {
+          error:
+            'Temporary database connection interruption while generating. ' +
+            'Please run Generate again. Teacher 5-day/6-day limits remain enforced.',
+          transient: true,
+        },
+        { status: 503 }
+      );
     }
 
     console.error('[POST /api/scheduling/generate] Error:', error);
