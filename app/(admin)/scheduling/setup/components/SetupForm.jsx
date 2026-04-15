@@ -21,6 +21,32 @@ export default function SetupForm({
   const [regenerationMode, setRegenerationMode] = useState('generate_unscheduled');
   const [strategy, setStrategy] = useState('auto_best');
 
+  const handleScopeChange = (newScope) => {
+    setScope(newScope);
+    setScopeTarget({});
+
+    if (newScope !== 'whole_term' && regenerationMode === 'full_regeneration') {
+      setRegenerationMode('replace_section');
+      addToast(
+        'Full Regeneration only applies to Whole Term. Mode changed to Replace Section.',
+        'warning'
+      );
+    }
+  };
+
+  const handleRegenerationModeChange = (newMode) => {
+    if (newMode === 'full_regeneration' && scope !== 'whole_term') {
+      setScope('whole_term');
+      setScopeTarget({});
+      addToast(
+        'Full Regeneration rebuilds the entire term. Scope switched to Whole Term.',
+        'warning'
+      );
+    }
+
+    setRegenerationMode(newMode);
+  };
+
   const strategyOptions = [
     { value: 'auto_best', label: 'Auto Best (Recommended)' },
     { value: 'year_desc_constraints', label: 'Year 4 -> 1 (Constrained)' },
@@ -85,7 +111,7 @@ export default function SetupForm({
           scopeTarget={scopeTarget}
           programs={programs}
           sections={sections}
-          onScopeChange={setScope}
+          onScopeChange={handleScopeChange}
           onTargetChange={setScopeTarget}
         />
       </div>
@@ -98,7 +124,8 @@ export default function SetupForm({
         </h3>
         <RegenerationModeSelector
           mode={regenerationMode}
-          onChange={setRegenerationMode}
+          scope={scope}
+          onChange={handleRegenerationModeChange}
         />
       </div>
 

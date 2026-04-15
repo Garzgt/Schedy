@@ -4,7 +4,7 @@
 import { FiPlus, FiRefreshCw, FiTrash2 } from 'react-icons/fi';
 import styles from './RegenerationModeSelector.module.css';
 
-export default function RegenerationModeSelector({ mode, onChange }) {
+export default function RegenerationModeSelector({ mode, scope, onChange }) {
   const modes = [
     {
       value: 'generate_unscheduled',
@@ -59,6 +59,11 @@ export default function RegenerationModeSelector({ mode, onChange }) {
             <div className={styles.content}>
               <h4 className={styles.title}>{m.title}</h4>
               <p className={styles.description}>{m.description}</p>
+              {m.value === 'full_regeneration' && scope !== 'whole_term' && (
+                <p className={styles.scopeHint}>
+                  Selecting this mode will switch scope to Whole Term.
+                </p>
+              )}
             </div>
 
             <div className={styles.radio}>

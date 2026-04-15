@@ -48,8 +48,8 @@ export default function GenerateSchedulePage() {
     }
   }, [router, addToast]);
 
-  const handleGenerate = async () => {
-    if (!config) return;
+  const executeGeneration = async (generationConfig, successMessage = 'Schedule generated successfully!') => {
+    if (!generationConfig) return;
 
     try {
       setStatus('generating');
@@ -67,7 +67,7 @@ export default function GenerateSchedulePage() {
         });
       }, 300);
 
-      const { data, error: genError } = await generateSchedule(config);
+      const { data, error: genError } = await generateSchedule(generationConfig);
 
       clearInterval(progressInterval);
 
@@ -82,7 +82,7 @@ export default function GenerateSchedulePage() {
       setProgress(100);
       setResult(data);
       setStatus('success');
-      addToast('Schedule generated successfully!', 'success');
+      addToast(successMessage, 'success');
 
       // Clear config from sessionStorage
       sessionStorage.removeItem('scheduleConfig');
@@ -94,6 +94,25 @@ export default function GenerateSchedulePage() {
       setProgress(0);
       addToast('An unexpected error occurred.', 'error');
     }
+  };
+
+  const handleGenerate = async () => {
+    await executeGeneration(config);
+  };
+
+  const handleRetryWithReplaceSection = async () => {
+    if (!config) return;
+
+    const retryConfig = {
+      ...config,
+      regenerationMode: 'replace_section',
+    };
+
+    setConfig(retryConfig);
+    await executeGeneration(
+      retryConfig,
+      'Re-generated with Replace Section mode.'
+    );
   };
 
   const handleBackToSetup = () => {
@@ -149,9 +168,11 @@ export default function GenerateSchedulePage() {
 
         {status === 'success' && result && (
           <GenerationSummary
+            config={config}
             result={result}
             onViewSchedules={handleViewSchedules}
             onViewConflicts={handleViewConflicts}
+            onRetryWithReplaceSection={handleRetryWithReplaceSection}
             onBackToSetup={handleBackToSetup}
           />
         )}

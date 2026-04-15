@@ -66,6 +66,17 @@ export async function POST(request) {
       );
     }
 
+    if (regenerationMode === 'full_regeneration' && scope !== 'whole_term') {
+      return NextResponse.json(
+        {
+          error:
+            'full_regeneration can only be used with whole_term scope. ' +
+            'Use replace_section for scoped regeneration.',
+        },
+        { status: 400 }
+      );
+    }
+
     const validStrategies = [
       'auto_best',
       'year_desc_constraints',

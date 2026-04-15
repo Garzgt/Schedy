@@ -6,14 +6,21 @@ import Button from '@/components/ui/Button';
 import styles from './GenerationSummary.module.css';
 
 export default function GenerationSummary({
+  config,
   result,
   onViewSchedules,
   onViewConflicts,
+  onRetryWithReplaceSection,
   onBackToSetup,
 }) {
   const hasConflicts = result.total_conflicts_detected > 0;
   const hasUnassigned = result.total_unassigned > 0;
   const hasIssues = hasConflicts || hasUnassigned;
+  const canRetryWithReplaceSection =
+    Boolean(onRetryWithReplaceSection) &&
+    hasUnassigned &&
+    config?.regenerationMode === 'generate_unscheduled' &&
+    config?.scope !== 'whole_term';
 
   return (
     <div className={styles.container}>
@@ -87,6 +94,13 @@ export default function GenerationSummary({
                 <>
                   {result.total_unassigned} subject(s) could not be assigned. Check teacher
                   availability, venue capacity, or time constraints.
+                  {canRetryWithReplaceSection && (
+                    <>
+                      <br />
+                      Retry with Replace Section to let the engine rearrange
+                      selected-scope entries.
+                    </>
+                  )}
                 </>
               )}
             </p>
@@ -112,6 +126,17 @@ export default function GenerationSummary({
         >
           View Schedules
         </Button>
+
+        {canRetryWithReplaceSection && (
+          <Button
+            variant="secondary"
+            size="lg"
+            onClick={onRetryWithReplaceSection}
+            icon={<FiRefreshCw />}
+          >
+            Retry with Replace Section
+          </Button>
+        )}
 
         {hasConflicts && (
           <Button

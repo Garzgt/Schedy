@@ -120,6 +120,30 @@
   line-height: 1.6;
 }
 
+.infoBox {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1rem 1.5rem;
+  background: #eff6ff;
+  border-left: 4px solid #3b82f6;
+  border-radius: 8px;
+}
+
+.infoIcon {
+  width: 24px;
+  height: 24px;
+  color: #2563eb;
+  flex-shrink: 0;
+}
+
+.infoText {
+  font-size: 0.9375rem;
+  color: #1e3a8a;
+  margin: 0;
+  line-height: 1.6;
+}
+
 .footer {
   padding: 2rem;
   border-top: 2px solid #f1f5f9;

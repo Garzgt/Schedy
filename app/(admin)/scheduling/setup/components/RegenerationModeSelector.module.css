@@ -93,6 +93,13 @@
   margin: 0;
 }
 
+.scopeHint {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
 .radio {
   flex-shrink: 0;
 }

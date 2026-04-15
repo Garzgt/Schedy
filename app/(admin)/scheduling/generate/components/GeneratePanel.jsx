@@ -6,6 +6,12 @@ import Button from '@/components/ui/Button';
 import styles from './GeneratePanel.module.css';
 
 export default function GeneratePanel({ config, onGenerate }) {
+  const showScopedConstraintHint =
+    config.scope !== 'whole_term' &&
+    config.regenerationMode !== 'full_regeneration';
+  const showGenerateUnscheduledHint =
+    config.regenerationMode === 'generate_unscheduled';
+
   const getScopeLabel = () => {
     switch (config.scope) {
       case 'single_section':
@@ -111,6 +117,23 @@ export default function GeneratePanel({ config, onGenerate }) {
             <p className={styles.warningText}>
               <strong>Warning:</strong> Full regeneration will delete all
               existing schedules for this term. This action cannot be undone.
+            </p>
+          </div>
+        )}
+
+        {showScopedConstraintHint && (
+          <div className={styles.infoBox}>
+            <FiInfo className={styles.infoIcon} />
+            <p className={styles.infoText}>
+              Scoped generation keeps schedules outside your selected scope fixed.
+              If conflicts or unassigned subjects remain, try <strong>Whole Term + Full Regeneration</strong>
+              so the engine can rebalance all departments together.
+              {showGenerateUnscheduledHint && (
+                <>
+                  {' '}For scoped fixes first, try <strong>Replace Section Schedules</strong>
+                  so existing section entries can be rearranged.
+                </>
+              )}
             </p>
           </div>
         )}
