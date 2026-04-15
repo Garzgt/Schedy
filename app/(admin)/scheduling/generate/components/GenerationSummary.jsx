@@ -16,6 +16,7 @@ export default function GenerationSummary({
   const hasConflicts = result.total_conflicts_detected > 0;
   const hasUnassigned = result.total_unassigned > 0;
   const hasIssues = hasConflicts || hasUnassigned;
+  const autoRetryApplied = Boolean(result.auto_retry_with_replace_section);
   const canRetryWithReplaceSection =
     Boolean(onRetryWithReplaceSection) &&
     hasUnassigned &&
@@ -34,6 +35,11 @@ export default function GenerationSummary({
           <p className={styles.subtitle}>
             {result.total_entries_generated} schedule entries created
           </p>
+          {autoRetryApplied && (
+            <p className={styles.autoRetryNote}>
+              Auto fallback applied: retried this scope with Replace Section.
+            </p>
+          )}
         </div>
       </div>
 

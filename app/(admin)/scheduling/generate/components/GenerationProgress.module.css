@@ -90,6 +90,12 @@
   margin-top: 2rem;
 }
 
+.actions {
+  margin-top: 2rem;
+  display: flex;
+  justify-content: center;
+}
+
 .step {
   display: flex;
   flex-direction: column;

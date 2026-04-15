@@ -130,8 +130,8 @@ export default function GeneratePanel({ config, onGenerate }) {
               so the engine can rebalance all departments together.
               {showGenerateUnscheduledHint && (
                 <>
-                  {' '}For scoped fixes first, try <strong>Replace Section Schedules</strong>
-                  so existing section entries can be rearranged.
+                  {' '}For scoped runs in <strong>Generate Unscheduled</strong>, the system will
+                  automatically retry with <strong>Replace Section Schedules</strong> when issues remain.
                 </>
               )}
             </p>

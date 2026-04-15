@@ -1,7 +1,7 @@
 // app/(admin)/scheduling/generate/page.jsx
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import PageHeader from '@/components/shared/PageHeader';
 import GeneratePanel from './components/GeneratePanel';
@@ -10,18 +10,49 @@ import GenerationSummary from './components/GenerationSummary';
 import Button from '@/components/ui/Button';
 import { ToastContainer } from '@/components/ui/Toast';
 import { FiArrowLeft, FiCheckCircle } from 'react-icons/fi';
-import { generateSchedule } from './services/generateService';
+import {
+  generateSchedule,
+  cancelScheduleGeneration,
+} from './services/generateService';
 import styles from './page.module.css';
 
 export default function GenerateSchedulePage() {
   const router = useRouter();
 
-  const [config, setConfig] = useState(null);
+  const [config, setConfig] = useState(() => {
+    if (typeof window === 'undefined') return null;
+
+    const stored = sessionStorage.getItem('scheduleConfig');
+    if (!stored) return null;
+
+    try {
+      return JSON.parse(stored);
+    } catch (err) {
+      console.error('[Generate] Failed to parse config:', err);
+      return null;
+    }
+  });
+  const [configLoadIssue] = useState(() => {
+    if (typeof window === 'undefined') return null;
+
+    const stored = sessionStorage.getItem('scheduleConfig');
+    if (!stored) return 'missing';
+
+    try {
+      JSON.parse(stored);
+      return null;
+    } catch {
+      return 'invalid';
+    }
+  });
   const [status, setStatus] = useState('idle'); // idle | generating | success | error
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [toasts, setToasts] = useState([]);
+  const activeRequestControllerRef = useRef(null);
+  const activeGenerationRunIdRef = useRef(null);
+  const stopRequestedRef = useRef(false);
 
   const addToast = useCallback((message, type = 'success') => {
     const id = Date.now();
@@ -33,25 +64,100 @@ export default function GenerateSchedulePage() {
   }, []);
 
   useEffect(() => {
-    // Load config from sessionStorage
-    const stored = sessionStorage.getItem('scheduleConfig');
-    if (stored) {
-      try {
-        setConfig(JSON.parse(stored));
-      } catch (err) {
-        console.error('[Generate] Failed to parse config:', err);
-        addToast('Invalid configuration. Please go back to setup.', 'error');
-      }
-    } else {
-      addToast('No configuration found. Redirecting to setup...', 'error');
-      setTimeout(() => router.push('/scheduling/setup'), 2000);
-    }
-  }, [router, addToast]);
+    if (config) return undefined;
 
-  const executeGeneration = async (generationConfig, successMessage = 'Schedule generated successfully!') => {
+    if (configLoadIssue === 'invalid') {
+      const toastTimer = setTimeout(() => {
+        addToast('Invalid configuration. Please go back to setup.', 'error');
+      }, 0);
+
+      return () => clearTimeout(toastTimer);
+    }
+
+    const toastTimer = setTimeout(() => {
+      addToast('No configuration found. Redirecting to setup...', 'error');
+    }, 0);
+    const redirectTimer = setTimeout(() => router.push('/scheduling/setup'), 2000);
+
+    return () => {
+      clearTimeout(toastTimer);
+      clearTimeout(redirectTimer);
+    };
+  }, [config, configLoadIssue, router, addToast]);
+
+  useEffect(() => {
+    return () => {
+      if (activeGenerationRunIdRef.current) {
+        void cancelScheduleGeneration(activeGenerationRunIdRef.current);
+        activeGenerationRunIdRef.current = null;
+      }
+
+      if (activeRequestControllerRef.current) {
+        activeRequestControllerRef.current.abort();
+        activeRequestControllerRef.current = null;
+      }
+    };
+  }, []);
+
+  const createGenerationRunId = () => {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+      return crypto.randomUUID();
+    }
+
+    return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  };
+
+  const hasGenerationIssues = (generationResult) => {
+    if (!generationResult) return false;
+
+    return (
+      Number(generationResult.total_conflicts_detected || 0) > 0 ||
+      Number(generationResult.total_unassigned || 0) > 0
+    );
+  };
+
+  const shouldAutoRetryWithReplaceSection = (generationConfig, generationResult) => {
+    if (!generationConfig || !generationResult) return false;
+    if (generationConfig.regenerationMode !== 'generate_unscheduled') return false;
+    if (generationConfig.scope === 'whole_term') return false;
+
+    return hasGenerationIssues(generationResult);
+  };
+
+  const handleStopGeneration = useCallback(() => {
+    const activeRunId = activeGenerationRunIdRef.current;
+
+    stopRequestedRef.current = true;
+
+    if (activeRunId) {
+      void cancelScheduleGeneration(activeRunId);
+    }
+
+    if (activeRequestControllerRef.current) {
+      activeRequestControllerRef.current.abort();
+      activeRequestControllerRef.current = null;
+    }
+
+    setStatus('idle');
+    setProgress(0);
+    setError(null);
+    addToast('Generation stopped.', 'warning');
+  }, [addToast]);
+
+  const executeGeneration = async (
+    generationConfig,
+    {
+      successMessage = 'Schedule generated successfully!',
+      autoRetryWithReplaceSection = false,
+    } = {}
+  ) => {
     if (!generationConfig) return;
 
     try {
+      const generationRunId = createGenerationRunId();
+      activeGenerationRunIdRef.current = generationRunId;
+
+      stopRequestedRef.current = false;
       setStatus('generating');
       setProgress(0);
       setError(null);
@@ -67,9 +173,48 @@ export default function GenerateSchedulePage() {
         });
       }, 300);
 
-      const { data, error: genError } = await generateSchedule(generationConfig);
+      const runGenerationRequest = async (requestConfig) => {
+        const controller = new AbortController();
+        activeRequestControllerRef.current = controller;
+
+        const requestPayload = {
+          ...requestConfig,
+          generationRunId,
+        };
+
+        const response = await generateSchedule(requestPayload, {
+          signal: controller.signal,
+        });
+
+        if (activeRequestControllerRef.current === controller) {
+          activeRequestControllerRef.current = null;
+        }
+
+        return response;
+      };
+
+      if (stopRequestedRef.current) {
+        clearInterval(progressInterval);
+        return;
+      }
+
+      const {
+        data,
+        error: genError,
+        aborted: generationAborted,
+      } = await runGenerationRequest(generationConfig);
 
       clearInterval(progressInterval);
+
+      if (generationAborted || stopRequestedRef.current) {
+        if (!stopRequestedRef.current) {
+          setStatus('idle');
+          setProgress(0);
+          setError(null);
+          addToast('Generation cancelled.', 'warning');
+        }
+        return;
+      }
 
       if (genError) {
         setStatus('error');
@@ -79,25 +224,111 @@ export default function GenerateSchedulePage() {
         return;
       }
 
+      let finalData = data;
+      let autoRetryApplied = false;
+      let autoRetryAttempted = false;
+
+      if (
+        autoRetryWithReplaceSection &&
+        shouldAutoRetryWithReplaceSection(generationConfig, data)
+      ) {
+        autoRetryAttempted = true;
+        addToast(
+          'Issues detected. Retrying with Replace Section automatically...',
+          'info'
+        );
+
+        const retryConfig = {
+          ...generationConfig,
+          regenerationMode: 'replace_section',
+          executionProfile: 'fast_auto_retry',
+        };
+
+        if (stopRequestedRef.current) {
+          return;
+        }
+
+        setProgress((prev) => Math.max(prev, 95));
+
+        const {
+          data: retryData,
+          error: retryError,
+          aborted: retryAborted,
+        } = await runGenerationRequest(retryConfig);
+
+        if (retryAborted || stopRequestedRef.current) {
+          if (!stopRequestedRef.current) {
+            setStatus('idle');
+            setProgress(0);
+            setError(null);
+            addToast('Generation cancelled.', 'warning');
+          }
+          return;
+        }
+
+        if (retryError) {
+          addToast(
+            'Auto retry with Replace Section failed. Showing initial result.',
+            'warning'
+          );
+        } else {
+          finalData = retryData;
+          autoRetryApplied = true;
+          setConfig((prev) => ({
+            ...prev,
+            regenerationMode: 'replace_section',
+          }));
+        }
+      }
+
       setProgress(100);
-      setResult(data);
+      setResult({
+        ...finalData,
+        auto_retry_with_replace_section: autoRetryApplied,
+        auto_retry_attempted: autoRetryAttempted,
+        initial_regeneration_mode: generationConfig.regenerationMode,
+      });
       setStatus('success');
-      addToast(successMessage, 'success');
+
+      if (autoRetryApplied) {
+        addToast(
+          hasGenerationIssues(finalData)
+            ? 'Auto retry completed with remaining issues.'
+            : 'Auto retry with Replace Section resolved scoped issues.',
+          hasGenerationIssues(finalData) ? 'warning' : 'success'
+        );
+      } else {
+        addToast(
+          successMessage,
+          autoRetryAttempted && hasGenerationIssues(finalData) ? 'warning' : 'success'
+        );
+      }
 
       // Clear config from sessionStorage
       sessionStorage.removeItem('scheduleConfig');
 
     } catch (err) {
+      if (stopRequestedRef.current) {
+        return;
+      }
+
       console.error('[Generate] Error:', err);
       setStatus('error');
       setError(err.message);
       setProgress(0);
       addToast('An unexpected error occurred.', 'error');
+    } finally {
+      activeRequestControllerRef.current = null;
+      activeGenerationRunIdRef.current = null;
+      stopRequestedRef.current = false;
     }
   };
 
   const handleGenerate = async () => {
-    await executeGeneration(config);
+    await executeGeneration(config, {
+      successMessage: 'Schedule generated successfully!',
+      autoRetryWithReplaceSection: true,
+    });
   };
 
   const handleRetryWithReplaceSection = async () => {
@@ -106,13 +337,14 @@ export default function GenerateSchedulePage() {
     const retryConfig = {
       ...config,
       regenerationMode: 'replace_section',
+      executionProfile: 'standard',
     };
 
     setConfig(retryConfig);
-    await executeGeneration(
-      retryConfig,
-      'Re-generated with Replace Section mode.'
-    );
+    await executeGeneration(retryConfig, {
+      successMessage: 'Re-generated with Replace Section mode.',
+      autoRetryWithReplaceSection: false,
+    });
   };
 
   const handleBackToSetup = () => {
@@ -164,7 +396,12 @@ export default function GenerateSchedulePage() {
           <GeneratePanel config={config} onGenerate={handleGenerate} />
         )}
 
-        {status === 'generating' && <GenerationProgress progress={progress} />}
+        {status === 'generating' && (
+          <GenerationProgress
+            progress={progress}
+            onStop={handleStopGeneration}
+          />
+        )}
 
         {status === 'success' && result && (
           <GenerationSummary

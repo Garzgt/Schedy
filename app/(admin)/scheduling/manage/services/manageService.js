@@ -157,6 +157,7 @@ export async function getFilterOptions(termId = null) {
 
 /**
  * Bulk delete schedule entries by scope
+ * scope: whole_term | program | section | year_level
  */
 export async function deleteScheduleEntriesByScope({
   term_id,

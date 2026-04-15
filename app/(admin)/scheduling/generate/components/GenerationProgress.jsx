@@ -2,9 +2,10 @@
 'use client';
 
 import { FiZap } from 'react-icons/fi';
+import Button from '@/components/ui/Button';
 import styles from './GenerationProgress.module.css';
 
-export default function GenerationProgress({ progress }) {
+export default function GenerationProgress({ progress, onStop }) {
   return (
     <div className={styles.container}>
       <div className={styles.iconWrapper}>
@@ -49,6 +50,18 @@ export default function GenerationProgress({ progress }) {
           <span>Saving entries</span>
         </div>
       </div>
+
+      {Boolean(onStop) && (
+        <div className={styles.actions}>
+          <Button
+            variant="danger"
+            size="lg"
+            onClick={onStop}
+          >
+            Stop Generation
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

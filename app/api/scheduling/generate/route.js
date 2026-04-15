@@ -6,7 +6,16 @@
 
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { NextResponse } from 'next/server';
-import { generateSchedule } from '@/lib/scheduling/engine';
+import { randomUUID } from 'crypto';
+import {
+  generateSchedule,
+  GENERATION_CANCELLED_CODE,
+} from '@/lib/scheduling/engine';
+import {
+  registerGenerationRun,
+  isGenerationRunCancelRequested,
+  completeGenerationRun,
+} from '@/lib/scheduling/generationCancellation';
 
 /**
  * POST /api/scheduling/generate
@@ -15,10 +24,14 @@ import { generateSchedule } from '@/lib/scheduling/engine';
  *   scope            : string,
  *   scopeTarget      : object,
  *   regenerationMode : string,
- *   strategy         : string
+ *   strategy         : string,
+ *   executionProfile : 'standard' | 'fast_auto_retry',
+ *   generationRunId  : string
  * }
  */
 export async function POST(request) {
+  let generationRunId = null;
+
   try {
     const body = await request.json();
 
@@ -28,7 +41,11 @@ export async function POST(request) {
       scopeTarget       = {},
       regenerationMode  = 'generate_unscheduled',
       strategy          = 'auto_best',
+      executionProfile  = 'standard',
+      generationRunId: rawGenerationRunId,
     } = body;
+
+    generationRunId = String(rawGenerationRunId || '').trim() || randomUUID();
 
     // ── Validate Input ────────────────────────────────────────
     if (!termId) {
@@ -92,6 +109,45 @@ export async function POST(request) {
       );
     }
 
+    const validExecutionProfiles = [
+      'standard',
+      'fast_auto_retry',
+    ];
+
+    if (!validExecutionProfiles.includes(executionProfile)) {
+      return NextResponse.json(
+        {
+          error:
+            `Invalid executionProfile. Must be one of: ` +
+            `${validExecutionProfiles.join(', ')}`,
+        },
+        { status: 400 }
+      );
+    }
+
+    registerGenerationRun(generationRunId, {
+      termId,
+      scope,
+      regenerationMode,
+      strategy,
+      executionProfile,
+    });
+
+    if (isGenerationRunCancelRequested(generationRunId)) {
+      completeGenerationRun(generationRunId, 'cancelled', {
+        cancelledBeforeStart: true,
+      });
+
+      return NextResponse.json(
+        {
+          error: 'Generation cancelled before start.',
+          cancelled: true,
+          generationRunId,
+        },
+        { status: 409 }
+      );
+    }
+
     // ── Verify Term Exists ────────────────────────────────────
     const { data: term, error: termError } = await supabaseAdmin
       .from('academic_terms')
@@ -142,6 +198,8 @@ export async function POST(request) {
     console.log('  Scope Target:', scopeTarget);
     console.log('  Regeneration Mode:', regenerationMode);
     console.log('  Strategy:', strategy);
+    console.log('  Execution Profile:', executionProfile);
+    console.log('  Generation Run ID:', generationRunId);
 
     const result = await generateSchedule({
       termId,
@@ -149,6 +207,17 @@ export async function POST(request) {
       scopeTarget,
       regenerationMode,
       strategy,
+      executionProfile,
+      cancellation: {
+        jobId: generationRunId,
+        checkCancelled: async () => isGenerationRunCancelRequested(generationRunId),
+      },
+    });
+
+    completeGenerationRun(generationRunId, 'completed', {
+      totalEntriesGenerated: result.total_entries_generated,
+      totalConflictsDetected: result.total_conflicts_detected,
+      totalUnassigned: result.total_unassigned,
     });
 
     console.log('[POST /api/scheduling/generate] Generation complete.');
@@ -159,12 +228,36 @@ export async function POST(request) {
     return NextResponse.json(
       {
         message: 'Schedule generation complete.',
-        data: result,
+        data: {
+          ...result,
+          generation_run_id: generationRunId,
+        },
       },
       { status: 200 }
     );
 
   } catch (error) {
+    if (error?.code === GENERATION_CANCELLED_CODE) {
+      completeGenerationRun(generationRunId, 'cancelled', {
+        cancelledAtStage: error.stage || 'runtime',
+      });
+
+      return NextResponse.json(
+        {
+          error: 'Generation cancelled.',
+          cancelled: true,
+          generationRunId,
+        },
+        { status: 409 }
+      );
+    }
+
+    if (generationRunId) {
+      completeGenerationRun(generationRunId, 'failed', {
+        error: error?.message || 'Unknown generation error',
+      });
+    }
+
     console.error('[POST /api/scheduling/generate] Error:', error);
     return NextResponse.json(
       { error: error.message || 'Failed to generate schedule.' },

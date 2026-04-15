@@ -10,6 +10,7 @@ import { deleteScheduleEntriesByScope, getFilterOptions } from '../services/mana
 import styles from './ScheduleBulkDeleteModal.module.css';
 
 const SCOPE_OPTIONS = [
+  { value: 'whole_term', label: 'Whole Term (Delete All)' },
   { value: 'program', label: 'By Program' },
   { value: 'section', label: 'By Section' },
   { value: 'year_level', label: 'By Year Level' },
@@ -110,10 +111,14 @@ export default function ScheduleBulkDeleteModal({
       program_id: value === 'program' ? prev.program_id : '',
       section_id: value === 'section' ? prev.section_id : '',
       year_level: value === 'year_level' ? prev.year_level : '',
+      confirm_text: '',
     }));
   };
 
-  const canConfirm = formData.confirm_text.trim().toUpperCase() === 'DELETE';
+  const isWholeTermScope = formData.scope === 'whole_term';
+  const requiredConfirmText = isWholeTermScope ? 'DELETE ALL' : 'DELETE';
+  const canConfirm =
+    formData.confirm_text.trim().toUpperCase() === requiredConfirmText;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -158,7 +163,15 @@ export default function ScheduleBulkDeleteModal({
         return;
       }
 
-      addToast(`Deleted ${data?.deletedCount || 0} schedule entr${(data?.deletedCount || 0) === 1 ? 'y' : 'ies'}.`, 'success');
+      const deletedCount = data?.deletedCount || 0;
+      const deletionScopeLabel = isWholeTermScope
+        ? 'for the whole term'
+        : 'for the selected scope';
+
+      addToast(
+        `Deleted ${deletedCount} schedule entr${deletedCount === 1 ? 'y' : 'ies'} ${deletionScopeLabel}.`,
+        'success'
+      );
       onSuccess();
       onClose();
     } finally {
@@ -175,6 +188,11 @@ export default function ScheduleBulkDeleteModal({
             <div className={styles.warningTitle}>This action is permanent</div>
             <div className={styles.warningText}>
               Choose a scope and confirm to remove schedule entries.
+              {isWholeTermScope && (
+                <>
+                  {' '}This will remove <strong>all schedules in the selected term</strong>.
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -226,12 +244,12 @@ export default function ScheduleBulkDeleteModal({
 
         <div className={styles.field}>
           <label className={styles.label}>
-            Type <strong>DELETE</strong> to confirm
+            Type <strong>{requiredConfirmText}</strong> to confirm
           </label>
           <Input
             value={formData.confirm_text}
             onChange={(e) => handleChange('confirm_text', e.target.value)}
-            placeholder="Type DELETE"
+            placeholder={`Type ${requiredConfirmText}`}
             autoComplete="off"
           />
         </div>
@@ -252,7 +270,7 @@ export default function ScheduleBulkDeleteModal({
             loading={loading}
             disabled={!canConfirm || loading}
           >
-            Delete Entries
+            {isWholeTermScope ? 'Delete Whole Term Schedules' : 'Delete Entries'}
           </Button>
         </div>
       </form>

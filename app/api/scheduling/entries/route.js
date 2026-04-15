@@ -674,7 +674,7 @@ export async function POST(request) {
  * DELETE /api/scheduling/entries
  * Query params:
  *   - term_id (required)
- *   - scope: program | section | year_level (required)
+ *   - scope: whole_term | program | section | year_level (required)
  *   - program_id (required if scope=program)
  *   - section_id (required if scope=section)
  *   - year_level (required if scope=year_level)
@@ -703,6 +703,14 @@ export async function DELETE(request) {
       );
     }
 
+    const validScopes = ['whole_term', 'program', 'section', 'year_level'];
+    if (!validScopes.includes(scope)) {
+      return NextResponse.json(
+        { error: `Invalid scope. Must be one of: ${validScopes.join(', ')}.` },
+        { status: 400 }
+      );
+    }
+
     if (scope === 'program' && !programId) {
       return NextResponse.json(
         { error: 'program_id is required for program scope.' },
@@ -721,6 +729,24 @@ export async function DELETE(request) {
       return NextResponse.json(
         { error: 'year_level is required for year_level scope.' },
         { status: 400 }
+      );
+    }
+
+    if (scope === 'whole_term') {
+      const { data: deletedEntries, error: deleteError } = await supabaseAdmin
+        .from('schedule_entries')
+        .delete()
+        .eq('term_id', termId)
+        .select('id');
+
+      if (deleteError) throw deleteError;
+
+      return NextResponse.json(
+        {
+          message: 'Whole term schedule entries deleted successfully.',
+          deletedCount: deletedEntries?.length || 0,
+        },
+        { status: 200 }
       );
     }
 
