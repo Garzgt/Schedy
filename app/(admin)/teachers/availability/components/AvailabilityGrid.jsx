@@ -88,7 +88,7 @@ export default function AvailabilityGrid({
         const records = availabilityByTeacher[teacher.id] || {};
         const dayCount = Object.keys(records).length;
         const existingDays = Object.keys(records);
-        const remainingSlots = teacher.max_teaching_days - dayCount;
+        const remainingSlots = DAYS.length - dayCount;
         const hasEmptySlots = remainingSlots > 0;
 
         return (
@@ -118,7 +118,7 @@ export default function AvailabilityGrid({
               <div className={styles.teacherStats}>
                 <span className={styles.statChip}>
                   <FiClock size={12} />
-                  {dayCount} / {teacher.max_teaching_days} days set
+                  {dayCount} / {DAYS.length} availability days set
                 </span>
 
                 {/* ⚡ Bulk Fill Button */}
@@ -140,7 +140,6 @@ export default function AvailabilityGrid({
               {DAYS.map((day) => {
                 const record = records[day];
                 const colors = DAY_COLORS[day];
-                const canAdd = dayCount < teacher.max_teaching_days;
 
                 return (
                   <div
@@ -195,20 +194,14 @@ export default function AvailabilityGrid({
                       </>
                     ) : (
                       <div className={styles.emptyDay}>
-                        {canAdd ? (
-                          <button
-                            className={styles.addBtn}
-                            onClick={() => onAdd(teacher.id, day)}
-                            title={`Add ${day} availability for ${teacher.name}`}
-                          >
-                            <FiPlus size={16} />
-                            <span>Add</span>
-                          </button>
-                        ) : (
-                          <span className={styles.limitReached}>
-                            Limit reached
-                          </span>
-                        )}
+                        <button
+                          className={styles.addBtn}
+                          onClick={() => onAdd(teacher.id, day)}
+                          title={`Add ${day} availability for ${teacher.name}`}
+                        >
+                          <FiPlus size={16} />
+                          <span>Add</span>
+                        </button>
                       </div>
                     )}
                   </div>

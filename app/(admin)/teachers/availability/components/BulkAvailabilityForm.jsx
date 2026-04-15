@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Modal, { ModalFooter } from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import Select from '@/components/ui/Select';
@@ -50,29 +50,35 @@ export default function BulkAvailabilityForm({
   const [errors, setErrors] = useState({});
 
   // Available days = all days minus already set days
-  const availableDays = ALL_DAYS.filter((d) => !existingDays.includes(d));
+  const availableDays = useMemo(
+    () => ALL_DAYS.filter((d) => !existingDays.includes(d)),
+    [existingDays]
+  );
 
-  // Remaining slots teacher can fill
-  const maxAllowed = teacher ? teacher.max_teaching_days - existingDays.length : 0;
+  // Remaining calendar days that can still be configured
+  const remainingAvailableDays = availableDays.length;
 
   useEffect(() => {
-    if (isOpen) {
-      // Auto pre-check all available days up to max limit
-      const preChecked = availableDays.slice(0, maxAllowed);
+    if (!isOpen) return undefined;
+
+    // Reset form values when the modal opens for the current teacher context.
+    const preChecked = [...availableDays];
+    const rafId = requestAnimationFrame(() => {
       setSelectedDays(preChecked);
       setStartTime('07:00');
       setEndTime('17:30');
       setErrors({});
-    }
-  }, [isOpen]);
+    });
+
+    return () => cancelAnimationFrame(rafId);
+  }, [isOpen, availableDays]);
 
   const toggleDay = (day) => {
     setSelectedDays((prev) => {
       if (prev.includes(day)) {
         return prev.filter((d) => d !== day);
       }
-      // Check if adding would exceed max
-      if (prev.length >= maxAllowed) return prev;
+      if (prev.length >= remainingAvailableDays) return prev;
       return [...prev, day];
     });
     if (errors.days) setErrors((prev) => ({ ...prev, days: '' }));
@@ -80,12 +86,10 @@ export default function BulkAvailabilityForm({
 
   const applyPreset = (preset) => {
     if (preset === 'weekdays') {
-      const weekdays = availableDays
-        .filter((d) => d !== 'Saturday')
-        .slice(0, maxAllowed);
+      const weekdays = availableDays.filter((d) => d !== 'Saturday');
       setSelectedDays(weekdays);
     } else if (preset === 'fullweek') {
-      const allAvail = availableDays.slice(0, maxAllowed);
+      const allAvail = [...availableDays];
       setSelectedDays(allAvail);
     }
     if (errors.days) setErrors((prev) => ({ ...prev, days: '' }));
@@ -98,8 +102,8 @@ export default function BulkAvailabilityForm({
       newErrors.days = 'Please select at least one day';
     }
 
-    if (selectedDays.length > maxAllowed) {
-      newErrors.days = `You can only add ${maxAllowed} more day${maxAllowed !== 1 ? 's' : ''}`;
+    if (selectedDays.length > remainingAvailableDays) {
+      newErrors.days = `You can only add ${remainingAvailableDays} more day${remainingAvailableDays !== 1 ? 's' : ''}`;
     }
 
     if (!startTime || !endTime) {
@@ -154,9 +158,9 @@ export default function BulkAvailabilityForm({
 
         {/* Max Teaching Days Info */}
         <div className={styles.limitInfo}>
-          <span className={styles.limitLabel}>Days Remaining:</span>
+          <span className={styles.limitLabel}>Days Not Yet Set:</span>
           <span className={styles.limitValue}>
-            {maxAllowed} of {teacher.max_teaching_days} available
+            {remainingAvailableDays} of {ALL_DAYS.length} remaining
           </span>
           {existingDays.length > 0 && (
             <span className={styles.existingNote}>
@@ -202,7 +206,7 @@ export default function BulkAvailabilityForm({
               const isAlreadySet = existingDays.includes(day);
               const isSelected = selectedDays.includes(day);
               const isDisabled = isAlreadySet ||
-                (!isSelected && selectedDays.length >= maxAllowed);
+                (!isSelected && selectedDays.length >= remainingAvailableDays);
 
               return (
                 <button

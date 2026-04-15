@@ -43,7 +43,7 @@ export async function POST(request) {
     // ── Fetch Teacher ─────────────────────────────────────
     const { data: teacher, error: teacherError } = await supabaseAdmin
       .from('teachers')
-      .select('id, name, max_teaching_days')
+      .select('id, name')
       .eq('id', teacher_id)
       .single();
 
@@ -63,8 +63,6 @@ export async function POST(request) {
     if (existingError) throw existingError;
 
     const existingDays = (existing || []).map((r) => r.day);
-    const currentCount = existingDays.length;
-
     // Filter out days that already have availability
     const newDays = days.filter((d) => !existingDays.includes(d));
 
@@ -72,19 +70,6 @@ export async function POST(request) {
       return NextResponse.json(
         { error: 'All selected days already have availability set.' },
         { status: 409 }
-      );
-    }
-
-    // ── Check max_teaching_days Limit ─────────────────────
-    const totalAfter = currentCount + newDays.length;
-
-    if (totalAfter > teacher.max_teaching_days) {
-      const canAdd = teacher.max_teaching_days - currentCount;
-      return NextResponse.json(
-        {
-          error: `Cannot add ${newDays.length} days. ${teacher.name} can only teach ${teacher.max_teaching_days} day${teacher.max_teaching_days > 1 ? 's' : ''} per week. You can add ${canAdd} more day${canAdd !== 1 ? 's' : ''}.`
-        },
-        { status: 400 }
       );
     }
 

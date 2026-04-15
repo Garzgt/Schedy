@@ -72,7 +72,7 @@ export async function GET(request) {
 /**
  * POST /api/teachers/availability
  * Create a new availability record
- * VALIDATES: max_teaching_days limit
+ * Note: availability days are independent from max_teaching_days.
  */
 export async function POST(request) {
   try {
@@ -108,10 +108,10 @@ export async function POST(request) {
       );
     }
 
-    // ✅ Check max_teaching_days limit
+    // Validate teacher exists
     const { data: teacher, error: teacherError } = await supabaseAdmin
       .from('teachers')
-      .select('max_teaching_days')
+      .select('id, name')
       .eq('id', teacher_id)
       .single();
 
@@ -119,26 +119,6 @@ export async function POST(request) {
       return NextResponse.json(
         { error: 'Teacher not found.' },
         { status: 404 }
-      );
-    }
-
-    // Count current availability days for this teacher
-    const { data: existingAvailability, error: countError } = await supabaseAdmin
-      .from('teacher_availability')
-      .select('id')
-      .eq('teacher_id', teacher_id);
-
-    if (countError) throw countError;
-
-    const currentDayCount = existingAvailability?.length || 0;
-
-    // Check if adding this day would exceed the limit
-    if (currentDayCount >= teacher.max_teaching_days) {
-      return NextResponse.json(
-        { 
-          error: `This teacher can only teach ${teacher.max_teaching_days} day${teacher.max_teaching_days > 1 ? 's' : ''} per week. They already have ${currentDayCount} day${currentDayCount > 1 ? 's' : ''} set.`
-        },
-        { status: 400 }
       );
     }
 
