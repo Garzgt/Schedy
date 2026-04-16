@@ -191,6 +191,7 @@ export async function POST(request) {
       'year_asc_reverse_subjects',
       'year_desc_reverse_subjects',
       'day_cap_tightest_first',
+      'session_density_first',
       'bottleneck_rescue',
     ];
 
