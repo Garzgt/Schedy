@@ -93,7 +93,11 @@ function adjustBrightness(hex, percent) {
 export default function ScheduleTable({
   entries,
   sectionName,
+  bannerLabel = 'Section',
   showSection = false,
+  showTeacher = true,
+  showVenue = true,
+  showEntryActions = true,
   extraSubjects = [],
   onDelete,
   onMoveEntry,
@@ -579,7 +583,7 @@ export default function ScheduleTable({
     <div className={styles.container}>
       {sectionName && (
         <div className={styles.sectionBanner}>
-          <span className={styles.sectionLabel}>Section:</span>
+          <span className={styles.sectionLabel}>{bannerLabel}:</span>
           <span className={styles.sectionName}>{sectionName}</span>
         </div>
       )}
@@ -720,23 +724,29 @@ export default function ScheduleTable({
                             {entry.section?.section_name || 'N/A'}
                           </div>
                         )}
-                        <div className={styles.entryInfo}>
-                          {entry.teacher?.name || 'N/A'}
-                        </div>
-                        <div className={styles.entryInfo}>
-                          {entry.venue?.name || 'N/A'}
-                        </div>
+                        {showTeacher && (
+                          <div className={styles.entryInfo}>
+                            {entry.teacher?.name || 'N/A'}
+                          </div>
+                        )}
+                        {showVenue && (
+                          <div className={styles.entryInfo}>
+                            {entry.venue?.name || 'N/A'}
+                          </div>
+                        )}
                       </div>
 
-                      <div className={styles.entryActions}>
-                        <button
-                          className={styles.actionBtn}
-                          onClick={() => onDelete(entry)}
-                          title="Delete"
-                        >
-                          <FiTrash2 />
-                        </button>
-                      </div>
+                      {showEntryActions && typeof onDelete === 'function' && (
+                        <div className={styles.entryActions}>
+                          <button
+                            className={styles.actionBtn}
+                            onClick={() => onDelete(entry)}
+                            title="Delete"
+                          >
+                            <FiTrash2 />
+                          </button>
+                        </div>
+                      )}
                     </td>
                   );
                 })}

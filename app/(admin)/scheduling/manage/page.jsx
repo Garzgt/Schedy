@@ -1,7 +1,7 @@
 // app/(admin)/scheduling/manage/page.jsx
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import PageHeader from '@/components/shared/PageHeader';
 import ScheduleFilterBar from './components/ScheduleFilterBar';
 import ScheduleTable from './components/ScheduleTable';
@@ -10,12 +10,13 @@ import ScheduleBulkDeleteModal from './components/ScheduleBulkDeleteModal';
 import Skeleton from '@/components/ui/Skeleton';
 import Button from '@/components/ui/Button';
 import { ToastContainer } from '@/components/ui/Toast';
-import { FiFileText, FiPlusSquare } from 'react-icons/fi';
+import { FiFileText, FiPlusSquare, FiZap } from 'react-icons/fi';
 import { supabase } from '@/lib/supabaseClient';
 import {
   exportManageScheduleToPdf,
   exportManageScheduleToXlsx,
 } from '@/utils/manageScheduleExport';
+import { generateSchedule } from '../generate/services/generateService';
 import {
   getScheduleEntries,
   deleteScheduleEntry,
@@ -52,6 +53,7 @@ export default function ManageSchedulesPage() {
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [exportingFormat, setExportingFormat] = useState('');
+  const [quickGenerating, setQuickGenerating] = useState(false);
 
   const activeTemplate = dragTemplate || pickedTemplate;
   const clickPlacementMode = Boolean(pickedTemplate && !dragTemplate);
@@ -191,6 +193,14 @@ export default function ManageSchedulesPage() {
   useEffect(() => {
     loadManualBlocks();
   }, [loadManualBlocks]);
+
+  useEffect(() => {
+    if (!filters.sectionId && manualMode) {
+      setManualMode(false);
+      setDragTemplate(null);
+      setPickedTemplate(null);
+    }
+  }, [filters.sectionId, manualMode]);
 
   useEffect(() => {
     if (!pickedTemplate) return;
@@ -496,14 +506,214 @@ export default function ManageSchedulesPage() {
   };
 
 
-  // Get selected section name for table header
-  const getSelectedSectionName = () => {
+  const selectedSectionName = useMemo(() => {
     if (!filters.sectionId) return null;
-    const firstEntry = entries.find((e) => e.section?.section_name);
+    const firstEntry = entries.find((entry) => entry.section?.section_name);
     return firstEntry?.section?.section_name || null;
-  };
+  }, [entries, filters.sectionId]);
 
-  const sectionNameForExport = getSelectedSectionName() || manualSectionName || '';
+  const selectedTeacherName = useMemo(() => {
+    if (!filters.teacherId) return null;
+    const firstEntry = entries.find((entry) => entry.teacher?.name);
+    return firstEntry?.teacher?.name || 'Selected Teacher';
+  }, [entries, filters.teacherId]);
+
+  const selectedVenueName = useMemo(() => {
+    if (!filters.venueId) return null;
+    const firstEntry = entries.find((entry) => entry.venue?.name);
+    return firstEntry?.venue?.name || 'Selected Venue';
+  }, [entries, filters.venueId]);
+
+  const groupedSectionBoards = useMemo(() => {
+    const groups = new Map();
+
+    entries.forEach((entry) => {
+      const sectionId = entry.section?.id || entry.section_id || entry.id;
+      const sectionName = entry.section?.section_name || 'Unknown Section';
+      const key = String(sectionId);
+
+      if (!groups.has(key)) {
+        groups.set(key, {
+          sectionId,
+          sectionName,
+          programCode: entry.program_code || entry.section?.programs?.code || '-',
+          yearLevel: entry.section?.year_level || '-',
+          entries: [],
+        });
+      }
+
+      groups.get(key).entries.push(entry);
+    });
+
+    return Array.from(groups.values()).sort((left, right) => {
+      const programCompare = String(left.programCode || '').localeCompare(String(right.programCode || ''));
+      if (programCompare !== 0) return programCompare;
+
+      const yearCompare = Number(left.yearLevel || 0) - Number(right.yearLevel || 0);
+      if (yearCompare !== 0) return yearCompare;
+
+      return String(left.sectionName || '').localeCompare(String(right.sectionName || ''));
+    });
+  }, [entries]);
+
+  const isGroupedSectionView = !filters.sectionId && !filters.teacherId && !filters.venueId;
+
+  const singleTableHeading = useMemo(() => {
+    if (filters.teacherId && filters.venueId) {
+      return {
+        label: 'Teacher / Venue',
+        name: `${selectedTeacherName || 'Selected Teacher'} • ${selectedVenueName || 'Selected Venue'}`,
+      };
+    }
+
+    if (filters.teacherId) {
+      return {
+        label: 'Teacher',
+        name: selectedTeacherName,
+      };
+    }
+
+    if (filters.venueId) {
+      return {
+        label: 'Room / Venue',
+        name: selectedVenueName,
+      };
+    }
+
+    return {
+      label: 'Section',
+      name: selectedSectionName || manualSectionName,
+    };
+  }, [
+    filters.teacherId,
+    filters.venueId,
+    manualSectionName,
+    selectedSectionName,
+    selectedTeacherName,
+    selectedVenueName,
+  ]);
+
+  const selectedProgramCode = useMemo(() => {
+    if (!filters.programId) return '';
+
+    const entryMatch = entries.find((entry) => entry.program_id === filters.programId);
+    if (entryMatch?.program_code) return entryMatch.program_code;
+
+    return 'selected program';
+  }, [entries, filters.programId]);
+
+  const quickGenerateLabel = useMemo(() => {
+    if (filters.sectionId) {
+      return 'Generate This Section';
+    }
+
+    if (filters.programId && filters.yearLevel) {
+      return `Generate ${selectedProgramCode} Year ${filters.yearLevel}`;
+    }
+
+    if (filters.programId) {
+      return `Generate ${selectedProgramCode}`;
+    }
+
+    return 'Generate Whole Term';
+  }, [filters.programId, filters.sectionId, filters.yearLevel, selectedProgramCode]);
+
+  const buildQuickGenerateConfig = useCallback(() => {
+    const base = {
+      termId: filters.termId,
+      regenerationMode: 'generate_unscheduled',
+      strategy: 'auto_best',
+      executionProfile: 'fast_auto_retry',
+      variationIteration: 0,
+    };
+
+    if (filters.sectionId) {
+      return {
+        ...base,
+        scope: 'single_section',
+        scopeTarget: {
+          section_id: filters.sectionId,
+        },
+      };
+    }
+
+    if (filters.programId && filters.yearLevel) {
+      return {
+        ...base,
+        scope: 'year_level',
+        scopeTarget: {
+          program_id: filters.programId,
+          year_level: filters.yearLevel,
+        },
+      };
+    }
+
+    if (filters.programId) {
+      return {
+        ...base,
+        scope: 'program',
+        scopeTarget: {
+          program_id: filters.programId,
+        },
+      };
+    }
+
+    return {
+      ...base,
+      scope: 'whole_term',
+      scopeTarget: {},
+    };
+  }, [filters.programId, filters.sectionId, filters.termId, filters.yearLevel]);
+
+  const handleQuickGenerate = useCallback(async () => {
+    if (!filters.termId) {
+      addToast('Select a term first before generating.', 'warning');
+      return;
+    }
+
+    try {
+      setQuickGenerating(true);
+      const config = buildQuickGenerateConfig();
+      const { data, error, aborted } = await generateSchedule(config);
+
+      if (aborted) {
+        addToast('Generation cancelled.', 'warning');
+        return;
+      }
+
+      if (error) {
+        addToast(error, 'error');
+        return;
+      }
+
+      const generated = Number(data?.total_entries_generated || 0);
+      addToast(
+        `${quickGenerateLabel} completed. ${generated} schedule block${generated === 1 ? '' : 's'} generated.`,
+        'success'
+      );
+
+      await refreshEntriesAndManual();
+    } catch (error) {
+      console.error('[ManageSchedules] Quick generate error:', error);
+      addToast(error.message || 'Failed to generate schedules.', 'error');
+    } finally {
+      setQuickGenerating(false);
+    }
+  }, [addToast, buildQuickGenerateConfig, filters.termId, quickGenerateLabel, refreshEntriesAndManual]);
+
+  const exportContextName = useMemo(() => {
+    if (isGroupedSectionView) {
+      return 'all_sections';
+    }
+
+    return singleTableHeading.name || selectedSectionName || manualSectionName || '';
+  }, [
+    isGroupedSectionView,
+    manualSectionName,
+    selectedSectionName,
+    singleTableHeading.name,
+  ]);
+
   const hasExportableData = entries.length > 0 || extraSubjects.length > 0;
 
   const handleExport = async (format) => {
@@ -518,8 +728,14 @@ export default function ManageSchedulesPage() {
       const payload = {
         entries,
         extraSubjects,
-        sectionName: sectionNameForExport,
-        showSection: Boolean(filters.teacherId),
+        sectionName: exportContextName,
+        headingLabel: singleTableHeading.label,
+        headingName: singleTableHeading.name,
+        showSection: Boolean(filters.teacherId || filters.venueId),
+        showTeacher: !filters.teacherId,
+        showVenue: !filters.venueId,
+        groupedView: isGroupedSectionView,
+        groupedBoards: isGroupedSectionView ? groupedSectionBoards : [],
       };
 
       if (format === 'pdf') {
@@ -570,6 +786,15 @@ export default function ManageSchedulesPage() {
         </Button>
 
         <Button
+          variant="primary"
+          onClick={handleQuickGenerate}
+          loading={quickGenerating}
+          disabled={!filters.termId || quickGenerating}
+        >
+          <FiZap /> {quickGenerateLabel}
+        </Button>
+
+        <Button
           variant="secondary"
           onClick={() => handleExport('xlsx')}
           loading={exportingFormat === 'xlsx'}
@@ -594,36 +819,79 @@ export default function ManageSchedulesPage() {
         </div>
       ) : (
         <>
-          <ManualSubjectPool
-            isOpen={manualMode}
-            loading={manualLoading}
-            error={manualError}
-            blocks={manualBlocks}
-            sectionName={getSelectedSectionName() || manualSectionName}
-            onRefresh={loadManualBlocks}
-            activeTemplateId={activeTemplate?.id || null}
-            onPickTemplate={handlePickTemplate}
-            onClearTemplateSelection={clearPickedTemplate}
-            onStartTemplateDrag={(template) => {
-              setPickedTemplate(null);
-              setDragTemplate(template);
-            }}
-            onEndTemplateDrag={() => setDragTemplate(null)}
-          />
+          {!isGroupedSectionView && (
+            <ManualSubjectPool
+              isOpen={manualMode}
+              loading={manualLoading}
+              error={manualError}
+              blocks={manualBlocks}
+              sectionName={selectedSectionName || manualSectionName}
+              onRefresh={loadManualBlocks}
+              activeTemplateId={activeTemplate?.id || null}
+              onPickTemplate={handlePickTemplate}
+              onClearTemplateSelection={clearPickedTemplate}
+              onStartTemplateDrag={(template) => {
+                setPickedTemplate(null);
+                setDragTemplate(template);
+              }}
+              onEndTemplateDrag={() => setDragTemplate(null)}
+            />
+          )}
 
-          <ScheduleTable
-            entries={entries}
-            sectionName={getSelectedSectionName() || manualSectionName}
-            showSection={!!filters.teacherId}
-            extraSubjects={extraSubjects}
-            onDelete={handleDelete}
-            onMoveEntry={handleMoveEntry}
-            manualMode={manualMode}
-            manualTemplates={manualBlocks}
-            externalDragTemplate={activeTemplate}
-            clickPlacementMode={clickPlacementMode}
-            onCreateEntryFromTemplate={manualMode ? handleCreateFromTemplate : null}
-          />
+          {isGroupedSectionView ? (
+            <div className={styles.sectionBoardsWrap}>
+              <div className={styles.sectionBoardsSummary}>
+                Showing {groupedSectionBoards.length} section table{groupedSectionBoards.length === 1 ? '' : 's'}.
+                Each section has its own schedule and course list table.
+              </div>
+
+              {groupedSectionBoards.map((group) => (
+                <div key={group.sectionId} className={styles.sectionBoardCard}>
+                  <div className={styles.sectionBoardMeta}>
+                    <span className={styles.metaPill}>Program: {group.programCode}</span>
+                    <span className={styles.metaPill}>Year: {group.yearLevel}</span>
+                    <span className={styles.metaPill}>{group.entries.length} block{group.entries.length === 1 ? '' : 's'}</span>
+                  </div>
+
+                  <ScheduleTable
+                    entries={group.entries}
+                    sectionName={group.sectionName}
+                    bannerLabel="Section"
+                    showSection={false}
+                    showTeacher={true}
+                    showVenue={true}
+                    showEntryActions={true}
+                    extraSubjects={[]}
+                    onDelete={handleDelete}
+                    onMoveEntry={handleMoveEntry}
+                    manualMode={false}
+                    manualTemplates={[]}
+                    externalDragTemplate={null}
+                    clickPlacementMode={false}
+                    onCreateEntryFromTemplate={null}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <ScheduleTable
+              entries={entries}
+              sectionName={singleTableHeading.name}
+              bannerLabel={singleTableHeading.label}
+              showSection={Boolean(filters.teacherId || filters.venueId)}
+              showTeacher={!filters.teacherId}
+              showVenue={!filters.venueId}
+              showEntryActions={true}
+              extraSubjects={extraSubjects}
+              onDelete={handleDelete}
+              onMoveEntry={handleMoveEntry}
+              manualMode={manualMode}
+              manualTemplates={manualBlocks}
+              externalDragTemplate={activeTemplate}
+              clickPlacementMode={clickPlacementMode}
+              onCreateEntryFromTemplate={manualMode ? handleCreateFromTemplate : null}
+            />
+          )}
         </>
       )}
 

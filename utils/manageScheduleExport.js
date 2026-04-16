@@ -105,6 +105,41 @@ function buildFileName(sectionName = '', extension = 'xlsx') {
   return `schedy_manage_schedule_${sectionPart}_${buildTimestamp()}.${extension}`;
 }
 
+function sanitizeSheetBaseName(name) {
+  return String(name || '')
+    .replace(/[\\/*?:[\]]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function createUniqueSheetName(candidateName, usedNames = new Set()) {
+  const base = sanitizeSheetBaseName(candidateName) || 'Manage Schedule';
+  const maxLength = 31;
+  let counter = 1;
+  let name = base.slice(0, maxLength);
+
+  while (usedNames.has(name.toLowerCase())) {
+    counter += 1;
+    const suffix = ` (${counter})`;
+    name = `${base.slice(0, Math.max(1, maxLength - suffix.length))}${suffix}`;
+  }
+
+  usedNames.add(name.toLowerCase());
+  return name;
+}
+
+function normalizeVisibility({
+  showSection = false,
+  showTeacher = true,
+  showVenue = true,
+} = {}) {
+  return {
+    showSection: Boolean(showSection),
+    showTeacher: Boolean(showTeacher),
+    showVenue: Boolean(showVenue),
+  };
+}
+
 function toRgb(hex, fallback = [17, 24, 39]) {
   const safe = String(hex || '').trim().replace('#', '');
   if (!safe || (safe.length !== 3 && safe.length !== 6)) return fallback;
@@ -191,7 +226,8 @@ function downloadXlsxBuffer(buffer, fileName) {
   window.URL.revokeObjectURL(url);
 }
 
-function buildEntryCellText(entry, showSection = false) {
+function buildEntryCellText(entry, visibility = {}) {
+  const { showSection, showTeacher, showVenue } = normalizeVisibility(visibility);
   const code = entry?.subject?.subject_code || 'Unknown';
   const session = formatSessionPart(entry?.session_part);
   const lines = [session ? `${code} (${session})` : code];
@@ -200,13 +236,19 @@ function buildEntryCellText(entry, showSection = false) {
     lines.push(entry?.section?.section_name || 'N/A');
   }
 
-  lines.push(entry?.teacher?.name || 'N/A');
-  lines.push(entry?.venue?.name || 'N/A');
+  if (showTeacher) {
+    lines.push(entry?.teacher?.name || 'N/A');
+  }
+
+  if (showVenue) {
+    lines.push(entry?.venue?.name || 'N/A');
+  }
 
   return lines.join('\n');
 }
 
-function buildEntryCellTextForPdf(entry, showSection = false) {
+function buildEntryCellTextForPdf(entry, visibility = {}) {
+  const { showSection, showTeacher, showVenue } = normalizeVisibility(visibility);
   const code = entry?.subject?.subject_code || 'Unknown';
   const session = formatSessionPart(entry?.session_part);
   const first = session ? `${code} (${session})` : code;
@@ -217,8 +259,13 @@ function buildEntryCellTextForPdf(entry, showSection = false) {
     parts.push(entry?.section?.section_name || 'N/A');
   }
 
-  parts.push(entry?.teacher?.name || 'N/A');
-  parts.push(entry?.venue?.name || 'N/A');
+  if (showTeacher) {
+    parts.push(entry?.teacher?.name || 'N/A');
+  }
+
+  if (showVenue) {
+    parts.push(entry?.venue?.name || 'N/A');
+  }
 
   return parts.join(' | ');
 }
@@ -277,7 +324,8 @@ function buildGrid(entries = []) {
   };
 }
 
-function buildPayload({ entries = [], extraSubjects = [], showSection = false } = {}) {
+function buildPayload({ entries = [], extraSubjects = [], visibility = {} } = {}) {
+  const normalizedVisibility = normalizeVisibility(visibility);
   const subjectList = buildSubjectList(entries, extraSubjects);
   const totalUnits = subjectList.reduce((sum, subject) => sum + getSubjectUnits(subject), 0);
   const grid = buildGrid(entries);
@@ -290,7 +338,7 @@ function buildPayload({ entries = [], extraSubjects = [], showSection = false } 
       const startCell = grid.startMap.get(key);
 
       if (startCell) {
-        row.push(buildEntryCellText(startCell.entry, showSection));
+        row.push(buildEntryCellText(startCell.entry, normalizedVisibility));
         return;
       }
 
@@ -305,28 +353,75 @@ function buildPayload({ entries = [], extraSubjects = [], showSection = false } 
     scheduleRows,
     subjectList,
     totalUnits,
+    visibility: normalizedVisibility,
   };
 }
 
-export async function exportManageScheduleToXlsx({
+function hasBoardData(payload) {
+  return payload.grid.startMap.size > 0 || payload.subjectList.length > 0;
+}
+
+function buildExportBoards({
   entries = [],
   extraSubjects = [],
-  sectionName = '',
+  headingLabel = 'Section',
+  headingName = '',
   showSection = false,
+  showTeacher = true,
+  showVenue = true,
+  groupedView = false,
+  groupedBoards = [],
 } = {}) {
-  const { grid, scheduleRows, subjectList, totalUnits } = buildPayload({
-    entries,
-    extraSubjects,
-    showSection,
-  });
-
-  if (scheduleRows.every((row) => row.slice(1).every((cell) => !cell)) && subjectList.length === 0) {
-    throw new Error('No schedule data available for export.');
+  if (groupedView && Array.isArray(groupedBoards) && groupedBoards.length > 0) {
+    return groupedBoards.map((group) => ({
+      headingLabel: 'Section',
+      headingName: group?.sectionName || 'Unknown Section',
+      subtitle: `Program: ${group?.programCode || '-'} | Year: ${group?.yearLevel || '-'}`,
+      entries: Array.isArray(group?.entries) ? group.entries : [],
+      extraSubjects: [],
+      visibility: {
+        showSection: false,
+        showTeacher: true,
+        showVenue: true,
+      },
+      sheetName: group?.sectionName || 'Section',
+    }));
   }
 
-  const ExcelJS = await loadExcelJs();
-  const workbook = new ExcelJS.Workbook();
-  const worksheet = workbook.addWorksheet('Manage Schedule');
+  return [
+    {
+      headingLabel: headingLabel || 'Section',
+      headingName: headingName || '',
+      subtitle: '',
+      entries,
+      extraSubjects,
+      visibility: {
+        showSection,
+        showTeacher,
+        showVenue,
+      },
+      sheetName: headingName || 'Manage Schedule',
+    },
+  ];
+}
+
+function prepareExportBoards(config = {}) {
+  const boards = buildExportBoards(config);
+
+  return boards
+    .map((board) => ({
+      ...board,
+      payload: buildPayload({
+        entries: board.entries,
+        extraSubjects: board.extraSubjects,
+        visibility: board.visibility,
+      }),
+    }))
+    .filter((board) => hasBoardData(board.payload));
+}
+
+function writeBoardToWorksheet(worksheet, board, payload) {
+  const { grid, subjectList, totalUnits, visibility } = payload;
 
   worksheet.columns = [
     { width: 18 },
@@ -340,7 +435,9 @@ export async function exportManageScheduleToXlsx({
 
   worksheet.mergeCells(1, 1, 1, 7);
   const titleCell = worksheet.getCell(1, 1);
-  titleCell.value = `Manage Schedules${sectionName ? ` - ${sectionName}` : ''}`;
+  titleCell.value = board?.headingName
+    ? `Manage Schedules - ${board.headingLabel}: ${board.headingName}`
+    : 'Manage Schedules';
   titleCell.font = {
     bold: true,
     size: 14,
@@ -353,7 +450,9 @@ export async function exportManageScheduleToXlsx({
 
   worksheet.mergeCells(2, 1, 2, 7);
   const generatedCell = worksheet.getCell(2, 1);
-  generatedCell.value = `Generated: ${new Date().toLocaleString('en-PH')}`;
+  generatedCell.value = board?.subtitle
+    ? `Generated: ${new Date().toLocaleString('en-PH')} | ${board.subtitle}`
+    : `Generated: ${new Date().toLocaleString('en-PH')}`;
   generatedCell.font = {
     size: 10,
     color: { argb: 'FF334155' },
@@ -422,7 +521,7 @@ export async function exportManageScheduleToXlsx({
         const bgColor = toArgb(startCell.entry?.subject?.color, '64748B');
         const fgColor = toArgb(startCell.entry?.subject?.text_color, 'FFFFFF');
 
-        cell.value = buildEntryCellText(startCell.entry, showSection);
+        cell.value = buildEntryCellText(startCell.entry, visibility);
         cell.font = {
           bold: true,
           size: 10,
@@ -561,44 +660,82 @@ export async function exportManageScheduleToXlsx({
   totalValueCell.border = createThinBorder();
 
   worksheet.getCell(totalRow, 1).border = createThinBorder();
-
-  const buffer = await workbook.xlsx.writeBuffer();
-  downloadXlsxBuffer(buffer, buildFileName(sectionName, 'xlsx'));
-
-  return {
-    scheduleHeaderRow,
-    subjectHeaderRow,
-  };
 }
 
-export function exportManageScheduleToPdf({
+export async function exportManageScheduleToXlsx({
   entries = [],
   extraSubjects = [],
   sectionName = '',
+  headingLabel = 'Section',
+  headingName = '',
   showSection = false,
+  showTeacher = true,
+  showVenue = true,
+  groupedView = false,
+  groupedBoards = [],
 } = {}) {
-  const { grid, subjectList, totalUnits } = buildPayload({
+  const preparedBoards = prepareExportBoards({
     entries,
     extraSubjects,
+    headingLabel,
+    headingName,
     showSection,
+    showTeacher,
+    showVenue,
+    groupedView,
+    groupedBoards,
   });
 
-  if (grid.startMap.size === 0 && subjectList.length === 0) {
+  if (preparedBoards.length === 0) {
     throw new Error('No schedule data available for export.');
   }
 
-  const doc = new jsPDF({
-    orientation: 'landscape',
-    unit: 'pt',
-    format: 'a4',
+  const ExcelJS = await loadExcelJs();
+  const workbook = new ExcelJS.Workbook();
+  const usedSheetNames = new Set();
+
+  preparedBoards.forEach((board, index) => {
+    const worksheetName = createUniqueSheetName(
+      board.sheetName || `${board.headingLabel || 'Schedule'} ${index + 1}`,
+      usedSheetNames
+    );
+
+    const worksheet = workbook.addWorksheet(worksheetName);
+    writeBoardToWorksheet(worksheet, board, board.payload);
   });
+
+  const fileLabel = sectionName || headingName || (groupedView ? 'all_sections' : 'section');
+  const buffer = await workbook.xlsx.writeBuffer();
+  downloadXlsxBuffer(buffer, buildFileName(fileLabel, 'xlsx'));
+
+  return {
+    worksheetCount: preparedBoards.length,
+  };
+}
+
+function renderPdfBoard(doc, board, payload, isFirstBoard = false) {
+  if (!isFirstBoard) {
+    doc.addPage();
+  }
+
+  const { grid, subjectList, totalUnits, visibility } = payload;
 
   doc.setFontSize(14);
   doc.text('Manage Schedules', 22, 24);
 
   doc.setFontSize(10);
-  doc.text(sectionName ? `Section: ${sectionName}` : 'Section: All', 22, 36);
-  doc.text(`Generated: ${new Date().toLocaleString('en-PH')}`, 22, 46);
+  const headingText = board?.headingName
+    ? `${board.headingLabel}: ${board.headingName}`
+    : `${board.headingLabel || 'Section'}: All`;
+  doc.text(headingText, 22, 36);
+
+  let infoRowY = 46;
+  if (board?.subtitle) {
+    doc.text(board.subtitle, 22, infoRowY);
+    infoRowY += 10;
+  }
+
+  doc.text(`Generated: ${new Date().toLocaleString('en-PH')}`, 22, infoRowY);
 
   const scheduleBody = TIME_SLOTS.map((_, rowIdx) => {
     const row = [TIME_LABELS[rowIdx]];
@@ -612,7 +749,7 @@ export function exportManageScheduleToPdf({
         const fg = toRgb(startCell.entry?.subject?.text_color, [255, 255, 255]);
 
         row.push({
-          content: buildEntryCellTextForPdf(startCell.entry, showSection),
+          content: buildEntryCellTextForPdf(startCell.entry, visibility),
           styles: {
             fillColor: bg,
             textColor: fg,
@@ -671,9 +808,8 @@ export function exportManageScheduleToPdf({
     },
   ]);
 
-  // Keep both tables inside one A4 landscape page by adapting row/font density.
   const pageHeight = doc.internal.pageSize.getHeight();
-  const topY = 52;
+  const topY = infoRowY + 6;
   const bottomMargin = 16;
   const gapBetweenTables = 6;
 
@@ -788,6 +924,46 @@ export function exportManageScheduleToPdf({
       }
     },
   });
+}
 
-  doc.save(buildFileName(sectionName, 'pdf'));
+export function exportManageScheduleToPdf({
+  entries = [],
+  extraSubjects = [],
+  sectionName = '',
+  headingLabel = 'Section',
+  headingName = '',
+  showSection = false,
+  showTeacher = true,
+  showVenue = true,
+  groupedView = false,
+  groupedBoards = [],
+} = {}) {
+  const preparedBoards = prepareExportBoards({
+    entries,
+    extraSubjects,
+    headingLabel,
+    headingName,
+    showSection,
+    showTeacher,
+    showVenue,
+    groupedView,
+    groupedBoards,
+  });
+
+  if (preparedBoards.length === 0) {
+    throw new Error('No schedule data available for export.');
+  }
+
+  const doc = new jsPDF({
+    orientation: 'landscape',
+    unit: 'pt',
+    format: 'a4',
+  });
+
+  preparedBoards.forEach((board, index) => {
+    renderPdfBoard(doc, board, board.payload, index === 0);
+  });
+
+  const fileLabel = sectionName || headingName || (groupedView ? 'all_sections' : 'section');
+  doc.save(buildFileName(fileLabel, 'pdf'));
 }
