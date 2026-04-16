@@ -155,6 +155,15 @@ function createThinBorder() {
   };
 }
 
+function estimateWrappedLineCount(text, charsPerLine = 28) {
+  const value = String(text || '');
+  if (!value) return 1;
+
+  return value
+    .split('\n')
+    .reduce((count, line) => count + Math.max(1, Math.ceil(line.length / charsPerLine)), 0);
+}
+
 async function loadExcelJs() {
   const excelJsModule = await import('exceljs/dist/exceljs.min.js');
   return excelJsModule.default || excelJsModule;
@@ -195,6 +204,23 @@ function buildEntryCellText(entry, showSection = false) {
   lines.push(entry?.venue?.name || 'N/A');
 
   return lines.join('\n');
+}
+
+function buildEntryCellTextForPdf(entry, showSection = false) {
+  const code = entry?.subject?.subject_code || 'Unknown';
+  const session = formatSessionPart(entry?.session_part);
+  const first = session ? `${code} (${session})` : code;
+
+  const parts = [first];
+
+  if (showSection) {
+    parts.push(entry?.section?.section_name || 'N/A');
+  }
+
+  parts.push(entry?.teacher?.name || 'N/A');
+  parts.push(entry?.venue?.name || 'N/A');
+
+  return parts.join(' | ');
 }
 
 function buildSubjectList(entries = [], extraSubjects = []) {
@@ -346,6 +372,7 @@ export async function exportManageScheduleToXlsx({
     cell.value = label;
     cell.font = {
       bold: true,
+      size: 11,
       color: { argb: 'FFFFFFFF' },
     };
     cell.alignment = {
@@ -369,7 +396,7 @@ export async function exportManageScheduleToXlsx({
     timeCell.value = TIME_LABELS[rowIdx];
     timeCell.font = {
       bold: true,
-      size: 9,
+      size: 10,
       color: { argb: 'FF475569' },
     };
     timeCell.alignment = {
@@ -398,7 +425,7 @@ export async function exportManageScheduleToXlsx({
         cell.value = buildEntryCellText(startCell.entry, showSection);
         cell.font = {
           bold: true,
-          size: 9,
+          size: 10,
           color: { argb: fgColor },
         };
         cell.alignment = {
@@ -467,7 +494,8 @@ export async function exportManageScheduleToXlsx({
 
   let currentRow = subjectHeaderRow + 1;
   subjectList.forEach((subject) => {
-    worksheet.getRow(currentRow).height = 22;
+    const estimatedLines = estimateWrappedLineCount(subject?.title || '', 28);
+    worksheet.getRow(currentRow).height = Math.max(22, estimatedLines * 15);
 
     const codeCell = worksheet.getCell(currentRow, 1);
     codeCell.value = subject?.subject_code || '';
@@ -503,7 +531,7 @@ export async function exportManageScheduleToXlsx({
   });
 
   const totalRow = currentRow;
-  worksheet.getRow(totalRow).height = 22;
+  worksheet.getRow(totalRow).height = 24;
   const totalLabelCell = worksheet.getCell(totalRow, 2);
   totalLabelCell.value = 'Total:';
   totalLabelCell.font = { bold: true };
@@ -566,11 +594,11 @@ export function exportManageScheduleToPdf({
   });
 
   doc.setFontSize(14);
-  doc.text('Manage Schedules', 24, 30);
+  doc.text('Manage Schedules', 22, 24);
 
   doc.setFontSize(10);
-  doc.text(sectionName ? `Section: ${sectionName}` : 'Section: All', 24, 46);
-  doc.text(`Generated: ${new Date().toLocaleString('en-PH')}`, 24, 60);
+  doc.text(sectionName ? `Section: ${sectionName}` : 'Section: All', 22, 36);
+  doc.text(`Generated: ${new Date().toLocaleString('en-PH')}`, 22, 46);
 
   const scheduleBody = TIME_SLOTS.map((_, rowIdx) => {
     const row = [TIME_LABELS[rowIdx]];
@@ -584,7 +612,7 @@ export function exportManageScheduleToPdf({
         const fg = toRgb(startCell.entry?.subject?.text_color, [255, 255, 255]);
 
         row.push({
-          content: buildEntryCellText(startCell.entry, showSection),
+          content: buildEntryCellTextForPdf(startCell.entry, showSection),
           styles: {
             fillColor: bg,
             textColor: fg,
@@ -610,36 +638,6 @@ export function exportManageScheduleToPdf({
     });
 
     return row;
-  });
-
-  autoTable(doc, {
-    startY: 74,
-    head: [['Time', ...DAYS]],
-    body: scheduleBody,
-    theme: 'grid',
-    margin: { left: 22, right: 22 },
-    styles: {
-      fontSize: 7,
-      cellPadding: 2,
-      overflow: 'linebreak',
-      lineColor: [226, 232, 240],
-      lineWidth: 0.5,
-    },
-    headStyles: {
-      fillColor: [220, 38, 38],
-      textColor: [255, 255, 255],
-      fontStyle: 'bold',
-      halign: 'center',
-    },
-    columnStyles: {
-      0: {
-        cellWidth: 82,
-        halign: 'center',
-        fillColor: [248, 250, 252],
-        textColor: [71, 85, 105],
-        fontStyle: 'bold',
-      },
-    },
   });
 
   const subjectBody = subjectList.map((subject) => ([
@@ -673,27 +671,121 @@ export function exportManageScheduleToPdf({
     },
   ]);
 
+  // Keep both tables inside one A4 landscape page by adapting row/font density.
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const topY = 52;
+  const bottomMargin = 16;
+  const gapBetweenTables = 6;
+
+  let scheduleHeaderHeight = 14;
+  let scheduleRowHeight = 11;
+  let subjectHeaderHeight = 14;
+  let subjectRowHeight = 10;
+
+  const scheduleRows = TIME_SLOTS.length;
+  const subjectRows = subjectBody.length;
+  const availableHeight = pageHeight - bottomMargin - topY - gapBetweenTables;
+
+  const requiredHeight =
+    scheduleHeaderHeight +
+    scheduleRows * scheduleRowHeight +
+    subjectHeaderHeight +
+    subjectRows * subjectRowHeight;
+
+  if (requiredHeight > availableHeight) {
+    const scale = availableHeight / requiredHeight;
+    scheduleHeaderHeight = Math.max(10, Math.floor(scheduleHeaderHeight * scale));
+    scheduleRowHeight = Math.max(8, Math.floor(scheduleRowHeight * scale));
+    subjectHeaderHeight = Math.max(10, Math.floor(subjectHeaderHeight * scale));
+    subjectRowHeight = Math.max(7, Math.floor(subjectRowHeight * scale));
+  }
+
+  const scheduleFontSize = Math.max(5.5, Math.min(7, scheduleRowHeight - 4 + 0.8));
+  const subjectFontSize = Math.max(5.5, Math.min(8, subjectRowHeight - 2));
+  const borderColor = [0, 0, 0];
+
   autoTable(doc, {
-    startY: (doc.lastAutoTable?.finalY || 90) + 16,
-    head: [['Course Code', 'Course Title', 'Lec/(Lab) Units']],
-    body: subjectBody,
+    startY: topY,
+    head: [['Time', ...DAYS]],
+    body: scheduleBody,
     theme: 'grid',
     margin: { left: 22, right: 22 },
     styles: {
-      fontSize: 9,
-      cellPadding: 4,
-      lineColor: [226, 232, 240],
-      lineWidth: 0.5,
+      fontSize: scheduleFontSize,
+      cellPadding: 1,
+      overflow: 'ellipsize',
+      lineColor: borderColor,
+      lineWidth: 0.7,
+      valign: 'middle',
     },
     headStyles: {
       fillColor: [220, 38, 38],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
+      halign: 'center',
+      lineColor: borderColor,
+      lineWidth: 0.7,
     },
     columnStyles: {
-      0: { cellWidth: 140 },
-      1: { cellWidth: 420 },
+      0: {
+        cellWidth: 74,
+        halign: 'center',
+        fillColor: [248, 250, 252],
+        textColor: [71, 85, 105],
+        fontStyle: 'bold',
+      },
+      1: { cellWidth: 118 },
+      2: { cellWidth: 118 },
+      3: { cellWidth: 118 },
+      4: { cellWidth: 118 },
+      5: { cellWidth: 118 },
+      6: { cellWidth: 118 },
+    },
+    didParseCell: (data) => {
+      if (data.section === 'head') {
+        data.cell.styles.minCellHeight = scheduleHeaderHeight;
+      }
+
+      if (data.section === 'body') {
+        data.cell.styles.minCellHeight = scheduleRowHeight;
+      }
+    },
+  });
+
+  autoTable(doc, {
+    startY: (doc.lastAutoTable?.finalY || 90) + gapBetweenTables,
+    head: [['Course Code', 'Course Title', 'Lec/(Lab) Units']],
+    body: subjectBody,
+    theme: 'grid',
+    margin: { left: 22, right: 22 },
+    styles: {
+      fontSize: subjectFontSize,
+      cellPadding: 1,
+      overflow: 'ellipsize',
+      lineColor: borderColor,
+      lineWidth: 0.7,
+      valign: 'middle',
+    },
+    headStyles: {
+      fillColor: [220, 38, 38],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      lineColor: borderColor,
+      lineWidth: 0.7,
+    },
+    columnStyles: {
+      0: { cellWidth: 190 },
+      1: { cellWidth: 472 },
       2: { cellWidth: 120, halign: 'center' },
+    },
+    didParseCell: (data) => {
+      if (data.section === 'head') {
+        data.cell.styles.minCellHeight = subjectHeaderHeight;
+      }
+
+      if (data.section === 'body') {
+        data.cell.styles.minCellHeight = subjectRowHeight;
+      }
     },
   });
 
