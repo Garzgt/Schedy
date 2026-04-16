@@ -10,13 +10,12 @@ import ScheduleBulkDeleteModal from './components/ScheduleBulkDeleteModal';
 import Skeleton from '@/components/ui/Skeleton';
 import Button from '@/components/ui/Button';
 import { ToastContainer } from '@/components/ui/Toast';
-import { FiFileText, FiPlusSquare, FiZap } from 'react-icons/fi';
+import { FiFileText, FiPlusSquare } from 'react-icons/fi';
 import { supabase } from '@/lib/supabaseClient';
 import {
   exportManageScheduleToPdf,
   exportManageScheduleToXlsx,
 } from '@/utils/manageScheduleExport';
-import { generateSchedule } from '../generate/services/generateService';
 import {
   getScheduleEntries,
   deleteScheduleEntry,
@@ -53,7 +52,6 @@ export default function ManageSchedulesPage() {
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [exportingFormat, setExportingFormat] = useState('');
-  const [quickGenerating, setQuickGenerating] = useState(false);
 
   const activeTemplate = dragTemplate || pickedTemplate;
   const clickPlacementMode = Boolean(pickedTemplate && !dragTemplate);
@@ -593,114 +591,6 @@ export default function ManageSchedulesPage() {
     selectedVenueName,
   ]);
 
-  const selectedProgramCode = useMemo(() => {
-    if (!filters.programId) return '';
-
-    const entryMatch = entries.find((entry) => entry.program_id === filters.programId);
-    if (entryMatch?.program_code) return entryMatch.program_code;
-
-    return 'selected program';
-  }, [entries, filters.programId]);
-
-  const quickGenerateLabel = useMemo(() => {
-    if (filters.sectionId) {
-      return 'Generate This Section';
-    }
-
-    if (filters.programId && filters.yearLevel) {
-      return `Generate ${selectedProgramCode} Year ${filters.yearLevel}`;
-    }
-
-    if (filters.programId) {
-      return `Generate ${selectedProgramCode}`;
-    }
-
-    return 'Generate Whole Term';
-  }, [filters.programId, filters.sectionId, filters.yearLevel, selectedProgramCode]);
-
-  const buildQuickGenerateConfig = useCallback(() => {
-    const base = {
-      termId: filters.termId,
-      regenerationMode: 'generate_unscheduled',
-      strategy: 'auto_best',
-      executionProfile: 'fast_auto_retry',
-      variationIteration: 0,
-    };
-
-    if (filters.sectionId) {
-      return {
-        ...base,
-        scope: 'single_section',
-        scopeTarget: {
-          section_id: filters.sectionId,
-        },
-      };
-    }
-
-    if (filters.programId && filters.yearLevel) {
-      return {
-        ...base,
-        scope: 'year_level',
-        scopeTarget: {
-          program_id: filters.programId,
-          year_level: filters.yearLevel,
-        },
-      };
-    }
-
-    if (filters.programId) {
-      return {
-        ...base,
-        scope: 'program',
-        scopeTarget: {
-          program_id: filters.programId,
-        },
-      };
-    }
-
-    return {
-      ...base,
-      scope: 'whole_term',
-      scopeTarget: {},
-    };
-  }, [filters.programId, filters.sectionId, filters.termId, filters.yearLevel]);
-
-  const handleQuickGenerate = useCallback(async () => {
-    if (!filters.termId) {
-      addToast('Select a term first before generating.', 'warning');
-      return;
-    }
-
-    try {
-      setQuickGenerating(true);
-      const config = buildQuickGenerateConfig();
-      const { data, error, aborted } = await generateSchedule(config);
-
-      if (aborted) {
-        addToast('Generation cancelled.', 'warning');
-        return;
-      }
-
-      if (error) {
-        addToast(error, 'error');
-        return;
-      }
-
-      const generated = Number(data?.total_entries_generated || 0);
-      addToast(
-        `${quickGenerateLabel} completed. ${generated} schedule block${generated === 1 ? '' : 's'} generated.`,
-        'success'
-      );
-
-      await refreshEntriesAndManual();
-    } catch (error) {
-      console.error('[ManageSchedules] Quick generate error:', error);
-      addToast(error.message || 'Failed to generate schedules.', 'error');
-    } finally {
-      setQuickGenerating(false);
-    }
-  }, [addToast, buildQuickGenerateConfig, filters.termId, quickGenerateLabel, refreshEntriesAndManual]);
-
   const exportContextName = useMemo(() => {
     if (isGroupedSectionView) {
       return 'all_sections';
@@ -783,15 +673,6 @@ export default function ManageSchedulesPage() {
           disabled={!filters.termId}
         >
           Delete Schedules
-        </Button>
-
-        <Button
-          variant="primary"
-          onClick={handleQuickGenerate}
-          loading={quickGenerating}
-          disabled={!filters.termId || quickGenerating}
-        >
-          <FiZap /> {quickGenerateLabel}
         </Button>
 
         <Button
