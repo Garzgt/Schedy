@@ -246,7 +246,7 @@ export default function SetupForm({
   const strategyOptions = [
     { value: 'auto_best', label: 'Auto Best (Recommended)' },
     { value: 'day_cap_tightest_first', label: 'Day Cap Tightest First' },
-    { value: 'session_density_first', label: 'Session Density First (1.5h Packing)' },
+    { value: 'session_density_first', label: 'Session Density First (1.5h + Gap Smoothing)' },
     { value: 'bottleneck_rescue', label: 'Bottleneck Rescue (Long Block + Split)' },
     { value: 'venue_pressure_constraints', label: 'Venue Pressure First' },
     { value: 'year_desc_constraints', label: 'Year 4 -> 1 (Constrained)' },

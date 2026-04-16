@@ -66,7 +66,7 @@ export default function GeneratePanel({ config, onGenerate }) {
       case 'day_cap_tightest_first':
         return 'Day Cap Tightest First';
       case 'session_density_first':
-        return 'Session Density First (1.5h Packing)';
+        return 'Session Density First (1.5h + Gap Smoothing)';
       case 'bottleneck_rescue':
         return 'Bottleneck Rescue (Long Block + Split)';
       case 'venue_pressure_constraints':
