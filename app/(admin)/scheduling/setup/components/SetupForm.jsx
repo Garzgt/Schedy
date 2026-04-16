@@ -1,7 +1,7 @@
 // app/(admin)/scheduling/setup/components/SetupForm.jsx
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FiBookmark,
   FiCalendar,
@@ -26,6 +26,7 @@ export default function SetupForm({
   onProceed,
   addToast,
 }) {
+  const dayCapStorageHydratedRef = useRef(false);
   const [scope, setScope] = useState('program');
   const [scopeTarget, setScopeTarget] = useState({});
   const [regenerationMode, setRegenerationMode] = useState('generate_unscheduled');
@@ -103,55 +104,86 @@ export default function SetupForm({
     return String(program?.code || fallbackCode || programId || 'PROGRAM').trim();
   }, [programsById]);
 
+  const extractStoredDayCapRules = useCallback((storedValue) => {
+    if (Array.isArray(storedValue)) return storedValue;
+    if (storedValue && Array.isArray(storedValue.rules)) return storedValue.rules;
+    return [];
+  }, []);
+
+  const normalizeStoredDayCapRules = useCallback((rawRules = []) => {
+    if (!Array.isArray(rawRules) || rawRules.length === 0) return [];
+
+    const deduped = new Map();
+
+    rawRules.forEach((rule) => {
+      const programId = String(rule?.program_id || '').trim();
+      const yearLevel = String(rule?.year_level || '').trim();
+      const maxDays = Number(rule?.max_days_per_week);
+
+      if (!programId || !yearLevel) return;
+      if (!Number.isFinite(maxDays) || !Number.isInteger(maxDays) || maxDays < 1 || maxDays > 6) {
+        return;
+      }
+
+      const normalizedRule = {
+        program_id: programId,
+        program_code: getProgramCode(programId, String(rule?.program_code || '').trim()),
+        year_level: yearLevel,
+        max_days_per_week: maxDays,
+      };
+
+      deduped.set(buildRuleKey(normalizedRule), normalizedRule);
+    });
+
+    return [...deduped.values()];
+  }, [getProgramCode]);
+
   useEffect(() => {
-    if (typeof window === 'undefined' || !dayCapStorageKey) return;
+    dayCapStorageHydratedRef.current = false;
 
-    try {
-      const rawValue = localStorage.getItem(dayCapStorageKey);
-      if (!rawValue) return;
+    if (typeof window === 'undefined') return;
 
-      const parsed = JSON.parse(rawValue);
-      if (!Array.isArray(parsed)) return;
+    let rafId = null;
 
-      const normalized = parsed
-        .map((rule) => {
-          const programId = String(rule?.program_id || '').trim();
-          const yearLevel = String(rule?.year_level || '').trim();
-          const maxDays = Number(rule?.max_days_per_week);
-
-          if (!programId || !yearLevel) return null;
-          if (!Number.isFinite(maxDays) || !Number.isInteger(maxDays) || maxDays < 1 || maxDays > 6) {
-            return null;
-          }
-
-          return {
-            program_id: programId,
-            program_code: getProgramCode(programId, String(rule?.program_code || '').trim()),
-            year_level: yearLevel,
-            max_days_per_week: maxDays,
-          };
-        })
-        .filter(Boolean);
-
-      if (normalized.length === 0) return;
-
-      const rafId = requestAnimationFrame(() => {
-        setSectionDayCapRules((previous) => {
-          if (previous.length > 0) return previous;
-          return normalized;
-        });
+    if (!dayCapStorageKey) {
+      rafId = requestAnimationFrame(() => {
+        dayCapStorageHydratedRef.current = true;
+        setSectionDayCapRules([]);
       });
 
       return () => cancelAnimationFrame(rafId);
+    }
+
+    try {
+      const rawValue = localStorage.getItem(dayCapStorageKey);
+      const parsed = rawValue ? JSON.parse(rawValue) : [];
+      const normalized = normalizeStoredDayCapRules(
+        extractStoredDayCapRules(parsed)
+      );
+
+      rafId = requestAnimationFrame(() => {
+        dayCapStorageHydratedRef.current = true;
+        setSectionDayCapRules(normalized);
+      });
     } catch (error) {
       console.error('[SetupForm] Failed to load saved exact day rules:', error);
+
+      rafId = requestAnimationFrame(() => {
+        dayCapStorageHydratedRef.current = true;
+        setSectionDayCapRules([]);
+      });
     }
-  }, [dayCapStorageKey, getProgramCode]);
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [dayCapStorageKey, extractStoredDayCapRules, normalizeStoredDayCapRules]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !dayCapStorageKey) return;
+    if (!dayCapStorageHydratedRef.current) return;
 
-    const payload = sortedSectionDayCapRules.map((rule) => ({
+    const rulesPayload = sortedSectionDayCapRules.map((rule) => ({
       program_id: rule.program_id,
       program_code: getProgramCode(rule.program_id, rule.program_code),
       year_level: String(rule.year_level),
@@ -159,16 +191,23 @@ export default function SetupForm({
     }));
 
     try {
-      if (payload.length === 0) {
+      if (rulesPayload.length === 0) {
         localStorage.removeItem(dayCapStorageKey);
         return;
       }
 
-      localStorage.setItem(dayCapStorageKey, JSON.stringify(payload));
+      const envelope = {
+        version: 2,
+        term_id: termId,
+        saved_at: new Date().toISOString(),
+        rules: rulesPayload,
+      };
+
+      localStorage.setItem(dayCapStorageKey, JSON.stringify(envelope));
     } catch (error) {
       console.error('[SetupForm] Failed to save exact day rules:', error);
     }
-  }, [dayCapStorageKey, sortedSectionDayCapRules, getProgramCode]);
+  }, [dayCapStorageKey, sortedSectionDayCapRules, getProgramCode, termId]);
 
   const getProgramDisplayLabel = (programId, fallbackCode = '') => {
     const program = programsById.get(programId);
@@ -295,30 +334,9 @@ export default function SetupForm({
       }
 
       const parsed = JSON.parse(rawValue);
-      if (!Array.isArray(parsed)) {
-        addToast('Saved exact-day rules are invalid. Please reconfigure rules.', 'error');
-        return;
-      }
-
-      const normalized = parsed
-        .map((rule) => {
-          const programId = String(rule?.program_id || '').trim();
-          const yearLevel = String(rule?.year_level || '').trim();
-          const maxDays = Number(rule?.max_days_per_week);
-
-          if (!programId || !yearLevel) return null;
-          if (!Number.isFinite(maxDays) || !Number.isInteger(maxDays) || maxDays < 1 || maxDays > 6) {
-            return null;
-          }
-
-          return {
-            program_id: programId,
-            program_code: getProgramCode(programId, String(rule?.program_code || '').trim()),
-            year_level: yearLevel,
-            max_days_per_week: maxDays,
-          };
-        })
-        .filter(Boolean);
+      const normalized = normalizeStoredDayCapRules(
+        extractStoredDayCapRules(parsed)
+      );
 
       if (normalized.length === 0) {
         addToast('Saved exact-day rules are empty for this term.', 'info');
