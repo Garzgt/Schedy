@@ -84,6 +84,14 @@
   gap: 1rem;
 }
 
+.dayCapHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .dayCapTitle {
   margin: 0;
   font-size: 1rem;
@@ -93,6 +101,33 @@
 
 .configureRulesButton {
   flex-shrink: 0;
+}
+
+.reloadRulesButton {
+  flex-shrink: 0;
+  border-color: #fca5a5;
+  color: #991b1b;
+  background: #fff;
+}
+
+.reloadRulesButton:hover {
+  border-color: #ef4444;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+
+.dayCapPersistenceHint {
+  margin-top: 0.85rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px dashed #fca5a5;
+  border-radius: 10px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: #b91c1c;
+  font-size: 0.83rem;
+  font-weight: 600;
 }
 
 .dayCapEmpty {
@@ -301,7 +336,18 @@
     flex-direction: column;
   }
 
+  .dayCapHeaderActions {
+    width: 100%;
+    justify-content: stretch;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
   .configureRulesButton {
+    width: 100%;
+  }
+
+  .reloadRulesButton {
     width: 100%;
   }
 

@@ -1,10 +1,12 @@
 // app/(admin)/scheduling/setup/components/SetupForm.jsx
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  FiBookmark,
   FiCalendar,
   FiChevronRight,
+  FiRefreshCw,
   FiPlus,
   FiTrash2,
   FiZap,
@@ -37,6 +39,10 @@ export default function SetupForm({
   });
 
   const buildRuleKey = (rule) => `${rule.program_id}|${String(rule.year_level)}`;
+  const termId = String(activeTerm?.id || '').trim();
+  const dayCapStorageKey = termId
+    ? `scheduleSetup:exactDayRules:${termId}`
+    : null;
 
   const programsById = useMemo(
     () => new Map((programs || []).map((program) => [program.id, program])),
@@ -92,10 +98,77 @@ export default function SetupForm({
     });
   }, [sectionDayCapRules, programsById]);
 
-  const getProgramCode = (programId, fallbackCode = '') => {
+  const getProgramCode = useCallback((programId, fallbackCode = '') => {
     const program = programsById.get(programId);
     return String(program?.code || fallbackCode || programId || 'PROGRAM').trim();
-  };
+  }, [programsById]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !dayCapStorageKey) return;
+
+    try {
+      const rawValue = localStorage.getItem(dayCapStorageKey);
+      if (!rawValue) return;
+
+      const parsed = JSON.parse(rawValue);
+      if (!Array.isArray(parsed)) return;
+
+      const normalized = parsed
+        .map((rule) => {
+          const programId = String(rule?.program_id || '').trim();
+          const yearLevel = String(rule?.year_level || '').trim();
+          const maxDays = Number(rule?.max_days_per_week);
+
+          if (!programId || !yearLevel) return null;
+          if (!Number.isFinite(maxDays) || !Number.isInteger(maxDays) || maxDays < 1 || maxDays > 6) {
+            return null;
+          }
+
+          return {
+            program_id: programId,
+            program_code: getProgramCode(programId, String(rule?.program_code || '').trim()),
+            year_level: yearLevel,
+            max_days_per_week: maxDays,
+          };
+        })
+        .filter(Boolean);
+
+      if (normalized.length === 0) return;
+
+      const rafId = requestAnimationFrame(() => {
+        setSectionDayCapRules((previous) => {
+          if (previous.length > 0) return previous;
+          return normalized;
+        });
+      });
+
+      return () => cancelAnimationFrame(rafId);
+    } catch (error) {
+      console.error('[SetupForm] Failed to load saved exact day rules:', error);
+    }
+  }, [dayCapStorageKey, getProgramCode]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !dayCapStorageKey) return;
+
+    const payload = sortedSectionDayCapRules.map((rule) => ({
+      program_id: rule.program_id,
+      program_code: getProgramCode(rule.program_id, rule.program_code),
+      year_level: String(rule.year_level),
+      max_days_per_week: Number(rule.max_days_per_week),
+    }));
+
+    try {
+      if (payload.length === 0) {
+        localStorage.removeItem(dayCapStorageKey);
+        return;
+      }
+
+      localStorage.setItem(dayCapStorageKey, JSON.stringify(payload));
+    } catch (error) {
+      console.error('[SetupForm] Failed to save exact day rules:', error);
+    }
+  }, [dayCapStorageKey, sortedSectionDayCapRules, getProgramCode]);
 
   const getProgramDisplayLabel = (programId, fallbackCode = '') => {
     const program = programsById.get(programId);
@@ -209,6 +282,55 @@ export default function SetupForm({
 
     setSectionDayCapRules([]);
     addToast('All day-cap rules cleared.', 'info');
+  };
+
+  const handleResetToSavedDayCapRules = () => {
+    if (typeof window === 'undefined' || !dayCapStorageKey) return;
+
+    try {
+      const rawValue = localStorage.getItem(dayCapStorageKey);
+      if (!rawValue) {
+        addToast('No saved exact-day rules found for this term yet.', 'info');
+        return;
+      }
+
+      const parsed = JSON.parse(rawValue);
+      if (!Array.isArray(parsed)) {
+        addToast('Saved exact-day rules are invalid. Please reconfigure rules.', 'error');
+        return;
+      }
+
+      const normalized = parsed
+        .map((rule) => {
+          const programId = String(rule?.program_id || '').trim();
+          const yearLevel = String(rule?.year_level || '').trim();
+          const maxDays = Number(rule?.max_days_per_week);
+
+          if (!programId || !yearLevel) return null;
+          if (!Number.isFinite(maxDays) || !Number.isInteger(maxDays) || maxDays < 1 || maxDays > 6) {
+            return null;
+          }
+
+          return {
+            program_id: programId,
+            program_code: getProgramCode(programId, String(rule?.program_code || '').trim()),
+            year_level: yearLevel,
+            max_days_per_week: maxDays,
+          };
+        })
+        .filter(Boolean);
+
+      if (normalized.length === 0) {
+        addToast('Saved exact-day rules are empty for this term.', 'info');
+        return;
+      }
+
+      setSectionDayCapRules(normalized);
+      addToast('Saved exact-day rules reloaded.', 'success');
+    } catch (error) {
+      console.error('[SetupForm] Failed to reset exact day rules:', error);
+      addToast('Unable to reload saved exact-day rules.', 'error');
+    }
   };
 
   const handleDayCapProgramChange = (programId) => {
@@ -340,14 +462,32 @@ export default function SetupForm({
               </p>
             </div>
 
-            <Button
-              variant="secondary"
-              onClick={() => setIsDayCapModalOpen(true)}
-              className={styles.configureRulesButton}
-            >
-              <FiCalendar />
-              Configure Rules
-            </Button>
+            <div className={styles.dayCapHeaderActions}>
+              <Button
+                variant="secondary"
+                onClick={handleResetToSavedDayCapRules}
+                className={styles.reloadRulesButton}
+              >
+                <FiRefreshCw />
+                Reload Saved
+              </Button>
+
+              <Button
+                variant="secondary"
+                onClick={() => setIsDayCapModalOpen(true)}
+                className={styles.configureRulesButton}
+              >
+                <FiCalendar />
+                Configure Rules
+              </Button>
+            </div>
+          </div>
+
+          <div className={styles.dayCapPersistenceHint}>
+            <FiBookmark />
+            <span>
+              Exact-day rules are auto-saved per active term and restored when you return.
+            </span>
           </div>
 
           {sortedSectionDayCapRules.length === 0 ? (

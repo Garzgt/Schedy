@@ -121,6 +121,10 @@ export default function AvailabilityGrid({
                   {dayCount} / {DAYS.length} availability days set
                 </span>
 
+                <span className={`${styles.statChip} ${styles.maxDaysChip}`}>
+                  Max teaching target: {teacher.max_teaching_days} day{teacher.max_teaching_days !== 1 ? 's' : ''}/week
+                </span>
+
                 {/* ⚡ Bulk Fill Button */}
                 {hasEmptySlots && (
                   <button

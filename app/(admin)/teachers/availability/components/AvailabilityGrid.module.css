@@ -115,6 +115,13 @@
   color: #dc2626;
 }
 
+.maxDaysChip {
+  border-color: #fecaca;
+  background: #fff1f2;
+  color: #991b1b;
+  font-weight: 700;
+}
+
 /* ─── Days Grid ───────────────────────────────────────────── */
 .daysGrid {
   display: grid;
