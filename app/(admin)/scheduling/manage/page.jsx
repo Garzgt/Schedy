@@ -10,8 +10,12 @@ import ScheduleBulkDeleteModal from './components/ScheduleBulkDeleteModal';
 import Skeleton from '@/components/ui/Skeleton';
 import Button from '@/components/ui/Button';
 import { ToastContainer } from '@/components/ui/Toast';
-import { FiPlusSquare } from 'react-icons/fi';
+import { FiFileText, FiPlusSquare } from 'react-icons/fi';
 import { supabase } from '@/lib/supabaseClient';
+import {
+  exportManageScheduleToPdf,
+  exportManageScheduleToXlsx,
+} from '@/utils/manageScheduleExport';
 import {
   getScheduleEntries,
   deleteScheduleEntry,
@@ -47,6 +51,7 @@ export default function ManageSchedulesPage() {
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
+  const [exportingFormat, setExportingFormat] = useState('');
 
   const activeTemplate = dragTemplate || pickedTemplate;
   const clickPlacementMode = Boolean(pickedTemplate && !dragTemplate);
@@ -498,6 +503,40 @@ export default function ManageSchedulesPage() {
     return firstEntry?.section?.section_name || null;
   };
 
+  const sectionNameForExport = getSelectedSectionName() || manualSectionName || '';
+  const hasExportableData = entries.length > 0 || extraSubjects.length > 0;
+
+  const handleExport = async (format) => {
+    if (!hasExportableData) {
+      addToast('No schedule data available to export.', 'warning');
+      return;
+    }
+
+    try {
+      setExportingFormat(format);
+
+      const payload = {
+        entries,
+        extraSubjects,
+        sectionName: sectionNameForExport,
+        showSection: Boolean(filters.teacherId),
+      };
+
+      if (format === 'pdf') {
+        exportManageScheduleToPdf(payload);
+      } else {
+        await exportManageScheduleToXlsx(payload);
+      }
+
+      addToast(`Schedule exported as ${format.toUpperCase()}.`, 'success');
+    } catch (error) {
+      console.error('[ManageSchedules] Export error:', error);
+      addToast(error.message || 'Failed to export schedule.', 'error');
+    } finally {
+      setExportingFormat('');
+    }
+  };
+
 
 
   return (
@@ -528,6 +567,24 @@ export default function ManageSchedulesPage() {
           disabled={!filters.termId}
         >
           Delete Schedules
+        </Button>
+
+        <Button
+          variant="secondary"
+          onClick={() => handleExport('xlsx')}
+          loading={exportingFormat === 'xlsx'}
+          disabled={!filters.termId || !hasExportableData || exportingFormat === 'pdf'}
+        >
+          <FiFileText /> Export Excel
+        </Button>
+
+        <Button
+          variant="secondary"
+          onClick={() => handleExport('pdf')}
+          loading={exportingFormat === 'pdf'}
+          disabled={!filters.termId || !hasExportableData || exportingFormat === 'xlsx'}
+        >
+          <FiFileText /> Export PDF
         </Button>
       </div>
 
