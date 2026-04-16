@@ -374,17 +374,31 @@ function buildExportBoards({
 } = {}) {
   if (groupedView && Array.isArray(groupedBoards) && groupedBoards.length > 0) {
     return groupedBoards.map((group) => ({
-      headingLabel: 'Section',
-      headingName: group?.sectionName || 'Unknown Section',
-      subtitle: `Program: ${group?.programCode || '-'} | Year: ${group?.yearLevel || '-'}`,
+      headingLabel: group?.headingLabel || 'Section',
+      headingName:
+        group?.headingName ||
+        group?.sectionName ||
+        group?.groupName ||
+        'Unknown Section',
+      subtitle:
+        group?.subtitle ||
+        `Program: ${group?.programCode || '-'} | Year: ${group?.yearLevel || '-'}`,
       entries: Array.isArray(group?.entries) ? group.entries : [],
-      extraSubjects: [],
+      extraSubjects: Array.isArray(group?.extraSubjects) ? group.extraSubjects : [],
       visibility: {
-        showSection: false,
-        showTeacher: true,
-        showVenue: true,
+        showSection:
+          typeof group?.showSection === 'boolean' ? group.showSection : false,
+        showTeacher:
+          typeof group?.showTeacher === 'boolean' ? group.showTeacher : true,
+        showVenue:
+          typeof group?.showVenue === 'boolean' ? group.showVenue : true,
       },
-      sheetName: group?.sectionName || 'Section',
+      sheetName:
+        group?.sheetName ||
+        group?.headingName ||
+        group?.sectionName ||
+        group?.groupName ||
+        'Schedule',
     }));
   }
 

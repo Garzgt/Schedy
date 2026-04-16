@@ -1,0 +1,46 @@
+.page {
+	padding: 2rem;
+}
+
+.loadingWrap {
+	margin-top: 1rem;
+}
+
+.emptyWrap {
+	margin-top: 1rem;
+	border: 1px solid #e2e8f0;
+	border-radius: 14px;
+	background: #ffffff;
+	padding: 0.6rem;
+}
+
+.noPrint {
+	display: block;
+}
+
+@media (max-width: 768px) {
+	.page {
+		padding: 1rem;
+	}
+
+	.emptyWrap {
+		padding: 0.4rem;
+	}
+}
+
+@media print {
+	.page {
+		padding: 0;
+	}
+
+	.noPrint {
+		display: none;
+	}
+
+	.loadingWrap,
+	.emptyWrap {
+		border: 0;
+		padding: 0;
+		margin: 0;
+	}
+}

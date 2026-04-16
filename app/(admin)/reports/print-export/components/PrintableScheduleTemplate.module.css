@@ -1,0 +1,95 @@
+.boardsWrap {
+	margin-top: 0.95rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1.2rem;
+}
+
+.boardCard {
+	border: 1px solid #e2e8f0;
+	border-radius: 14px;
+	background: #ffffff;
+	padding: 0.8rem 0.9rem 0.95rem;
+}
+
+.boardHeader {
+	display: flex;
+	flex-direction: column;
+	gap: 0.16rem;
+}
+
+.boardTitle {
+	margin: 0;
+	font-size: 0.95rem;
+	color: #7f1d1d;
+}
+
+.boardSubtitle {
+	margin: 0;
+	font-size: 0.8rem;
+	color: #64748b;
+}
+
+.metaRow {
+	margin: 0.45rem 0 0.62rem;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.metaPill {
+	border: 1px solid #fecaca;
+	background: #fff5f5;
+	color: #991b1b;
+	border-radius: 999px;
+	padding: 0.18rem 0.58rem;
+	font-size: 0.75rem;
+	font-weight: 700;
+}
+
+.singleWrap {
+	margin-top: 0.95rem;
+}
+
+@media (max-width: 768px) {
+	.boardCard {
+		padding: 0.68rem 0.74rem 0.78rem;
+	}
+}
+
+@media print {
+	.boardsWrap,
+	.singleWrap {
+		margin-top: 0.35rem;
+	}
+
+	.boardCard {
+		border-color: #d4d4d8;
+		padding: 0.45rem 0.5rem 0.52rem;
+		break-inside: avoid;
+		page-break-inside: avoid;
+		margin-bottom: 0.4rem;
+	}
+
+	.metaRow {
+		gap: 0.26rem;
+		margin-bottom: 0.3rem;
+	}
+
+	.metaPill {
+		background: #fff;
+		border-color: #cbd5e1;
+		color: #111827;
+		font-size: 0.64rem;
+		padding: 0.11rem 0.36rem;
+	}
+
+	.boardTitle {
+		color: #111827;
+	}
+
+	.boardSubtitle {
+		color: #4b5563;
+		font-size: 0.68rem;
+	}
+}
