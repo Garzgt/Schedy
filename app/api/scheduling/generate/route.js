@@ -241,7 +241,7 @@ export async function POST(request) {
       );
     }
 
-    registerGenerationRun(generationRunId, {
+    await registerGenerationRun(generationRunId, {
       termId,
       scope,
       regenerationMode,
@@ -251,8 +251,8 @@ export async function POST(request) {
       sectionDayCapRulesCount: sectionDayCapRules.length,
     });
 
-    if (isGenerationRunCancelRequested(generationRunId)) {
-      completeGenerationRun(generationRunId, 'cancelled', {
+    if (await isGenerationRunCancelRequested(generationRunId)) {
+      const cancelledEntry = await completeGenerationRun(generationRunId, 'cancelled', {
         cancelledBeforeStart: true,
       });
 
@@ -261,6 +261,11 @@ export async function POST(request) {
           error: 'Generation cancelled before start.',
           cancelled: true,
           generationRunId,
+          cancelMetrics: {
+            cancelRequestedAt: cancelledEntry?.cancelRequestedAt || null,
+            cancelAcknowledgedAt: cancelledEntry?.cancelAcknowledgedAt || null,
+            cancelLatencyMs: cancelledEntry?.cancelLatencyMs ?? null,
+          },
         },
         { status: 409 }
       );
@@ -336,7 +341,7 @@ export async function POST(request) {
       },
     });
 
-    completeGenerationRun(generationRunId, 'completed', {
+    await completeGenerationRun(generationRunId, 'completed', {
       totalEntriesGenerated: result.total_entries_generated,
       totalConflictsDetected: result.total_conflicts_detected,
       totalUnassigned: result.total_unassigned,
@@ -360,7 +365,7 @@ export async function POST(request) {
 
   } catch (error) {
     if (error?.code === GENERATION_CANCELLED_CODE) {
-      completeGenerationRun(generationRunId, 'cancelled', {
+      const cancelledEntry = await completeGenerationRun(generationRunId, 'cancelled', {
         cancelledAtStage: error.stage || 'runtime',
       });
 
@@ -369,13 +374,18 @@ export async function POST(request) {
           error: 'Generation cancelled.',
           cancelled: true,
           generationRunId,
+          cancelMetrics: {
+            cancelRequestedAt: cancelledEntry?.cancelRequestedAt || null,
+            cancelAcknowledgedAt: cancelledEntry?.cancelAcknowledgedAt || null,
+            cancelLatencyMs: cancelledEntry?.cancelLatencyMs ?? null,
+          },
         },
         { status: 409 }
       );
     }
 
     if (generationRunId) {
-      completeGenerationRun(generationRunId, 'failed', {
+      await completeGenerationRun(generationRunId, 'failed', {
         error: error?.message || 'Unknown generation error',
       });
     }

@@ -87,20 +87,23 @@ export async function cancelScheduleGeneration(generationRunId) {
       body: JSON.stringify({ generationRunId: runId }),
     });
 
+    const json = await res.json().catch(() => ({}));
+
     if (!res.ok) {
-      const json = await res.json().catch(() => ({}));
       throw new Error(json.error || 'Failed to request cancellation.');
     }
 
     return {
       success: true,
       error: null,
+      data: json,
     };
   } catch (error) {
     console.error('[generateService.cancelScheduleGeneration]', error);
     return {
       success: false,
       error: error.message,
+      data: null,
     };
   }
 }

@@ -5,7 +5,11 @@ import { FiZap } from 'react-icons/fi';
 import Button from '@/components/ui/Button';
 import styles from './GenerationProgress.module.css';
 
-export default function GenerationProgress({ progress, onStop }) {
+export default function GenerationProgress({
+  progress,
+  onStop,
+  isStopping = false,
+}) {
   return (
     <div className={styles.container}>
       <div className={styles.iconWrapper}>
@@ -16,6 +20,12 @@ export default function GenerationProgress({ progress, onStop }) {
       <p className={styles.subtitle}>
         Please wait while the engine processes all sections and subjects
       </p>
+
+      {isStopping && (
+        <p className={styles.stoppingNote}>
+          Sending stop request to server. Please wait...
+        </p>
+      )}
 
       <div className={styles.progressBar}>
         <div
@@ -57,8 +67,9 @@ export default function GenerationProgress({ progress, onStop }) {
             variant="danger"
             size="lg"
             onClick={onStop}
+            disabled={isStopping}
           >
-            Stop Generation
+            {isStopping ? 'Stopping...' : 'Stop Generation'}
           </Button>
         </div>
       )}

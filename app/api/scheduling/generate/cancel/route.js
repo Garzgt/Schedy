@@ -19,7 +19,7 @@ export async function POST(request) {
       );
     }
 
-    const entry = requestGenerationRunCancel(generationRunId);
+    const entry = await requestGenerationRunCancel(generationRunId);
 
     if (!entry) {
       return NextResponse.json(
@@ -34,6 +34,8 @@ export async function POST(request) {
         generationRunId,
         status: entry.status,
         cancelRequested: true,
+        cancelRequestedAt: entry.cancelRequestedAt || null,
+        cancelLatencyMs: entry.cancelLatencyMs ?? null,
       },
       { status: 200 }
     );

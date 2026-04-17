@@ -9,7 +9,7 @@ import GenerationProgress from './components/GenerationProgress';
 import GenerationSummary from './components/GenerationSummary';
 import Button from '@/components/ui/Button';
 import { ToastContainer } from '@/components/ui/Toast';
-import { FiArrowLeft, FiCheckCircle } from 'react-icons/fi';
+import { FiArrowLeft } from 'react-icons/fi';
 import {
   generateSchedule,
   cancelScheduleGeneration,
@@ -49,6 +49,7 @@ export default function GenerateSchedulePage() {
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const [isStopping, setIsStopping] = useState(false);
   const [toasts, setToasts] = useState([]);
   const activeRequestControllerRef = useRef(null);
   const activeGenerationRunIdRef = useRef(null);
@@ -128,13 +129,23 @@ export default function GenerateSchedulePage() {
     generationConfig?.scope === 'whole_term' &&
     generationConfig?.regenerationMode === 'full_regeneration';
 
-  const handleStopGeneration = useCallback(() => {
+  const handleStopGeneration = useCallback(async () => {
+    if (status !== 'generating' || isStopping) {
+      return;
+    }
+
     const activeRunId = activeGenerationRunIdRef.current;
 
     stopRequestedRef.current = true;
+    setIsStopping(true);
+
+    let cancellationConfirmed = !activeRunId;
+    let cancellationError = null;
 
     if (activeRunId) {
-      void cancelScheduleGeneration(activeRunId);
+      const { success, error: cancelError } = await cancelScheduleGeneration(activeRunId);
+      cancellationConfirmed = Boolean(success);
+      cancellationError = cancelError || null;
     }
 
     if (activeRequestControllerRef.current) {
@@ -145,8 +156,20 @@ export default function GenerateSchedulePage() {
     setStatus('idle');
     setProgress(0);
     setError(null);
-    addToast('Generation stopped.', 'warning');
-  }, [addToast]);
+
+    if (cancellationConfirmed) {
+      addToast('Generation stop confirmed.', 'warning');
+    } else {
+      addToast(
+        cancellationError
+          ? `Stop requested locally, but server did not confirm cancel: ${cancellationError}`
+          : 'Stop requested locally, but server did not confirm cancel.',
+        'warning'
+      );
+    }
+
+    setIsStopping(false);
+  }, [addToast, isStopping, status]);
 
   const executeGeneration = async (
     generationConfig,
@@ -162,6 +185,7 @@ export default function GenerateSchedulePage() {
       activeGenerationRunIdRef.current = generationRunId;
 
       stopRequestedRef.current = false;
+      setIsStopping(false);
       setStatus('generating');
       setProgress(0);
       setError(null);
@@ -325,6 +349,7 @@ export default function GenerateSchedulePage() {
       activeRequestControllerRef.current = null;
       activeGenerationRunIdRef.current = null;
       stopRequestedRef.current = false;
+      setIsStopping(false);
     }
   };
 
@@ -440,6 +465,7 @@ export default function GenerateSchedulePage() {
           <GenerationProgress
             progress={progress}
             onStop={handleStopGeneration}
+            isStopping={isStopping}
           />
         )}
 

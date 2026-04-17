@@ -42,6 +42,14 @@
   margin-bottom: 2rem;
 }
 
+.stoppingNote {
+  margin: -1rem auto 1.4rem;
+  max-width: 460px;
+  font-size: 0.88rem;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
 .progressBar {
   position: relative;
   width: 100%;
