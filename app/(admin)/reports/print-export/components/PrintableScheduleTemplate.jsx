@@ -3,6 +3,7 @@ import styles from './PrintableScheduleTemplate.module.css';
 
 function scheduleTableProps({
 	entries,
+	extraSubjects,
 	headingLabel,
 	headingName,
 	showSection,
@@ -17,7 +18,7 @@ function scheduleTableProps({
 		showTeacher,
 		showVenue,
 		showEntryActions: false,
-		extraSubjects: [],
+		extraSubjects: extraSubjects || [],
 		manualMode: false,
 		manualTemplates: [],
 		externalDragTemplate: null,
@@ -30,6 +31,7 @@ export default function PrintableScheduleTemplate({
 	groupedView,
 	groupedBoards,
 	entries,
+	extraSubjects,
 	headingLabel,
 	headingName,
 	showSection,
@@ -64,6 +66,7 @@ export default function PrintableScheduleTemplate({
 						<ScheduleTable
 							{...scheduleTableProps({
 								entries: board.entries,
+								extraSubjects: board.extraSubjects,
 								headingLabel: board.headingLabel,
 								headingName: board.headingName,
 								showSection: board.showSection,
@@ -82,6 +85,7 @@ export default function PrintableScheduleTemplate({
 			<ScheduleTable
 				{...scheduleTableProps({
 					entries,
+					extraSubjects,
 					headingLabel,
 					headingName,
 					showSection,

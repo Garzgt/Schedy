@@ -248,6 +248,7 @@ export function buildHeadingName({
 export function buildExportPayload({
 	reportType = 'section',
 	entries = [],
+	extraSubjects = [],
 	groupedBoards = [],
 	isGroupedView = false,
 	headingName = '',
@@ -257,7 +258,7 @@ export function buildExportPayload({
 
 	return {
 		entries,
-		extraSubjects: [],
+		extraSubjects,
 		sectionName: isGroupedView ? `${reportType}_report` : fallbackName,
 		headingLabel: config.headingLabel,
 		headingName,

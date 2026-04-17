@@ -12,6 +12,11 @@ import {
   getSectionReportFilterOptions,
   getSectionScheduleReport,
 } from './services/sectionScheduleService';
+import {
+  collectSectionIdsFromEntries,
+  fetchNstpSubjectMapForSections,
+  getNstpSubjectsForSectionIds,
+} from '@/utils/nstpSubjects';
 import styles from './page.module.css';
 
 const DAYS = [
@@ -38,7 +43,7 @@ const INITIAL_FILTERS = {
   day: '',
 };
 
-function groupEntriesBySection(entries) {
+function groupEntriesBySection(entries, sectionNstpMap = {}) {
   const groups = new Map();
 
   entries.forEach((entry) => {
@@ -67,7 +72,10 @@ function groupEntriesBySection(entries) {
     if (yearCompare !== 0) return yearCompare;
 
     return String(left.sectionName || '').localeCompare(String(right.sectionName || ''));
-  });
+  }).map((group) => ({
+    ...group,
+    extraSubjects: getNstpSubjectsForSectionIds(sectionNstpMap, [group.sectionId]),
+  }));
 }
 
 export default function SectionScheduleReportsPage() {
@@ -82,6 +90,7 @@ export default function SectionScheduleReportsPage() {
     teachers: [],
     venues: [],
   });
+  const [sectionNstpMap, setSectionNstpMap] = useState({});
   const [toasts, setToasts] = useState([]);
 
   const addToast = useCallback((message, type = 'info') => {
@@ -153,8 +162,71 @@ export default function SectionScheduleReportsPage() {
     return () => window.clearTimeout(refreshTimer);
   }, [filters, loadEntries, loadOptions]);
 
-  const groupedSections = useMemo(() => groupEntriesBySection(entries), [entries]);
+  useEffect(() => {
+    let isActive = true;
+
+    const loadNstp = async () => {
+      if (!filters.termId) {
+        setSectionNstpMap({});
+        return;
+      }
+
+      try {
+        const [sectionsRes, termRes] = await Promise.all([
+          fetch(`/api/sections?term_id=${filters.termId}`),
+          fetch(`/api/academic-terms/${filters.termId}`),
+        ]);
+
+        const [sectionsJson, termJson] = await Promise.all([
+          sectionsRes.json(),
+          termRes.json(),
+        ]);
+
+        if (!sectionsRes.ok) {
+          throw new Error(sectionsJson.error || 'Failed to fetch sections.');
+        }
+
+        if (!termRes.ok) {
+          throw new Error(termJson.error || 'Failed to fetch term details.');
+        }
+
+        const map = await fetchNstpSubjectMapForSections({
+          sections: sectionsJson.data || [],
+          semester: termJson.data?.semester || '',
+        });
+
+        if (isActive) {
+          setSectionNstpMap(map);
+        }
+      } catch (error) {
+        console.error('[SectionScheduleReportsPage] NSTP load error:', error);
+        if (isActive) {
+          setSectionNstpMap({});
+          addToast('Failed to load NSTP subject list.', 'error');
+        }
+      }
+    };
+
+    loadNstp();
+
+    return () => {
+      isActive = false;
+    };
+  }, [addToast, filters.termId]);
+
+  const groupedSections = useMemo(
+    () => groupEntriesBySection(entries, sectionNstpMap),
+    [entries, sectionNstpMap]
+  );
   const isGroupedView = !filters.sectionId;
+
+  const extraSubjects = useMemo(() => {
+    const targetSectionIds = filters.sectionId
+      ? [filters.sectionId]
+      : collectSectionIdsFromEntries(entries);
+
+    return getNstpSubjectsForSectionIds(sectionNstpMap, targetSectionIds);
+  }, [entries, filters.sectionId, sectionNstpMap]);
 
   const sectionOptions = useMemo(() => {
     return options.sections
@@ -313,7 +385,7 @@ export default function SectionScheduleReportsPage() {
                 showTeacher={true}
                 showVenue={true}
                 showEntryActions={false}
-                extraSubjects={[]}
+                extraSubjects={group.extraSubjects}
                 manualMode={false}
                 manualTemplates={[]}
                 externalDragTemplate={null}
@@ -332,7 +404,7 @@ export default function SectionScheduleReportsPage() {
           showTeacher={true}
           showVenue={true}
           showEntryActions={false}
-          extraSubjects={[]}
+          extraSubjects={extraSubjects}
           manualMode={false}
           manualTemplates={[]}
           externalDragTemplate={null}

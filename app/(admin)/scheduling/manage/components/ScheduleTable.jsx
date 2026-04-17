@@ -570,7 +570,10 @@ export default function ScheduleTable({
     placeTemplateAt,
   ]);
 
-  if ((!entries || entries.length === 0) && !manualMode) {
+  const hasEntries = Array.isArray(entries) && entries.length > 0;
+  const hasExtraSubjects = Array.isArray(extraSubjects) && extraSubjects.length > 0;
+
+  if (!hasEntries && !manualMode && !hasExtraSubjects) {
     return (
       <EmptyState
         title="No Schedule Entries"

@@ -12,6 +12,11 @@ import {
   getVenueReportFilterOptions,
   getVenueScheduleReport,
 } from './services/venueScheduleService';
+import {
+  collectSectionIdsFromEntries,
+  fetchNstpSubjectMapForSections,
+  getNstpSubjectsForSectionIds,
+} from '@/utils/nstpSubjects';
 import styles from './page.module.css';
 
 const DAYS = [
@@ -32,7 +37,7 @@ const INITIAL_FILTERS = {
   day: '',
 };
 
-function groupEntriesByVenue(entries) {
+function groupEntriesByVenue(entries, sectionNstpMap = {}) {
   const groups = new Map();
 
   entries.forEach((entry) => {
@@ -55,6 +60,12 @@ function groupEntriesByVenue(entries) {
 
   return Array.from(groups.values()).sort((left, right) => {
     return String(left.venueName || '').localeCompare(String(right.venueName || ''));
+  }).map((group) => {
+    const sectionIds = collectSectionIdsFromEntries(group.entries);
+    return {
+      ...group,
+      extraSubjects: getNstpSubjectsForSectionIds(sectionNstpMap, sectionIds),
+    };
   });
 }
 
@@ -70,6 +81,7 @@ export default function RoomVenueScheduleReportsPage() {
     teachers: [],
     venues: [],
   });
+  const [sectionNstpMap, setSectionNstpMap] = useState({});
   const [toasts, setToasts] = useState([]);
 
   const addToast = useCallback((message, type = 'info') => {
@@ -141,8 +153,68 @@ export default function RoomVenueScheduleReportsPage() {
     return () => window.clearTimeout(refreshTimer);
   }, [filters, loadEntries, loadOptions]);
 
-  const groupedVenues = useMemo(() => groupEntriesByVenue(entries), [entries]);
+  useEffect(() => {
+    let isActive = true;
+
+    const loadNstp = async () => {
+      if (!filters.termId) {
+        setSectionNstpMap({});
+        return;
+      }
+
+      try {
+        const [sectionsRes, termRes] = await Promise.all([
+          fetch(`/api/sections?term_id=${filters.termId}`),
+          fetch(`/api/academic-terms/${filters.termId}`),
+        ]);
+
+        const [sectionsJson, termJson] = await Promise.all([
+          sectionsRes.json(),
+          termRes.json(),
+        ]);
+
+        if (!sectionsRes.ok) {
+          throw new Error(sectionsJson.error || 'Failed to fetch sections.');
+        }
+
+        if (!termRes.ok) {
+          throw new Error(termJson.error || 'Failed to fetch term details.');
+        }
+
+        const map = await fetchNstpSubjectMapForSections({
+          sections: sectionsJson.data || [],
+          semester: termJson.data?.semester || '',
+        });
+
+        if (isActive) {
+          setSectionNstpMap(map);
+        }
+      } catch (error) {
+        console.error('[RoomVenueScheduleReportsPage] NSTP load error:', error);
+        if (isActive) {
+          setSectionNstpMap({});
+          addToast('Failed to load NSTP subject list.', 'error');
+        }
+      }
+    };
+
+    loadNstp();
+
+    return () => {
+      isActive = false;
+    };
+  }, [addToast, filters.termId]);
+
+  const groupedVenues = useMemo(
+    () => groupEntriesByVenue(entries, sectionNstpMap),
+    [entries, sectionNstpMap]
+  );
   const isGroupedView = !filters.venueId;
+
+  const extraSubjects = useMemo(() => {
+    const sectionIds = collectSectionIdsFromEntries(entries);
+    return getNstpSubjectsForSectionIds(sectionNstpMap, sectionIds);
+  }, [entries, sectionNstpMap]);
 
   const venueTypeOptions = useMemo(() => {
     const set = new Set();
@@ -338,7 +410,7 @@ export default function RoomVenueScheduleReportsPage() {
                 showTeacher={true}
                 showVenue={false}
                 showEntryActions={false}
-                extraSubjects={[]}
+                extraSubjects={group.extraSubjects}
                 manualMode={false}
                 manualTemplates={[]}
                 externalDragTemplate={null}
@@ -357,7 +429,7 @@ export default function RoomVenueScheduleReportsPage() {
           showTeacher={true}
           showVenue={false}
           showEntryActions={false}
-          extraSubjects={[]}
+          extraSubjects={extraSubjects}
           manualMode={false}
           manualTemplates={[]}
           externalDragTemplate={null}

@@ -17,6 +17,11 @@ import {
   exportManageScheduleToXlsx,
 } from '@/utils/manageScheduleExport';
 import {
+  collectSectionIdsFromEntries,
+  fetchNstpSubjectMapForSections,
+  getNstpSubjectsForSectionIds,
+} from '@/utils/nstpSubjects';
+import {
   getScheduleEntries,
   deleteScheduleEntry,
   updateScheduleEntry,
@@ -28,7 +33,7 @@ import styles from './page.module.css';
 export default function ManageSchedulesPage() {
   const [loading, setLoading] = useState(true);
   const [entries, setEntries] = useState([]);
-  const [extraSubjects, setExtraSubjects] = useState([]);
+  const [sectionNstpMap, setSectionNstpMap] = useState({});
   const [filters, setFilters] = useState({
     termId: '',
     programId: '',
@@ -128,65 +133,53 @@ export default function ManageSchedulesPage() {
     manualMode,
   ]);
 
-  const fetchNstpSubjects = useCallback(async () => {
-    if (!filters.termId || !filters.sectionId) {
-      setExtraSubjects([]);
+  const loadSectionNstpMap = useCallback(async () => {
+    if (!filters.termId) {
+      setSectionNstpMap({});
       return;
     }
 
     try {
-      const [sectionRes, termRes] = await Promise.all([
-        fetch(`/api/sections/${filters.sectionId}`),
+      const [sectionsRes, termRes] = await Promise.all([
+        fetch(`/api/sections?term_id=${filters.termId}`),
         fetch(`/api/academic-terms/${filters.termId}`),
       ]);
 
-      const [sectionJson, termJson] = await Promise.all([
-        sectionRes.json(),
+      const [sectionsJson, termJson] = await Promise.all([
+        sectionsRes.json(),
         termRes.json(),
       ]);
 
-      if (!sectionRes.ok) throw new Error(sectionJson.error || 'Failed to fetch section.');
-      if (!termRes.ok) throw new Error(termJson.error || 'Failed to fetch term.');
-
-      const section = sectionJson.data;
-      const term = termJson.data;
-
-      if (!section || String(section.year_level) !== '1') {
-        setExtraSubjects([]);
-        return;
+      if (!sectionsRes.ok) {
+        throw new Error(sectionsJson.error || 'Failed to fetch sections.');
       }
 
-      const subjectUrl = new URL('/api/subjects', window.location.origin);
-      subjectUrl.searchParams.set('curriculum_version_id', section.curriculum_version_id);
-      subjectUrl.searchParams.set('year_level', '1');
-      subjectUrl.searchParams.set('semester', term.semester);
-
-      const subjectsRes = await fetch(subjectUrl.toString());
-      const subjectsJson = await subjectsRes.json();
-
-      if (!subjectsRes.ok) {
-        throw new Error(subjectsJson.error || 'Failed to fetch subjects.');
+      if (!termRes.ok) {
+        throw new Error(termJson.error || 'Failed to fetch term details.');
       }
 
-      const nstpSubjects = (subjectsJson.data || []).filter(
-        (subject) => subject.subject_type === 'nstp'
-      );
+      const sections = sectionsJson.data || [];
+      const semester = termJson.data?.semester || '';
+      const nstpMap = await fetchNstpSubjectMapForSections({
+        sections,
+        semester,
+      });
 
-      setExtraSubjects(nstpSubjects);
-    } catch (err) {
-      console.error('[ManageSchedules] NSTP fetch error:', err);
-      setExtraSubjects([]);
+      setSectionNstpMap(nstpMap);
+    } catch (error) {
+      console.error('[ManageSchedules] Failed to load NSTP map:', error);
+      setSectionNstpMap({});
       addToast('Failed to load NSTP subject list.', 'error');
     }
-  }, [filters.sectionId, filters.termId, addToast]);
+  }, [addToast, filters.termId]);
 
   useEffect(() => {
     fetchEntries();
   }, [fetchEntries]);
 
   useEffect(() => {
-    fetchNstpSubjects();
-  }, [fetchNstpSubjects]);
+    loadSectionNstpMap();
+  }, [loadSectionNstpMap]);
 
   useEffect(() => {
     loadManualBlocks();
@@ -551,8 +544,24 @@ export default function ManageSchedulesPage() {
       if (yearCompare !== 0) return yearCompare;
 
       return String(left.sectionName || '').localeCompare(String(right.sectionName || ''));
-    });
-  }, [entries]);
+    }).map((group) => ({
+      ...group,
+      extraSubjects: getNstpSubjectsForSectionIds(sectionNstpMap, [group.sectionId]),
+    }));
+  }, [entries, sectionNstpMap]);
+
+  const entrySectionIds = useMemo(
+    () => collectSectionIdsFromEntries(entries),
+    [entries]
+  );
+
+  const extraSubjects = useMemo(() => {
+    if (filters.sectionId) {
+      return getNstpSubjectsForSectionIds(sectionNstpMap, [filters.sectionId]);
+    }
+
+    return getNstpSubjectsForSectionIds(sectionNstpMap, entrySectionIds);
+  }, [entrySectionIds, filters.sectionId, sectionNstpMap]);
 
   const isGroupedSectionView = !filters.sectionId && !filters.teacherId && !filters.venueId;
 
@@ -742,7 +751,7 @@ export default function ManageSchedulesPage() {
                     showTeacher={true}
                     showVenue={true}
                     showEntryActions={true}
-                    extraSubjects={[]}
+                    extraSubjects={group.extraSubjects}
                     onDelete={handleDelete}
                     onMoveEntry={handleMoveEntry}
                     manualMode={false}

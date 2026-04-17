@@ -8,6 +8,7 @@ function formatCount(count, label) {
 export default function PrintPreview({
 	reportTypeLabel,
 	entries,
+	extraSubjects,
 	groupedBoards,
 	groupedView,
 	headingLabel,
@@ -39,6 +40,7 @@ export default function PrintPreview({
 				groupedView={groupedView}
 				groupedBoards={groupedBoards}
 				entries={entries}
+				extraSubjects={extraSubjects}
 				headingLabel={headingLabel}
 				headingName={headingName}
 				showSection={showSection}

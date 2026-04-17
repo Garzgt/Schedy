@@ -9,6 +9,11 @@ import {
   exportManageScheduleToPdf,
   exportManageScheduleToXlsx,
 } from '@/utils/manageScheduleExport';
+import {
+  collectSectionIdsFromEntries,
+  fetchNstpSubjectMapForSections,
+  getNstpSubjectsForSectionIds,
+} from '@/utils/nstpSubjects';
 import ExportOptions from './components/ExportOptions';
 import PrintPreview from './components/PrintPreview';
 import {
@@ -51,6 +56,7 @@ export default function PrintExportReportsPage() {
     teachers: [],
     venues: [],
   });
+  const [sectionNstpMap, setSectionNstpMap] = useState({});
   const [toasts, setToasts] = useState([]);
   const [exportingFormat, setExportingFormat] = useState('');
 
@@ -124,6 +130,58 @@ export default function PrintExportReportsPage() {
     return () => window.clearTimeout(refreshTimer);
   }, [filters, loadEntries, loadOptions, reportType]);
 
+  useEffect(() => {
+    let isActive = true;
+
+    const loadNstp = async () => {
+      if (!filters.termId) {
+        setSectionNstpMap({});
+        return;
+      }
+
+      try {
+        const [sectionsRes, termRes] = await Promise.all([
+          fetch(`/api/sections?term_id=${filters.termId}`),
+          fetch(`/api/academic-terms/${filters.termId}`),
+        ]);
+
+        const [sectionsJson, termJson] = await Promise.all([
+          sectionsRes.json(),
+          termRes.json(),
+        ]);
+
+        if (!sectionsRes.ok) {
+          throw new Error(sectionsJson.error || 'Failed to fetch sections.');
+        }
+
+        if (!termRes.ok) {
+          throw new Error(termJson.error || 'Failed to fetch term details.');
+        }
+
+        const map = await fetchNstpSubjectMapForSections({
+          sections: sectionsJson.data || [],
+          semester: termJson.data?.semester || '',
+        });
+
+        if (isActive) {
+          setSectionNstpMap(map);
+        }
+      } catch (error) {
+        console.error('[PrintExportReportsPage] NSTP load error:', error);
+        if (isActive) {
+          setSectionNstpMap({});
+          addToast('Failed to load NSTP subject list.', 'error');
+        }
+      }
+    };
+
+    loadNstp();
+
+    return () => {
+      isActive = false;
+    };
+  }, [addToast, filters.termId]);
+
   const reportConfig = useMemo(() => getReportTypeConfig(reportType), [reportType]);
 
   const groupedView = useMemo(
@@ -131,10 +189,26 @@ export default function PrintExportReportsPage() {
     [filters, reportType]
   );
 
-  const groupedBoards = useMemo(
-    () => buildGroupedBoards(entries, reportType),
-    [entries, reportType]
-  );
+  const groupedBoards = useMemo(() => {
+    const boards = buildGroupedBoards(entries, reportType);
+
+    return boards.map((board) => {
+      const sectionIds = collectSectionIdsFromEntries(board.entries);
+
+      return {
+        ...board,
+        extraSubjects: getNstpSubjectsForSectionIds(sectionNstpMap, sectionIds),
+      };
+    });
+  }, [entries, reportType, sectionNstpMap]);
+
+  const extraSubjects = useMemo(() => {
+    const targetSectionIds = reportType === 'section' && filters.sectionId
+      ? [filters.sectionId]
+      : collectSectionIdsFromEntries(entries);
+
+    return getNstpSubjectsForSectionIds(sectionNstpMap, targetSectionIds);
+  }, [entries, filters.sectionId, reportType, sectionNstpMap]);
 
   const headingName = useMemo(
     () => buildHeadingName({ reportType, filters, options, entries }),
@@ -145,7 +219,7 @@ export default function PrintExportReportsPage() {
     return REPORT_TYPE_OPTIONS.find((item) => item.value === reportType)?.label || 'Schedule Report';
   }, [reportType]);
 
-  const hasExportableData = entries.length > 0;
+  const hasExportableData = entries.length > 0 || extraSubjects.length > 0;
 
   const sectionOptions = useMemo(() => {
     return options.sections
@@ -345,6 +419,7 @@ export default function PrintExportReportsPage() {
       const payload = buildExportPayload({
         reportType,
         entries,
+        extraSubjects,
         groupedBoards,
         isGroupedView: groupedView,
         headingName,
@@ -366,6 +441,7 @@ export default function PrintExportReportsPage() {
   }, [
     addToast,
     entries,
+    extraSubjects,
     groupedBoards,
     groupedView,
     hasExportableData,
@@ -413,7 +489,7 @@ export default function PrintExportReportsPage() {
         <div className={styles.loadingWrap}>
           <Skeleton height={580} />
         </div>
-      ) : entries.length === 0 ? (
+      ) : entries.length === 0 && extraSubjects.length === 0 ? (
         <div className={styles.emptyWrap}>
           <EmptyState
             icon="R"
@@ -425,6 +501,7 @@ export default function PrintExportReportsPage() {
         <PrintPreview
           reportTypeLabel={reportTypeLabel}
           entries={entries}
+          extraSubjects={extraSubjects}
           groupedBoards={groupedBoards}
           groupedView={groupedView}
           headingLabel={reportConfig.headingLabel}
