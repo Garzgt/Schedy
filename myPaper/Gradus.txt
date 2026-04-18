@@ -1,0 +1,82 @@
+BSIT CAPSTONE PROJECT: CONCEPT PAPER 
+ 
+GRADUS: A System for Grade Management, Class Scheduling, and Academic 
+Progress Tracking at Pampanga State University Sto. Tomas Campus 
+ 
+Introduction 
+ 
+Pampanga State University - Sto. Tomas Campus faces significant challenges in managing academic processes efficiently. Two major problems affect daily operations: manual and time-consuming class scheduling, and lack of support for irregular students in planning their enrollment. 
+Class scheduling at the campus is entirely manual, requiring administrators to coordinate teachers, rooms, and time slots without automated conflict detection. This process is prone to errors such as double-booking of teachers or rooms, resulting in scheduling conflicts that disrupt classes and waste administrative time. The absence of a centralized scheduling system makes it difficult to optimize resource allocation and respond quickly to changes. 
+Irregular students face additional difficulties. Unlike regular students who follow a fixed curriculum sequence, irregular students must identify which subjects they are eligible to enroll in based on pre-requisites they have passed. Currently, there is no system to help them track completed pre-requisites or view available class schedules for needed subjects. This forces students to manually search for information, often leading to enrollment errors, delays, and confusion. 
+While teachers currently use Excel to compute grades on their laptops, there is no centralized system for students to view their grades in real time. Students must wait for official grade releases and have no immediate access to their academic records. Additionally, the academic honors recognition process for Dean's List and President's List remains manual. The system does not automatically evaluate student eligibility based on submitted grades, and there is no streamlined process for generating recognition certificates or notifying qualified students. 
+Studies show that digital systems can address these challenges. Alboaneen et al. (2022) developed a web-based platform that manages students' academic performance using digital records. Savitha et al. (2025) created a system that monitors academic progress efficiently. Doctor (2022) demonstrated that centralized digital systems can reduce administrative workload and improve access to student records. Despite these advancements, Pampanga State University Sto. Tomas Campus continues to rely on manual processes for class scheduling and student academic tracking, with no centralized platform for grade viewing or automatic honors recognition. 
+To address these challenges, the proponents propose GRADUS, a comprehensive academic management system designed specifically for Pampanga State University Sto. Tomas Campus. The system has three main components. First, a desktop application allows teachers to encode student grades following the official PampangaStateU grade sheet format, which includes quizzes, activities, attendance, recitation, and major exams for both midterm and finals periods. The application autocomputes final grades based on configurable grading percentages and supports offline saving, allowing teachers to encode grades even without an internet connection and sync the data to GRADUS once the connection is restored. Second, a web-based platform that enables students to view their grades in real time once teachers submit them. The platform also provides pre-requisite tracking to help irregular students identify which subjects they can enroll in and displays available class schedules with information on teachers, rooms, and time slots. Third, an intelligent class scheduling module helps administrators generate schedules automatically with rule-based conflict detection to prevent double-booking of teachers or rooms. The system also automatically evaluates Dean's List and President's List eligibility once teachers submit final grades, generating digital certificates and sending email notifications to qualified students. GRADUS aims to digitize and streamline academic management processes, improving efficiency, accuracy, and transparency for the entire Sto. Tomas Campus community. 
+ 
+ 
+Project Purpose 
+ 
+This project aims to design and develop GRADUS, a comprehensive academic management system for Pampanga State University Sto. Tomas Campus. It addresses core problems in class scheduling, irregular student enrollment planning, centralized grade viewing, and academic honors recognition. 
+ 
+The system aims to: 
+•	Automate class scheduling with rule-based conflict detection for rooms and teachers. 
+•	Assist irregular students with pre-requisite tracking and schedule planning tools. 
+•	Provide a centralized platform for teachers to encode and submit grades through a desktop application with offline sync capability. 
+•	Enable real-time grade viewing for students through a web-based platform. 
+•	Automatically evaluate Dean's List and President's List eligibility based on submitted grades. 
+•	Provide digital certificates and email notifications for academic honors. 
+•	Generate academic recognition rankings. 
+•	Offer a searchable archive of recognition records. 
+ 
+ 
+Research Objectives 
+ 
+1.	Develop a web-based academic management platform for students and administrators. 
+2.	Develop a desktop application for teachers to encode grades following the official PampangaStateU grade sheet format, auto-compute final grades, support offline saving, and submit them to GRADUS once internet connection is available. 
+3.	Implement intelligent class scheduling with rule-based conflict detection for teachers and rooms. 
+4.	Develop a pre-requisite tracking system that helps irregular students identify which subjects they can enroll in. 
+5.	Create a schedule assistance feature that shows available class sections for irregular students based on their needed subjects. 
+6.	Enable real-time grade viewing for students through a web browser once teachers submit grades. 
+7.	Implement automatic Dean's List and President's List evaluation once teachers submit final grades. 
+8.	Design a system that automatically generates digital certificates and email notifications for academic honors. 
+9.	Develop a grade computation and ranking mechanism using student grade data submitted by teachers. 
+10.	Develop a system with different user roles (Campus Admin, Teacher, and Student). 
+11.	Develop a public website for published recognition records. 
+12.	Evaluate the system using recognized software quality standards. 
+ 
+ 
+Scope and Limitations 
+ 
+This study covers the development of GRADUS for Pampanga State University - Sto. Tomas Campus. It supports three user roles: Campus Admin, Teacher, and Student. 
+Campus Admins use the web dashboard to manage class schedules. The system features intelligent scheduling that automatically generates class schedules based on available rooms, teachers, and time slots. It uses rule-based logic to detect conflicts and prevent double-booking of teachers or rooms. Admins can configure time slots, assign subjects to sections with designated teachers and rooms, preview schedules before publishing, and export schedules as PDF or Excel files. The system supports real-time updates, ensuring that any changes are immediately reflected for all users. 
+Teachers use a desktop application to encode student grades following the official PampangaStateU grade sheet format, which includes quizzes, activities, attendance, recitation, and major exams for both midterm and finals periods. The application autocomputes the final grade based on configurable grading percentages. The desktop application supports offline saving, allowing teachers to encode and save grades locally even without an internet connection. Once the internet connection is restored, the saved grade data is automatically synced and submitted to GRADUS via Supabase. This centralizes grade data and enables real-time access for students, replacing isolated Excel files with a unified system. 
+Students access GRADUS through a web browser using their PampangaStateU institutional email. Once teachers submit grades, students can view them in real time through the web platform. The system provides pre-requisite tracking, showing which subjects the student has completed, which are currently in progress, and which are available for enrollment based on passed pre-requisites. Irregular students benefit from a schedule assistance feature that displays available class sections for subjects they need, including information on teachers, rooms, and time slots. 
+The system automatically evaluates Dean's List and President's List eligibility once teachers complete and submit grade evaluations. Students do not need to apply manually— GRADUS determines qualification based on the submitted grades. The system handles Dean's List (GWA 1.26-1.75) and President's List (GWA 1.00-1.25) eligibility, considering full-course enrollment and no failing grades. Rankings are generated at the campus, college, and program levels and displayed on the web platform and public website. Approved students receive a digital certificate via email, while those who do not qualify are notified through the system. 
+Despite its features, the GRADUS system has several limitations. The system is designed specifically for Sto. Tomas Campus and does not support multi-campus operations. The desktop application requires installation on teacher computers and is not web-based. Offline sync depends on the local storage of the teacher's computer; data may be lost if the device encounters issues before syncing. The pre-requisite tracking feature depends on accurate curriculum data being maintained by administrators. The intelligent scheduling feature uses rule-based logic and algorithmic conflict detection, not advanced machine learning techniques. The system follows the standard Philippine grading scale and does not support cumulative cross-semester rankings. Once published, records are view-only and cannot be modified. Finally, system evaluation is conducted only within Pampanga State University - Sto. Tomas Campus, and the results may not be generalizable to other institutions. 
+ 
+ 
+Benefits / Anticipated Outcomes 
+ 
+•	Campus Admin: Intelligent class scheduling reduces time spent on manual coordination. Rule-based conflict detection prevents scheduling errors. Automatic Dean's List and President's List evaluation reduces workload significantly. 
+•	Students: Real-time access to grades once teachers submit them. Irregular students benefit from pre-requisite tracking and schedule assistance to plan their enrollment effectively. Automatic Dean's List and President's List evaluation eliminates the need for manual applications. 
+•	Teachers: Centralized grade encoding process with auto-computation and direct submission to GRADUS through a dedicated desktop application. Offline sync capability allows teachers to encode grades without requiring a constant internet connection, replacing isolated Excel files with a unified and connected system. 
+•	Campus Administration: Centralized access to grades, schedules, and recognition data for monitoring and analysis. 
+•	General Public, Parents, and Prospective Students: Access published recognition records and historical trends. 
+•	Future Researchers: Serve as a reference for developing similar systems in other institutions. 
+ 
+ 
+Methodology 
+This study follows a mixed-methods approach, integrating applied, quantitative, descriptive, and survey research within an Agile Software Development Framework. 
+•	Requirement Gathering - Surveys and interviews with students, teachers, and staff to determine system requirements for grade management, class scheduling, and academic progress tracking. o Tools: Google Forms 
+•	System Design and Development - The system consists of two main components: a web-based platform (Next.js) for students and administrators, and a Java desktop application for teachers. The web platform provides intelligent class scheduling with rule-based conflict detection, pre-requisite tracking, schedule assistance for irregular students, and real-time grade viewing. The desktop application allows teachers to encode grades following the PampangaStateU grade sheet format, auto-compute final grades, save data offline, and sync and submit grades to GRADUS via Supabase once internet connection is available. 
+o	Tools: Next.js, TypeScript, Tailwind CSS, Supabase (PostgreSQL, Auth, Real-time API), Brevo (email), Recharts (data visualization), Java (desktop app development in VS Code), Vercel (web hosting) 
+•	Testing and Deployment - Validate class scheduling conflict detection, prerequisite tracking logic, grade computation accuracy, offline sync functionality, real-time grade viewing, eligibility checking, ranking generation, certificate generation, and email triggers. Conduct user acceptance testing with teachers, students, and administrators. o Tools: Manual testing, Brevo, user acceptance testing 
+•	Evaluation and Improvement - Assess functionality, usability, reliability, and performance efficiency using ISO 25010 with Likert scale surveys. 
+o	Tools: Google Forms, SPSS / Excel; results interpreted on a 5-point scale from 1.00-1.80 (Not Acceptable) to 4.21-5.00 (Highly Acceptable) 
+  
+Proponents: 
+Caro, Gemia T. 	 	:    2023309136@pampangastateu.edu.ph 
+Cousart, Angelica P. 	:    2023309410@pampangastateu.edu.ph 
+Maniacup, Renz M.  	:    2023313490@pampangastateu.edu.ph 
+Noche, Gary D. 	 	:    2023309289@pampangastateu.edu.ph 
+Salonga, Ejsziekiel A. 	:    2023309240@pampangastateu.edu.ph 
+

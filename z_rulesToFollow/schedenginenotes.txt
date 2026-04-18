@@ -1,8 +1,3 @@
-================================================================================
-                    SCHEDY SCHEDULING ENGINE NOTES
-                    Pampanga State University - Sto. Tomas Campus
-                    Last Updated: Current Session
-================================================================================
 
 ================================================================================
 SCHEDULE TIME RULES
@@ -23,7 +18,9 @@ Time Slots (30-min intervals):
 SCHEDULE VIEWS (3 VIEWS, 1 TABLE)
 ================================================================================
 
-All views powered by ONE schedule_entries table.
+Time-grid schedule blocks are powered by ONE schedule_entries table.
+Course Code lists can also include extra subjects (for example,
+NSTP for first-year contexts) loaded from subject mappings.
 
 VIEW 1 - Section Schedule:
   Block shows: Subject Code + Session Type + Teacher + Room
@@ -58,6 +55,7 @@ lecture_lab BSHM      2 lec+1 lab  2h lec         2          2
   (split_lec_lab)                  3h lab
 ojt (BSIT)            6 credit     6h             1          1
 practicum (HPRAC)     9 credit     3h             3          3
+practicum (other)     6 credit     6h             1          1
 internship (BEED)     6 credit     3h             2          2
 field_study (BEED)    6 credit     3h             2          2
 nstp                  3 credit     NOT IN SCHEDULE TABLE
@@ -88,8 +86,10 @@ NSTP RULES (FINAL)
 ================================================================================
 
   - NSTP is NOT placed in the schedule table
-  - NSTP is NOT shown in any schedule view
   - NSTP is NOT assigned a time slot by the engine
+  - NSTP does NOT appear as a timetable block in schedule grids
+  - NSTP can appear in Course Code tables/reports via extra-subject
+    mapping for first-year section contexts
   - Saturday is BLOCKED for ALL Year 1 sections
     across ALL departments (BSIT, BSBA, BEED, BSHM)
   - Saturday = NSTP day for all Year 1
@@ -128,6 +128,12 @@ Hours by credit units:
     - 3 meetings per week (3 different days)
     - Total: 9 hours per week
     - 3 blocks on schedule
+
+  6 units (practicum - CURRENT ENGINE):
+    - 6 hours in one continuous session
+    - 1 meeting per week (single day)
+    - Total: 6 hours per week
+    - 1 block on schedule
 
   6 units (internship, field_study):
     - 3 hours per session
@@ -170,7 +176,7 @@ VENUE PROGRAM RESTRICTIONS:
   RM 1-8          │ ALL                 │ none
   RM 103-105      │ ALL                 │ none
   SCI LAB         │ ALL                 │ none
-  LIBRARY         │ ALL                 │ none
+  LIBRARY         │ BSIT ONLY           │ BSBA, BEED, BSHM
   OLD CANTEEN     │ BSBA, BEED, BSHM   │ BSIT
   CL 1            │ BSIT ONLY           │ BSBA, BEED, BSHM
   CL 2            │ BSIT ONLY           │ BSBA, BEED, BSHM
@@ -202,6 +208,7 @@ CONFLICT DETECTION RULES
 CONFLICT = any of these:
   1. Same teacher + same day + overlapping time
   2. Same venue + same day + overlapping time
+     (except OFF CAMPUS virtual venue)
   3. Same section + same day + overlapping time
   4. Venue type mismatch (wrong room for subject type)
   5. Saturday assigned to Year 1 section (regular subject)
@@ -212,6 +219,7 @@ NOT A CONFLICT:
   - Same subject code in different sections
   - Same subject code with different teachers
   - Same teacher in different time slots
+  - Multiple OFF CAMPUS entries at the same day/time
 
 ================================================================================
 SCHEDULE GENERATION ENGINE RULES
@@ -281,6 +289,9 @@ combined_lec_lab (BSHM confirmed):
   - Create 1 entry: combined, 5 hours continuous
   - Single day
   - Lab venue (Kitchen or Function Hall)
+  - Current venue fallback: non-Kitchen combined subjects may use
+    Lecture/General room when Function Hall/default combined venue
+    is unavailable
   - Subjects: HPKITCHEN, HEBREPAS, HEBARBEV,
               HEHOUSEKEEPING, HEWEST
 
@@ -327,7 +338,7 @@ Current behavior note:
 TECH STACK REMINDERS
 ================================================================================
 
-  - Next.js 15+ (App Router)
+  - Next.js 16.2.1 (App Router)
   - Supabase PostgreSQL
   - API routes use supabaseAdmin ONLY
   - Client components use supabase client ONLY
