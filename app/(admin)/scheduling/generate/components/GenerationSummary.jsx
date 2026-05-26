@@ -185,14 +185,6 @@ export default function GenerationSummary({
           </Button>
         )}
 
-        <Button
-          variant="ghost"
-          size="lg"
-          onClick={onBackToSetup}
-          icon={<FiRefreshCw />}
-        >
-          Generate Again
-        </Button>
       </div>
     </div>
   );
